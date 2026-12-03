@@ -16,7 +16,7 @@ import { startTour } from "@ai/m21";
 
 import { SHORTCUTS } from "../ui/Shortcuts";
 
-const TRACKER = "https://github.com/MNEMOS-PREP/Platform_Shell/issues/new";
+const TRACKER = "https://github.com/WePrepare/Platform_Shell/issues/new";
 
 function Q({ q, children }: { q: string; children: ReactNode }) {
   return (
