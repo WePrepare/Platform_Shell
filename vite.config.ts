@@ -65,6 +65,7 @@ const API = {
   m20: 8120,
   m21: 8121,
   m22: 8122,
+  m24: 8124,
   // Platform_Audit (not an M-number): the decision ledger the Audit page reads.
   audit: 8190,
 } as const;
@@ -88,6 +89,7 @@ const MODULE_SRC: Record<string, string> = {
   "@ai/m20": sibling("Course_Viva/Frontend/frontend_M20_Course_Viva/src/index.ts"),
   "@ai/m21": sibling("Rovix/Frontend/frontend_M21_Rovix/src/index.ts"),
   "@ai/m22": sibling("Follow_Your_Goal/Frontend/frontend_M22_Follow_Your_Goal/src/index.ts"),
+  "@ai/m24": sibling("Student_In_Depth_Analysis/Frontend/frontend_M24_Student_In_Depth_Analysis/src/index.ts"),
 };
 
 /**
@@ -179,6 +181,8 @@ const OWNER: Record<string, Mod> = {
   // M22, Follow Your Goal (2026-11-13): the goals, their roadmaps and graphs,
   // and the Goal Context other modules read - all under /v1/goals/….
   goals: "m22",
+  // M24 (2026-12-03): the Fortnight and Monthly Reports, at /v1/analysis.
+  analysis: "m24",
   /*
     The one genuine collision: every module serves /v1/deps, because each
     module answers "what am I missing" for itself. Only M13's DepsPage is
@@ -273,6 +277,8 @@ const SCREEN_OWNER: Record<string, Mod> = {
   viva: "m20",
   counsel: "m16",
   goals: "m22",
+  // M24 (2026-12-03): the Fortnight and Monthly Reports.
+  reports: "m24",
 };
 
 /*

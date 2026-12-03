@@ -84,6 +84,7 @@ import { useDisputeQueue, useOutbox } from "@ai/m13";
 import { useClaimReports, useReviewQueue } from "@ai/m15";
 import { CounselNudge } from "@ai/m16";
 import { GoalsTodayCard } from "@ai/m22";
+import { ReportsTodayCard } from "@ai/m24";
 
 import { firstName } from "../lib/account";
 import { useTrackTitles } from "../lib/tracks";
@@ -1377,6 +1378,9 @@ export function Home() {
         <div className="stagger mt-7 grid gap-5 lg:grid-cols-3">
           <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
           <HabitCard candidate={candidate} profile={profile.data} sessions={sessions} />
+          {/* 2026-12-03: the fortnight's report while it is under a week old (M24) — its headline and
+              its one thing; nothing otherwise. */}
+          <ReportsTodayCard className="lg:col-span-3" />
           {/* What to practise next, after the one thing and the habit: the
               student's own courses, ahead of feedback on the last interview. */}
           <CoursesCard profile={profile.data} className="lg:col-span-3" />
