@@ -58,6 +58,7 @@ import { NotesCounsel, m16Routes } from "@ai/m16";
 import { m20Routes } from "@ai/m20";
 import { Rovix } from "@ai/m21";
 import { m22Routes } from "@ai/m22";
+import { m24Routes } from "@ai/m24";
 
 import { Frame, type FrameNavGroup, type FrameNavItem } from "./ui/Frame";
 import { Answers } from "./pages/Answers";
@@ -133,6 +134,8 @@ const STUDENT_NAV: FrameNavGroup[] = [
       // M16 (2026-10-29): the talk after the report card — someone going
       // through how it went, what to work on, and holding you to a plan.
       { to: "/counsel", label: "Your mentor", icon: "compass" },
+      // M24 (2026-12-03): the Fortnight and Monthly Reports, every 2nd and 4th Monday by default.
+      { to: "/reports", label: "Your reports", icon: "document", match: "/reports" },
       // A student's "evaluation" is their own marked answers (2026-10-04).
       // M13's bench, which this used to open, is a staff tool now.
       { to: "/answers", label: "My answers", icon: "target", match: "/turns" },
@@ -552,6 +555,7 @@ function App() {
         {m17Routes}
         {m20Routes}
         {m22Routes}
+        {m24Routes}
 
         {PLACEHOLDERS.map((m) => (
           <Route key={m.id} path={m.path} element={<NotBuilt name={m.name} blurb={m.blurb} />} />

@@ -30,7 +30,8 @@
       "@ai/m17": ["../Communication_Coach/Frontend/frontend_M17_Communication_Coach/src/index.ts"],
       "@ai/m20": ["../Course_Viva/Frontend/frontend_M20_Course_Viva/src/index.ts"],
       "@ai/m21": ["../Rovix/Frontend/frontend_M21_Rovix/src/index.ts"],
-      "@ai/m22": ["../Follow_Your_Goal/Frontend/frontend_M22_Follow_Your_Goal/src/index.ts"]
+      "@ai/m22": ["../Follow_Your_Goal/Frontend/frontend_M22_Follow_Your_Goal/src/index.ts"],
+      "@ai/m24": ["../Student_In_Depth_Analysis/Frontend/frontend_M24_Student_In_Depth_Analysis/src/index.ts"]
     }
   },
   "include": ["src"]
