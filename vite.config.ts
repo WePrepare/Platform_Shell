@@ -229,14 +229,17 @@ for (const [mod, port] of Object.entries(API)) {
 
 /*
   The audit service wants a service token on every read. The shell adds it here,
-  server-side, so the browser never holds it. The fallback is the same dev token
-  Platform-Audit's own start_audit.bat uses: localhost only.
+  server-side, so the browser never holds it. From AUDIT_SERVICE_TOKEN only:
+  there is no default any more, because a token written into the source is a
+  token everyone with the repository holds (Deployment_Analysis FINDINGS H2).
+  Unset, no token is sent and the audit service says so with its 401.
 */
+const AUDIT_TOKEN = process.env.AUDIT_SERVICE_TOKEN?.trim();
 proxy["/sys/audit"] = {
   target: `http://127.0.0.1:${API.audit}`,
   changeOrigin: true,
   rewrite: (p: string) => p.replace("/sys/audit", ""),
-  headers: { "X-Service-Token": process.env.AUDIT_SERVICE_TOKEN ?? "dev-token-change-me" },
+  headers: AUDIT_TOKEN ? { "X-Service-Token": AUDIT_TOKEN } : {},
 };
 
 /*
@@ -438,7 +441,26 @@ export default defineConfig({
   server: {
     port: 5173,
     // The module sources live outside this repo's root.
-    fs: { allow: [sibling(".")] },
+    fs: {
+      allow: [sibling(".")],
+      /*
+        The allow list is the whole projects folder, and the dev server serves
+        any file in it at /@fs/<path>: every module's keys.txt and dev.db among
+        them (Deployment_Analysis FINDINGS B3). Setting `deny` replaces Vite's
+        default list, so its four come first.
+      */
+      deny: [
+        ".env",
+        ".env.*",
+        "*.{crt,pem}",
+        "**/.git/**",
+        "**/keys.txt",
+        "**/*.key",
+        "**/*.{db,sqlite,sqlite3}",
+        "**/*.{db,sqlite,sqlite3}-{wal,shm,journal}",
+        "**/.run/**",
+      ],
+    },
     proxy,
   },
   preview: { port: 4173 },
