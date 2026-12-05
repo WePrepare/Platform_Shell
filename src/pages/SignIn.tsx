@@ -80,20 +80,30 @@ export function SignIn() {
   // 2026-11-22 (good_and_bads #14): with AUTH_MODE=email the shell proves the
   // address with a code before anyone is signed in (server/auth.ts), and the
   // identity every module sees comes from its cookie. Demo mode is as before.
-  const [mode, setMode] = useState<"demo" | "email" | null>(null);
+  // "unavailable": the door did not answer as the door. Fail CLOSED: until
+  // 2026-12-05 anything but a clean answer fell back to demo mode, so a
+  // misconfigured server - or the static build, which has no door at all -
+  // offered every visitor the admin identity (Deployment_Analysis FINDINGS B2).
+  const [mode, setMode] = useState<"demo" | "email" | "unavailable" | null>(null);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
   useEffect(() => {
     let alive = true;
     fetch("/auth/me")
-      .then((r) => (r.ok ? r.json() : { mode: "demo" }))
-      .then((body: { mode?: string }) => alive && setMode(body.mode === "email" ? "email" : "demo"))
-      .catch(() => alive && setMode("demo"));
+      .then((r) => (r.ok && (r.headers.get("content-type") ?? "").includes("json") ? r.json() : null))
+      .then((body: { mode?: string } | null) => {
+        if (!alive) return;
+        setMode(body?.mode === "email" ? "email" : body?.mode === "demo" ? "demo" : "unavailable");
+      })
+      .catch(() => alive && setMode("unavailable"));
     return () => {
       alive = false;
     };
   }, []);
   const proving = mode === "email";
+  // Demo conveniences (the demo student, the staff identities, sign-in by email
+  // alone) exist only when the door SAYS demo - never while it is loading or down.
+  const demo = mode === "demo";
 
   // Back to where the student was headed, or Today.
   const from = (location.state as { from?: string } | null)?.from;
@@ -106,6 +116,10 @@ export function SignIn() {
   const submit = async () => {
     if (!looksLikeEmail(email)) {
       setError("That doesn't look like an email address.");
+      return;
+    }
+    if (!proving && !demo) {
+      setError("Sign-in is unavailable right now. Try again in a minute.");
       return;
     }
     setBusy(true);
@@ -228,6 +242,12 @@ export function SignIn() {
             />
           </label>
         )}
+        {mode === "unavailable" && !error && (
+          <p role="alert" className="text-sm text-contested">
+            Sign-in is unavailable right now: the server that checks who you are isn&rsquo;t
+            answering. Try again in a minute.
+          </p>
+        )}
         {error && (
           <p role="alert" className="text-sm text-contested">
             {error}
@@ -235,7 +255,7 @@ export function SignIn() {
         )}
         <button
           type="submit"
-          disabled={busy || !email.trim() || (proving && codeSent && code.length !== 6)}
+          disabled={busy || !email.trim() || (!proving && !demo) || (proving && codeSent && code.length !== 6)}
           className="bg-brand-gradient flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white shadow-glow disabled:opacity-50"
         >
           {busy ? "Signing in…" : proving && !codeSent ? "Email me a code" : "Continue"}
@@ -248,7 +268,7 @@ export function SignIn() {
         </p>
       </form>
 
-      {!proving && (
+      {demo && (
       <button
         type="button"
         onClick={() => go({ role: "student", subject: SEEDED_CANDIDATE_ID, name: "Demo student" })}
@@ -265,7 +285,7 @@ export function SignIn() {
       </button>
       )}
 
-      {staffMode && !proving && (
+      {staffMode && demo && (
         <section className="mt-10 border-t border-line pt-6" aria-labelledby="staff-heading">
           <h2 id="staff-heading" className="text-sm font-semibold text-ink">
             Staff and demo identities
@@ -299,7 +319,7 @@ export function SignIn() {
         </section>
       )}
 
-      {!staffMode && !current && !proving && <StaffLink className="mt-6 !text-left" />}
+      {!staffMode && !current && demo && <StaffLink className="mt-6 !text-left" />}
     </>
   );
 

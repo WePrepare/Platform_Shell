@@ -14,7 +14,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { DependencyTable, type DependencyStatus } from "@ai/core";
 
-import { BACKENDS } from "../lib/journey";
+import { BACKENDS } from "../lib/backends";
 
 interface Health {
   status: string;
@@ -57,7 +57,7 @@ export function System() {
   const health = useQueries({
     queries: BACKENDS.map((b) => ({
       queryKey: ["sys", b.id, "health"],
-      queryFn: () => getJson<Health>(`/sys/${b.id}/health`),
+      queryFn: () => getJson<Health>(`/sys/${b.id}${b.health}`),
       retry: 0,
       refetchInterval: 15_000,
     })),
@@ -72,7 +72,9 @@ export function System() {
     })),
   });
 
-  const upCount = health.filter((h) => h.data?.status === "ok").length;
+  // Up = its health check answered 200, as a load balancer judges it. Bodies
+  // differ (`{status: "ok"}` mostly, M07's `{ok: true}`), so the body never decides.
+  const upCount = health.filter((h) => h.isSuccess).length;
 
   // No container: the frame owns width and padding for every page.
   return (
@@ -99,7 +101,7 @@ export function System() {
         {BACKENDS.map((b, i) => {
           const h = health[i];
           const d = deps[i];
-          const up = h.data?.status === "ok";
+          const up = h.isSuccess;
 
           return (
             <section key={b.id} className="panel min-w-0 p-5">
