@@ -106,9 +106,39 @@ shell's proxy is the only way in:
 
 **Before a real pilot:** codes are delivered to the server's console and
 `.run/auth_outbox.log` until a mail transport is wired into `deliverToOutbox`
-(the college SMTP, or SSO in place of codes). Serve over https and add `Secure`
-to the cookie. Keep every backend bound to 127.0.0.1: a module port exposed on
-the network is a door around this one.
+(the college SMTP, or SSO in place of codes). Serve over https. Keep every
+backend bound to 127.0.0.1: a module port exposed on the network is a door
+around this one.
+
+---
+
+## Running it in production
+
+The dev server is for development. A deployment runs the build:
+
+```
+npm run build
+npm start
+```
+
+`npm start` (`server/serve.ts`, Node 22.6 or newer) serves `dist/`, answers
+`/auth/*` and proxies `/v1` and `/sys`, by the same tables as
+`vite.config.ts`: the build writes them to `dist/.routes.json`, so rebuild after
+changing them. Where it differs from the dev server:
+
+- sign-in is always by emailed code. There is no demo mode, whatever `AUTH_MODE` says;
+- the session cookie is `Secure`, so put TLS in front (plain http works only on localhost);
+- the audit service token is added only for a signed-in member of staff;
+- the page carries a Content-Security-Policy. A new outside script, font or
+  frame has to be added to it (`server/prod.ts`).
+
+| Variable | |
+|---|---|
+| `PORT` | default 4173 |
+| `SHELL_HOST` | default `127.0.0.1` |
+| `SHELL_DIST` | default `dist` |
+| `AUTH_SECRET`, `AUTH_STAFF`, `AUDIT_SERVICE_TOKEN` | as above |
+| `VITE_GD_WEB_URL` | at **build** time: where `/gd` frames Group Discussion from |
 
 ---
 
