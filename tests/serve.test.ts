@@ -1,0 +1,62 @@
+/**
+ * `npm start` (server/serve.ts): the production server as a process, with only
+ * the environment to configure it.
+ *
+ *   npm test
+ */
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const check = (name: string, got: unknown, want: unknown) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${JSON.stringify(got)}${ok ? "" : " want " + JSON.stringify(want)}`);
+  if (!ok) process.exitCode = 1;
+};
+
+const entry = fileURLToPath(new URL("../server/serve.ts", import.meta.url));
+
+/** Start it; resolve once it says where it listens, or once it exits. */
+function start(env: Record<string, string>) {
+  const child = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", entry], {
+    env: { ...process.env, AUTH_SECRET: "", ...env },
+  });
+  let output = "";
+  return new Promise<{ output: () => string; url?: string; code?: number | null; stop: () => void }>((done) => {
+    const timer = setTimeout(() => done({ output: () => output, stop: () => child.kill() }), 8000);
+    const settle = (more: { url?: string; code?: number | null }) => {
+      clearTimeout(timer);
+      done({ output: () => output, stop: () => child.kill(), ...more });
+    };
+    const read = (chunk: Buffer) => {
+      output += chunk;
+      const url = /listening on (http:\/\/\S+)/.exec(output)?.[1];
+      if (url) settle({ url });
+    };
+    child.stdout.on("data", read);
+    child.stderr.on("data", read);
+    child.on("exit", (code) => settle({ code }));
+  });
+}
+
+const dist = mkdtempSync(join(tmpdir(), "shell-serve-"));
+writeFileSync(join(dist, "index.html"), "<title>shell</title>");
+
+const unbuilt = await start({ SHELL_DIST: dist, PORT: "0" });
+check("without the routing tables it will not start", [unbuilt.code, unbuilt.output().includes("npm run build")], [1, true]);
+unbuilt.stop();
+
+writeFileSync(join(dist, ".routes.json"), JSON.stringify({ api: {}, owner: {}, screenOwner: {} }));
+const up = await start({ SHELL_DIST: dist, PORT: "0", AUTH_MODE: "demo" });
+check("it listens, on this machine only", up.url?.startsWith("http://127.0.0.1:"), true);
+if (up.url) {
+  check("it serves the build", (await (await fetch(up.url)).text()).includes("<title>shell</title>"), true);
+  check("AUTH_MODE=demo does not open it", await (await fetch(`${up.url}/auth/me`)).json(), { mode: "email", session: null });
+}
+check("it says an unset secret ends sessions on restart", up.output().includes("AUTH_SECRET"), true);
+check("it says where the codes go", up.output().includes("auth_outbox.log"), true);
+up.stop();
+
+rmSync(dist, { recursive: true, force: true });

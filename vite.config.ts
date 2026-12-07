@@ -6,21 +6,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
-import {
-  COOKIE,
-  CodeBook,
-  IDENTITY_HEADERS,
-  SESSION_TTL_S,
-  authMode,
-  authSecret,
-  cookieValue,
-  deliverToOutbox,
-  identityFor,
-  identityOf,
-  sign,
-  staffList,
-  verify,
-} from "./server/auth";
+import { IDENTITY_HEADERS, authMode, authSecret, deliverToOutbox, identityFor } from "./server/auth";
+import { signInRoutes } from "./server/door";
 import { proxyRoute } from "./src/lib/proxyRoute";
 
 /**
@@ -295,9 +282,6 @@ const SCREEN_OWNER: Record<string, Mod> = {
 */
 const AUTH = authMode();
 const AUTH_SECRET = authSecret();
-const STAFF = staffList(process.env.AUTH_STAFF);
-const codes = new CodeBook(AUTH_SECRET);
-const deliver = deliverToOutbox(resolve(here, ".run", "auth_outbox.log"));
 
 type ProxyEntry = Record<string, unknown> & { configure?: (proxy: any, options: unknown) => void };
 type HeaderTarget = { removeHeader(name: string): void; setHeader(name: string, value: string): void };
@@ -327,65 +311,21 @@ if (AUTH === "email") {
   for (const key of Object.keys(proxy)) proxy[key] = guarded(proxy[key] as ProxyEntry);
 }
 
-function readJson(req: NodeJS.ReadableStream): Promise<Record<string, unknown>> {
-  return new Promise((done) => {
-    let raw = "";
-    req.on("data", (chunk) => {
-      raw += chunk;
-      if (raw.length > 4096) raw = "";
-    });
-    req.on("end", () => {
-      try {
-        done(JSON.parse(raw || "{}"));
-      } catch {
-        done({});
-      }
-    });
-  });
-}
+/* The routes themselves are server/door.ts, shared with the production server. */
+const signIn = signInRoutes({
+  mode: AUTH,
+  secret: AUTH_SECRET,
+  staff: process.env.AUTH_STAFF,
+  deliver: deliverToOutbox(resolve(here, ".run", "auth_outbox.log")),
+  secureCookie: false,
+});
 
 const signInDoor: Plugin = {
   name: "sign-in-door",
   configureServer(server) {
-    server.middlewares.use(async (req, res, next) => {
-      const path = (req.url ?? "").split("?")[0];
-      if (!path.startsWith("/auth/")) return next();
-      const send = (status: number, body: unknown, cookie?: string) => {
-        res.statusCode = status;
-        res.setHeader("Content-Type", "application/json");
-        res.setHeader("Cache-Control", "no-store");
-        if (cookie) res.setHeader("Set-Cookie", cookie);
-        res.end(JSON.stringify(body));
-      };
-      const cookie = (value: string, maxAge: number) =>
-        `${COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
-      if (req.method === "GET" && path === "/auth/me") {
-        const who = verify(cookieValue(req.headers.cookie), AUTH_SECRET);
-        return send(200, { mode: AUTH, session: who && { role: who.role, subject: who.subject, email: who.email } });
-      }
-      if (req.method === "POST" && path === "/auth/signout") return send(200, { signed_out: true }, cookie("", 0));
-      if (AUTH !== "email") return send(404, { detail: "Sign-in codes are off (AUTH_MODE=demo)." });
-      const body = await readJson(req);
-      const email = String(body.email ?? "");
-      if (req.method === "POST" && path === "/auth/code") {
-        const out = codes.issue(email);
-        if ("code" in out) {
-          deliver(email, out.code);
-          return send(202, { sent: true });
-        }
-        return send(out.status, { detail: out.message });
-      }
-      if (req.method === "POST" && path === "/auth/verify") {
-        const checked = codes.check(email, String(body.code ?? ""));
-        if (!checked.ok) return send(checked.status, { detail: checked.message });
-        const who = identityOf(email, STAFF);
-        return send(
-          200,
-          { session: { role: who.role, subject: who.subject, email: who.email } },
-          cookie(sign(who, AUTH_SECRET), SESSION_TTL_S),
-        );
-      }
-      return send(404, { detail: "No such sign-in step." });
+    server.middlewares.use((req, res, next) => {
+      if (!(req.url ?? "").startsWith("/auth/")) return next();
+      signIn(req, res).catch(next);
     });
   },
 };
@@ -409,8 +349,28 @@ const depsByScreen: Plugin = {
   },
 };
 
+/*
+  The production server (server/prod.ts) routes by the same tables. The build
+  carries them to it, so they are edited here and nowhere else.
+*/
+// The same default as src/pages/GroupDiscussion.tsx.
+let gdWeb = "http://localhost:5214";
+const shellRoutes: Plugin = {
+  name: "shell-routes",
+  configResolved(config) {
+    gdWeb = config.env.VITE_GD_WEB_URL ?? gdWeb;
+  },
+  generateBundle() {
+    this.emitFile({
+      type: "asset",
+      fileName: ".routes.json",
+      source: JSON.stringify({ api: API, owner: OWNER, screenOwner: SCREEN_OWNER, frames: [new URL(gdWeb).origin] }),
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), signInDoor, depsByScreen],
+  plugins: [react(), tailwindcss(), signInDoor, depsByScreen, shellRoutes],
   resolve: {
     /*
       Every module repo has its own node_modules with its own React. Without

@@ -24,8 +24,8 @@
  * student. The code goes through `deliver`: the console and a file until a
  * mail transport is configured — a real pilot needs one (see the README).
  *
- * Node only (node:crypto, node:fs): vite.config.ts imports it, and the tests
- * run it directly.
+ * Node only (node:crypto, node:fs): vite.config.ts and the production server
+ * (./prod.ts) import it, and the tests run it directly.
  */
 import { appendFileSync, mkdirSync } from "node:fs";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
