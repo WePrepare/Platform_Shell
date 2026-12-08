@@ -85,6 +85,7 @@ const shell = createShell({
   routes,
   secret: "test-secret",
   staff: "ops@college.edu:admin",
+  domains: "x.edu",
   deliver: (email, code) => void (sent[email] = code),
   auditToken: "audit-token",
 });
@@ -164,6 +165,12 @@ const nobody = await call("/auth/me");
 check("email mode, always", nobody.json, { mode: "email", session: null });
 check("never cached", nobody.headers["cache-control"], "no-store");
 
+const refused = await post("/auth/code", { email: "someone@gmail.com" });
+check(
+  "another domain gets no code",
+  [refused.status, refused.json?.detail, sent["someone@gmail.com"] ?? null],
+  [403, "Sign in with your college email address.", null],
+);
 check("a code is sent", (await post("/auth/code", { email: "riya@x.edu" })).status, 202);
 check("a wrong code is refused", (await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] === "000000" ? "111111" : "000000" })).status, 401);
 const verified = await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] });

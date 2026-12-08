@@ -44,6 +44,7 @@ export interface ShellOptions {
   routes: Routes;
   secret: string;
   staff: string | undefined;
+  domains: string | undefined;
   deliver: (email: string, code: string) => void;
   auditToken: string | undefined;
 }
@@ -135,7 +136,14 @@ export function createShell(options: ShellOptions): Server {
   const dist = resolve(options.dist);
   const { routes, secret, auditToken } = options;
   const policy = contentPolicy(readFileSync(resolve(dist, "index.html"), "utf8"), routes.frames ?? []);
-  const auth = signInRoutes({ mode: "email", secret, staff: options.staff, deliver: options.deliver, secureCookie: true });
+  const auth = signInRoutes({
+    mode: "email",
+    secret,
+    staff: options.staff,
+    domains: options.domains,
+    deliver: options.deliver,
+    secureCookie: true,
+  });
 
   function proxy(req: IncomingMessage, res: ServerResponse, to: Target): void {
     const headers = { ...req.headers };

@@ -14,6 +14,8 @@ import {
   authMode,
   identityFor,
   identityOf,
+  domainList,
+  mayAskForCode,
   sign,
   staffList,
   subjectForEmail,
@@ -56,6 +58,28 @@ check("an old code is refused", book.check("late@x.edu", late.code, now + 11 * 6
 const staff = staffList("tpo@amrita.edu:placement_officer, bad, x@y.z:wizard, admin@amrita.edu:admin");
 check("staff only from the list", [...staff.entries()], [["tpo@amrita.edu", "placement_officer"], ["admin@amrita.edu", "admin"]]);
 const riya = identityOf("riya@x.edu", staff, now);
+
+/* Which addresses may ask for a code (AUTH_DOMAINS). */
+const domains = domainList(" College.edu , @students.college.edu,, ");
+check("domains are tidied", [...(domains as Set<string>)], ["college.edu", "students.college.edu"]);
+check("unset is nothing", [domainList(undefined), domainList("  "), domainList(",")], [null, null, null]);
+check("star is anyone", domainList("college.edu,*"), "*");
+for (const bad of ["*.college.edu", "college", "college.edu students.college.edu", "a@college.edu"]) {
+  let threw = false;
+  try {
+    domainList(bad);
+  } catch {
+    threw = true;
+  }
+  check(`not a domain: ${bad}`, threw, true);
+}
+const none = new Map();
+check("listed, whatever the case", mayAskForCode(" Riya@College.EDU ", domains, none), true);
+for (const email of ["a@gmail.com", "a@college.edu.evil.com", "a@evilcollege.edu", "a@sub.college.edu"]) {
+  check(`not listed: ${email}`, mayAskForCode(email, domains, none), false);
+}
+check("staff from anywhere", mayAskForCode("TPO@amrita.edu", domains, staff), true);
+check("no list, no limit", [mayAskForCode("a@gmail.com", null, none), mayAskForCode("a@gmail.com", "*", none)], [true, true]);
 check("anyone else is a student", riya.role, "student");
 check("the tpo is staff", identityOf("TPO@amrita.edu", staff, now).role, "placement_officer");
 const token = sign(riya, SECRET);

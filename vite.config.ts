@@ -322,6 +322,7 @@ const signIn = signInRoutes({
   mode: AUTH,
   secret: AUTH_SECRET,
   staff: process.env.AUTH_STAFF,
+  domains: process.env.AUTH_DOMAINS,
   deliver: deliverToOutbox(resolve(here, ".run", "auth_outbox.log")),
   secureCookie: false,
 });

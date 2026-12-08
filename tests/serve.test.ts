@@ -21,7 +21,7 @@ const entry = fileURLToPath(new URL("../server/serve.ts", import.meta.url));
 /** Start it; resolve once it says where it listens, or once it exits. */
 function start(env: Record<string, string>) {
   const child = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", entry], {
-    env: { ...process.env, AUTH_SECRET: "", ...env },
+    env: { ...process.env, AUTH_SECRET: "", AUTH_DOMAINS: "", ...env },
   });
   let output = "";
   return new Promise<{ output: () => string; url?: string; code?: number | null; stop: () => void }>((done) => {
@@ -49,7 +49,13 @@ check("without the routing tables it will not start", [unbuilt.code, unbuilt.out
 unbuilt.stop();
 
 writeFileSync(join(dist, ".routes.json"), JSON.stringify({ api: {}, owner: {}, screenOwner: {} }));
-const up = await start({ SHELL_DIST: dist, PORT: "0", AUTH_MODE: "demo" });
+for (const [name, value] of [["unset", ""], ["badly typed", "*.college.edu"]] as const) {
+  const closed = await start({ SHELL_DIST: dist, PORT: "0", AUTH_DOMAINS: value });
+  check(`AUTH_DOMAINS ${name}: it will not start`, [closed.code, closed.output().includes("AUTH_DOMAINS")], [1, true]);
+  closed.stop();
+}
+
+const up = await start({ SHELL_DIST: dist, PORT: "0", AUTH_MODE: "demo", AUTH_DOMAINS: "college.edu" });
 check("it listens, on this machine only", up.url?.startsWith("http://127.0.0.1:"), true);
 if (up.url) {
   check("it serves the build", (await (await fetch(up.url)).text()).includes("<title>shell</title>"), true);

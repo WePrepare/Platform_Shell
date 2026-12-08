@@ -86,6 +86,29 @@ export function staffList(raw: string | undefined): Map<string, Role> {
   return out;
 }
 
+/** `AUTH_DOMAINS`: who may ask for a code. `null` when nothing was set. */
+export type Domains = "*" | ReadonlySet<string> | null;
+
+/** A badly typed entry throws: skipping it would quietly lock people out. */
+export function domainList(raw: string | undefined): Domains {
+  const entries = (raw ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean);
+  if (entries.includes("*")) return "*";
+  for (const entry of entries) {
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(entry)) throw new Error(`AUTH_DOMAINS: "${entry}" is not a domain`);
+  }
+  return entries.length ? new Set(entries) : null;
+}
+
+/** Staff named in `AUTH_STAFF` always may; anyone else needs a listed domain, matched whole. */
+export function mayAskForCode(email: string, domains: Domains, staff: Map<string, Role>): boolean {
+  const clean = normaliseEmail(email);
+  if (domains === null || domains === "*" || staff.has(clean)) return true;
+  return domains.has(clean.slice(clean.lastIndexOf("@") + 1));
+}
+
 export function identityOf(email: string, staff: Map<string, Role>, now = Date.now()): Identity {
   const clean = normaliseEmail(email);
   const role = staff.get(clean) ?? "student";
