@@ -44,6 +44,7 @@ const API = {
   m10: 8110,
   m11: 8111,
   m17: 8117,
+  m18: 8118,
   m13: 8113,
   // GD Arena: framed by /gd, not proxied by noun; this gives /sys/m14/health.
   m14: 8114,
@@ -73,6 +74,7 @@ const MODULE_SRC: Record<string, string> = {
   "@ai/m15": sibling("Final_Year_Project/Frontend/frontend_M15_Company_Guider/src/index.ts"),
   "@ai/m16": sibling("Counselor/Frontend/frontend_M16_Counselor/src/index.ts"),
   "@ai/m17": sibling("Communication_Coach/Frontend/frontend_M17_Communication_Coach/src/index.ts"),
+  "@ai/m18": sibling("Integrity/Frontend/frontend_M18_Integrity/src/index.ts"),
   "@ai/m20": sibling("Course_Viva/Frontend/frontend_M20_Course_Viva/src/index.ts"),
   "@ai/m21": sibling("Rovix/Frontend/frontend_M21_Rovix/src/index.ts"),
   "@ai/m22": sibling("Follow_Your_Goal/Frontend/frontend_M22_Follow_Your_Goal/src/index.ts"),
@@ -85,6 +87,7 @@ const MODULE_SRC: Record<string, string> = {
  */
 const STUB_FOR_MISSING: Record<string, string> = {
   "@ai/m03": resolve(here, "src/stubs/m03.tsx"),
+  "@ai/m18": resolve(here, "src/stubs/m18.tsx"),
 };
 for (const [name, stub] of Object.entries(STUB_FOR_MISSING)) {
   if (!existsSync(MODULE_SRC[name])) MODULE_SRC[name] = stub;
@@ -148,6 +151,8 @@ const OWNER: Record<string, Mod> = {
   rubrics: "m13",
   oa: "m10",
   coach: "m17",
+  // M18: sessions, flags and appeals, all under its own noun - /v1/integrity/….
+  integrity: "m18",
   admin: "m15",
   claims: "m15",
   companies: "m15",
@@ -251,6 +256,7 @@ const SCREEN_OWNER: Record<string, Mod> = {
   code: "m07",
   oa: "m10",
   coach: "m17",
+  integrity: "m18",
   voice: "m11",
   score: "m13",
   turns: "m13",
