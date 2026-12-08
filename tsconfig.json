@@ -28,6 +28,7 @@
       "@ai/m15": ["../Final_Year_Project/Frontend/frontend_M15_Company_Guider/src/index.ts"],
       "@ai/m16": ["../Counselor/Frontend/frontend_M16_Counselor/src/index.ts"],
       "@ai/m17": ["../Communication_Coach/Frontend/frontend_M17_Communication_Coach/src/index.ts"],
+      "@ai/m18": ["../Integrity/Frontend/frontend_M18_Integrity/src/index.ts", "./src/stubs/m18.tsx"],
       "@ai/m20": ["../Course_Viva/Frontend/frontend_M20_Course_Viva/src/index.ts"],
       "@ai/m21": ["../Rovix/Frontend/frontend_M21_Rovix/src/index.ts"],
       "@ai/m22": ["../Follow_Your_Goal/Frontend/frontend_M22_Follow_Your_Goal/src/index.ts"],

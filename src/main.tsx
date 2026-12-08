@@ -53,6 +53,7 @@ import { m10Routes } from "@ai/m10";
 import { m11Routes } from "@ai/m11";
 import { m13Routes } from "@ai/m13";
 import { m17Routes } from "@ai/m17";
+import { m18Routes } from "@ai/m18";
 import { m15Routes } from "@ai/m15";
 import { NotesCounsel, m16Routes } from "@ai/m16";
 import { m20Routes } from "@ai/m20";
@@ -159,6 +160,8 @@ const STUDENT_NAV: FrameNavGroup[] = [
       { to: "/oa", label: "Aptitude practice", icon: "listChecks", match: "/oa" },
       { to: "/resume", label: "Resume", icon: "document", match: "/resumes" },
       LIBRARY,
+      // M18: see what a proctored test would notice, and your own sessions.
+      { to: "/integrity", label: "Integrity check", icon: "shield" },
       { to: "/github", label: "GitHub projects", icon: "gitBranch" },
     ],
   },
@@ -193,6 +196,8 @@ const PLACEMENT_NAV: FrameNavItem[] = [
 ];
 const ADMIN_NAV: FrameNavItem[] = [
   { to: "/disputes", label: "Disputes", icon: "scales" },
+  // M18: only an administrator may read the queue (its backend refuses anyone else).
+  { to: "/integrity/review", label: "Integrity appeals", icon: "shield" },
   { to: "/raters", label: "Raters", icon: "users" },
   { to: "/outbox", label: "Evaluation outbox", icon: "send" },
 ];
@@ -221,7 +226,7 @@ const STUDENT_ONLY = [
   "/me",
   "/skipped",
 ];
-const STAFF_TOO = new Set(["/mock/system"]);
+const STAFF_TOO = new Set(["/mock/system", "/integrity/review"]);
 
 function isStudentOnly(path: string): boolean {
   if (STAFF_TOO.has(path)) return false;
@@ -356,7 +361,7 @@ function AppCrashed() {
  * Derived by subtraction from core's registry, because the registry's own
  * `live` flags are stale — it still marks M01, M02 and M13 as unbuilt.
  */
-const BUILT = new Set(["M01", "M02", "M03", "M04", "M05", "M06", "M10", "M11", "M13", "M14", "M15", "M16", "M17", "M20"]);
+const BUILT = new Set(["M01", "M02", "M03", "M04", "M05", "M06", "M10", "M11", "M13", "M14", "M15", "M16", "M17", "M18", "M20"]);
 const PLACEHOLDERS = MODULES.filter((m) => !BUILT.has(m.id));
 
 /*
@@ -553,6 +558,9 @@ function App() {
         {m15Routes}
         {m16Routes}
         {m17Routes}
+        {m18Routes}
+        {/* /m18 is the registry's path for it, kept as a way in. */}
+        <Route path="/m18" element={<Navigate to="/integrity" replace />} />
         {m20Routes}
         {m22Routes}
         {m24Routes}
