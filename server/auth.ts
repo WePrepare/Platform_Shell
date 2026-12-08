@@ -48,7 +48,7 @@ export const CODE_TRIES = 5;
 export const RESEND_AFTER_MS = 30_000;
 export const SESSION_TTL_S = 12 * 3600;
 /** Headers only the door may set. A browser that sends them is ignored. */
-export const IDENTITY_HEADERS = ["x-role", "x-candidate-id", "x-service-secret", "x-identity"] as const;
+export const IDENTITY_HEADERS = ["x-role", "x-candidate-id", "x-service-secret", "x-identity", "x-candidate-scope"] as const;
 
 const ROLES: readonly Role[] = ["student", "placement_officer", "reviewer", "admin"];
 
@@ -84,6 +84,29 @@ export function staffList(raw: string | undefined): Map<string, Role> {
     }
   }
   return out;
+}
+
+/** `AUTH_DOMAINS`: who may ask for a code. `null` when nothing was set. */
+export type Domains = "*" | ReadonlySet<string> | null;
+
+/** A badly typed entry throws: skipping it would quietly lock people out. */
+export function domainList(raw: string | undefined): Domains {
+  const entries = (raw ?? "")
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean);
+  if (entries.includes("*")) return "*";
+  for (const entry of entries) {
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(entry)) throw new Error(`AUTH_DOMAINS: "${entry}" is not a domain`);
+  }
+  return entries.length ? new Set(entries) : null;
+}
+
+/** Staff named in `AUTH_STAFF` always may; anyone else needs a listed domain, matched whole. */
+export function mayAskForCode(email: string, domains: Domains, staff: Map<string, Role>): boolean {
+  const clean = normaliseEmail(email);
+  if (domains === null || domains === "*" || staff.has(clean)) return true;
+  return domains.has(clean.slice(clean.lastIndexOf("@") + 1));
 }
 
 export function identityOf(email: string, staff: Map<string, Role>, now = Date.now()): Identity {
