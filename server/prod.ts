@@ -3,10 +3,11 @@
  * for the built app, the sign-in door and the `/v1` proxy. Until this, all
  * three but the first existed only inside the Vite dev server.
  *
- * It does what vite.config.ts does for a browser, with three differences, all in
+ * It does what vite.config.ts does for a browser, with four differences, all in
  * the closed direction: sign-in is always by emailed code (there is no demo
- * mode here), the session cookie is `Secure`, and the audit service token is
- * added only for a signed-in member of staff.
+ * mode here), nothing under `/v1` or `/sys` is proxied without a session, the
+ * session cookie is `Secure`, and the audit service token is added only for a
+ * signed-in member of staff.
  *
  * The routing tables stay in vite.config.ts. `vite build` writes them into the
  * build as `.routes.json`, so there is one copy to edit.
@@ -208,6 +209,8 @@ export function createShell(options: ShellOptions): Server {
     try {
       if (path.startsWith("/auth/")) return void auth(req, res).catch(fail);
       if (/^\/(v1|sys)(\/|$)/.test(path)) {
+        // Before routing, so a stranger learns nothing about what is there.
+        if (!verify(cookieValue(req.headers.cookie), secret)) return sendJson(res, 401, { detail: "Sign in first." });
         const to = target(routes, url, req.headers.referer);
         return to ? proxy(req, res, to) : sendJson(res, 404, { detail: "No service answers this path." });
       }

@@ -48,7 +48,7 @@ export const CODE_TRIES = 5;
 export const RESEND_AFTER_MS = 30_000;
 export const SESSION_TTL_S = 12 * 3600;
 /** Headers only the door may set. A browser that sends them is ignored. */
-export const IDENTITY_HEADERS = ["x-role", "x-candidate-id", "x-service-secret", "x-identity"] as const;
+export const IDENTITY_HEADERS = ["x-role", "x-candidate-id", "x-service-secret", "x-identity", "x-candidate-scope"] as const;
 
 const ROLES: readonly Role[] = ["student", "placement_officer", "reviewer", "admin"];
 
