@@ -109,7 +109,8 @@ shell's proxy is the only way in:
 `.run/auth_outbox.log` until a mail transport is wired into `deliverToOutbox`
 (the college SMTP, or SSO in place of codes). Serve over https. Keep every
 backend bound to 127.0.0.1: a module port exposed on the network is a door
-around this one.
+around this one. `npm start` warns about module ports that answer on the
+network, for modules already running when it starts.
 
 ---
 

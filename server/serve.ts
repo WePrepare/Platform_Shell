@@ -13,6 +13,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { authSecret, deliverToOutbox, domainList } from "./auth.ts";
+import { externalAddresses, openPorts } from "./exposure.ts";
 import { createShell, type Routes } from "./prod.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -57,4 +58,9 @@ const server = createShell({
 server.listen(Number(env.PORT ?? 4173), env.SHELL_HOST || "127.0.0.1", () => {
   const { address, port } = server.address() as AddressInfo;
   console.log(`[shell] listening on http://${address}:${port}`);
+  void openPorts(routes.api, externalAddresses()).then((found) => {
+    for (const { mod, port, address } of found) {
+      console.warn(`[shell] WARNING: ${mod} (port ${port}) answers on ${address}: anyone who can reach it skips sign-in. Bind it to 127.0.0.1.`);
+    }
+  });
 });

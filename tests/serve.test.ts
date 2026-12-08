@@ -6,9 +6,12 @@
  */
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { externalAddresses } from "../server/exposure.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -64,5 +67,20 @@ if (up.url) {
 check("it says an unset secret ends sessions on restart", up.output().includes("AUTH_SECRET"), true);
 check("it says where the codes go", up.output().includes("auth_outbox.log"), true);
 up.stop();
+
+/* A module listening on every address is named at start-up. */
+if (externalAddresses().length) {
+  const exposed = createServer((socket) => socket.destroy());
+  await new Promise<void>((done) => exposed.listen(0, "0.0.0.0", done));
+  const api = { m01: (exposed.address() as AddressInfo).port };
+  writeFileSync(join(dist, ".routes.json"), JSON.stringify({ api, owner: {}, screenOwner: {} }));
+  const warned = await start({ SHELL_DIST: dist, PORT: "0", AUTH_DOMAINS: "college.edu" });
+  for (let i = 0; i < 30 && !warned.output().includes("WARNING: m01"); i++) await new Promise((done) => setTimeout(done, 100));
+  check("an exposed module port is named", warned.output().includes("WARNING: m01"), true);
+  warned.stop();
+  exposed.close();
+} else {
+  console.log("SKIP an exposed module port is named: this machine has no network address");
+}
 
 rmSync(dist, { recursive: true, force: true });
