@@ -179,8 +179,8 @@ export function Audit() {
         <SkeletonRows label="Loading the traces" rows={5} />
       ) : list.isError ? (
         <ErrorNote
-          message={`The audit service is not reachable. ${(list.error as Error).message}`}
-          detail="Start it with Platform-Audit/start_audit.bat (port 8190)."
+          message="The audit record can't be reached right now. Nothing is lost: decisions are kept and show here once it is back."
+          detail={`For whoever runs the platform: start Platform-Audit (start_audit.bat, port 8190). ${(list.error as Error).message}`}
           onRetry={() => list.refetch()}
         />
       ) : list.data.length === 0 ? (
