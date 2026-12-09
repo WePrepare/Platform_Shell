@@ -11,6 +11,8 @@ import { Icon } from "@ai/core";
 
 import "./roadmap.css";
 
+import { useRouteReveal } from "./reveal";
+
 import type { Level } from "./concepts";
 import {
   DONE_TO_INTERVIEW,
@@ -91,6 +93,7 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
   const [show, setShow] = useState<"all" | "done" | "todo">("all");
   const nodes = useRef<Record<string, HTMLButtonElement | null>>({});
   const q = query.trim().toLowerCase();
+  const map = useRouteReveal(route);
 
   const stop = stopById(picked ?? here?.id ?? STOPS[0].id)!;
   const state = states[stop.id];
@@ -212,7 +215,7 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
       </div>
 
       <div className="rm-body">
-        <div className="rm-map" role="group" aria-label="DSA route map" style={{ zoom }}>
+        <div ref={map} className="rm-map" role="group" aria-label="DSA route map" style={{ zoom }}>
           {lanes.map(({ route: r, ri, stops }) => (
             <div key={r.id} className="rm-row" style={{ ["--rc" as string]: ROUTE_COLOURS[ri] }}>
               <div className="rm-rname">{r.name}</div>
@@ -229,7 +232,8 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
                           nodes.current[s.id] = el;
                         }}
                         type="button"
-                        className={`rm-stop s-${st}${behind ? " on" : ""}${si === 0 ? " first" : ""}${s.id === stop.id ? " sel" : ""}${matches(s) ? "" : " dim"}`}
+                        className={`rm-stop s-${st}${behind ? " on" : ""}${si === 0 ? " first" : ""}${s.id === stop.id ? " sel" : ""}${matches(s) ? "" : " dim"}${s.id === here?.id ? " here" : ""}`}
+                        style={{ ["--i" as string]: si }}
                         aria-label={`${s.name}, ${STATE_LABEL[st]}, ${c.done} of ${c.total} concepts done`}
                         aria-pressed={s.id === stop.id}
                         onClick={() => {

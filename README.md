@@ -95,20 +95,22 @@ shell's proxy is the only way in:
   with removed, and the cookie's identity put in their place. No cookie, no
   identity: the module sees nobody.
 - **Staff** come only from `AUTH_STAFF="tpo@college.edu:placement_officer,ops@college.edu:admin"`.
-  Anyone else who proves an email is a student, with the same id the open
-  sign-in gives them, so their history carries over.
+  Anyone else who proves an email at a listed domain is a student, with the same
+  id the open sign-in gives them, so their history carries over.
 
 | Variable | What it does |
 |---|---|
 | `AUTH_MODE` | `email` turns the door on; anything else is the open demo sign-in |
 | `AUTH_STAFF` | `email:role` pairs for staff (`placement_officer`, `reviewer`, `admin`) |
+| `AUTH_DOMAINS` | email domains that may ask for a code (`college.edu,students.college.edu`), matched whole; staff always may; `*` for any. Unset, the dev server allows any |
 | `AUTH_SECRET` | signs the cookie; unset, a new one each start (everyone signs in again after a restart) |
 
 **Before a real pilot:** codes are delivered to the server's console and
 `.run/auth_outbox.log` until a mail transport is wired into `deliverToOutbox`
 (the college SMTP, or SSO in place of codes). Serve over https. Keep every
 backend bound to 127.0.0.1: a module port exposed on the network is a door
-around this one.
+around this one. `npm start` warns about module ports that answer on the
+network, for modules already running when it starts.
 
 ---
 
@@ -127,6 +129,8 @@ npm start
 changing them. Where it differs from the dev server:
 
 - sign-in is always by emailed code. There is no demo mode, whatever `AUTH_MODE` says;
+- it will not start without `AUTH_DOMAINS`;
+- `/v1` and `/sys` answer 401 without a session;
 - the session cookie is `Secure`, so put TLS in front (plain http works only on localhost);
 - the audit service token is added only for a signed-in member of staff;
 - the page carries a Content-Security-Policy. A new outside script, font or
@@ -137,6 +141,7 @@ changing them. Where it differs from the dev server:
 | `PORT` | default 4173 |
 | `SHELL_HOST` | default `127.0.0.1` |
 | `SHELL_DIST` | default `dist` |
+| `AUTH_DOMAINS` | required; as above |
 | `AUTH_SECRET`, `AUTH_STAFF`, `AUDIT_SERVICE_TOKEN` | as above |
 | `VITE_GD_WEB_URL` | at **build** time: where `/gd` frames Group Discussion from |
 

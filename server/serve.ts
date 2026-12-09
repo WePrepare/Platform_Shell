@@ -5,14 +5,15 @@
  *   npm start
  *
  * SHELL_DIST (dist), PORT (4173), SHELL_HOST (127.0.0.1), AUTH_SECRET,
- * AUTH_STAFF, AUDIT_SERVICE_TOKEN.
+ * AUTH_STAFF, AUTH_DOMAINS (required), AUDIT_SERVICE_TOKEN.
  */
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { authSecret, deliverToOutbox } from "./auth.ts";
+import { authSecret, deliverToOutbox, domainList } from "./auth.ts";
+import { externalAddresses, openPorts } from "./exposure.ts";
 import { createShell, type Routes } from "./prod.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -28,6 +29,18 @@ try {
   process.exit(1);
 }
 
+/* Unset would let any address in, so it is an error rather than a default. */
+let problem = "AUTH_DOMAINS is not set";
+try {
+  if (domainList(env.AUTH_DOMAINS)) problem = "";
+} catch (error) {
+  problem = (error as Error).message;
+}
+if (problem) {
+  console.error(`[shell] ${problem}. Name the email domains that may sign in, e.g. AUTH_DOMAINS=college.edu (or * for any).`);
+  process.exit(1);
+}
+
 if (!env.AUTH_SECRET?.trim()) {
   console.warn("[shell] AUTH_SECRET is not set: everyone signs in again after a restart.");
 }
@@ -38,10 +51,16 @@ const server = createShell({
   routes,
   secret: authSecret(env),
   staff: env.AUTH_STAFF,
+  domains: env.AUTH_DOMAINS,
   deliver: deliverToOutbox(outbox),
   auditToken: env.AUDIT_SERVICE_TOKEN?.trim() || undefined,
 });
 server.listen(Number(env.PORT ?? 4173), env.SHELL_HOST || "127.0.0.1", () => {
   const { address, port } = server.address() as AddressInfo;
   console.log(`[shell] listening on http://${address}:${port}`);
+  void openPorts(routes.api, externalAddresses()).then((found) => {
+    for (const { mod, port, address } of found) {
+      console.warn(`[shell] WARNING: ${mod} (port ${port}) answers on ${address}: anyone who can reach it skips sign-in. Bind it to 127.0.0.1.`);
+    }
+  });
 });

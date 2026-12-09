@@ -12,6 +12,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { identityOf, sign } from "../server/auth.ts";
 import { createShell } from "../server/prod.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -26,8 +27,11 @@ const listen = (server: Server) =>
 /* ── stand-in backends ─────────────────────────────────────────────────── */
 
 const backends: Server[] = [];
+/** How many requests got through to any module. */
+let reached = 0;
 async function backend(mod: string): Promise<number> {
   const server = createServer((req, res) => {
+    reached++;
     if (req.url === "/stream") {
       // First chunk now, the end only much later: a buffering proxy would stall.
       res.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -81,6 +85,7 @@ const shell = createShell({
   routes,
   secret: "test-secret",
   staff: "ops@college.edu:admin",
+  domains: "x.edu",
   deliver: (email, code) => void (sent[email] = code),
   auditToken: "audit-token",
 });
@@ -160,6 +165,12 @@ const nobody = await call("/auth/me");
 check("email mode, always", nobody.json, { mode: "email", session: null });
 check("never cached", nobody.headers["cache-control"], "no-store");
 
+const refused = await post("/auth/code", { email: "someone@gmail.com" });
+check(
+  "another domain gets no code",
+  [refused.status, refused.json?.detail, sent["someone@gmail.com"] ?? null],
+  [403, "Sign in with your college email address.", null],
+);
 check("a code is sent", (await post("/auth/code", { email: "riya@x.edu" })).status, 202);
 check("a wrong code is refused", (await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] === "000000" ? "111111" : "000000" })).status, 401);
 const verified = await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] });
@@ -185,46 +196,61 @@ const forged = {
   "X-Service-Secret": "guess",
   "X-Identity": "forged",
   "X-Service-Token": "guess",
+  "X-Candidate-Scope": "someone-else",
 };
 const identity = (r: Reply) =>
-  ["x-role", "x-candidate-id", "x-service-secret", "x-identity", "x-service-token"].map((h) => r.json.headers[h] ?? null);
+  ["x-role", "x-candidate-id", "x-service-secret", "x-identity", "x-service-token", "x-candidate-scope"].map((h) => r.json.headers[h] ?? null);
 
-const resumes = await call("/v1/resumes/42?full=1", { headers: forged });
+/* No session, no module: nothing is forwarded. */
+const before = reached;
+const expired = `ai_session=${sign(identityOf("riya@x.edu", new Map(), Date.now() - 13 * 3600_000), "test-secret")}`;
+const foreign = `ai_session=${sign(identityOf("riya@x.edu", new Map()), "another-secret")}`;
+for (const [who, headers] of [["no cookie", forged], ["expired", { Cookie: expired }], ["another secret", { Cookie: foreign }]] as const) {
+  for (const path of ["/v1/resumes", "/sys/m01/health", "/v1/nothing", "/v1"]) {
+    const r = await call(path, { headers });
+    check(`${who}: ${path}`, [r.status, r.json?.detail], [401, "Sign in first."]);
+  }
+}
+check("nor a POST", (await post("/v1/jds", { title: "SDE" })).status, 401);
+for (const path of ["//v1/resumes", "/V1/resumes", "/%76%31/resumes"]) await call(path);
+await call("/sys/m01/ws", { headers: { Connection: "Upgrade", Upgrade: "websocket" } }).catch(() => {});
+check("none of that reached a module", reached - before, 0);
+
+const signedIn = { Cookie: student };
+const resumes = await call("/v1/resumes/42?full=1", { headers: { ...forged, ...signedIn } });
 check("routed by noun, path unchanged", [resumes.json.mod, resumes.json.url], ["m01", "/v1/resumes/42?full=1"]);
 check("the backend sees its own host", resumes.json.headers.host, `127.0.0.1:${api.m01}`);
-check("the browser's identity is removed", identity(resumes), [null, null, null, null, null]);
-const mine = await call("/v1/resumes", { headers: { ...forged, Cookie: student } });
-check("the cookie's identity is put in its place", identity(mine), ["student", subject, null, null, null]);
-check("coding-profiles is not coding", (await call("/v1/coding-profiles/refresh")).json.mod, "m03");
-check("coding is", (await call("/v1/coding?x")).json.mod, "m07");
+check("the cookie's identity replaces the browser's", identity(resumes), ["student", subject, null, null, null, null]);
+check("coding-profiles is not coding", (await call("/v1/coding-profiles/refresh", { headers: signedIn })).json.mod, "m03");
+check("coding is", (await call("/v1/coding?x", { headers: signedIn })).json.mod, "m07");
 
-const created = await post("/v1/jds", { title: "SDE" });
+const created = await post("/v1/jds", { title: "SDE" }, signedIn);
 check("a POST goes through whole", [created.status, created.json.method, created.json.body, created.headers["x-from"]], [201, "POST", '{"title":"SDE"}', "m02"]);
 
 for (const path of ["/v1/nothing", "/v1/codingx", "/v1/constructor", "/v1", "/sys/m99/health", "/sys/m01x", "/sys/__proto__/x"]) {
-  const reply = await call(path);
+  const reply = await call(path, { headers: signedIn });
   check(`nobody's: ${path}`, [reply.status, typeof reply.json?.detail], [404, "string"]);
 }
 
-const health = await call("/sys/m01/health?deep=1", { headers: forged });
+const health = await call("/sys/m01/health?deep=1", { headers: { ...forged, ...signedIn } });
 check("/sys/<mod> drops the prefix", [health.json.mod, health.json.url], ["m01", "/health?deep=1"]);
-check("and strips identity too", identity(health), [null, null, null, null, null]);
+check("and replaces identity too", identity(health), ["student", subject, null, null, null, null]);
 
-check("deps: the screen asking decides", (await call("/v1/deps", { headers: { Referer: "https://prep.example/jd/9" } })).json.mod, "m02");
-check("deps: otherwise the table", (await call("/v1/deps", { headers: { Referer: "not a url" } })).json.mod, "m13");
+check("deps: the screen asking decides", (await call("/v1/deps", { headers: { ...signedIn, Referer: "https://prep.example/jd/9" } })).json.mod, "m02");
+check("deps: otherwise the table", (await call("/v1/deps", { headers: { ...signedIn, Referer: "not a url" } })).json.mod, "m13");
 
 /* The audit token is the door's own credential: lent to staff, to nobody else. */
 const asStaff = await call("/sys/audit/v1/traces", { headers: { Cookie: staffCookie } });
 check("staff read the ledger", [asStaff.json.url, asStaff.json.headers["x-service-token"]], ["/v1/traces", "audit-token"]);
-check("a student does not", (await call("/sys/audit/v1/traces", { headers: { Cookie: student } })).json.headers["x-service-token"] ?? null, null);
-check("nor a stranger with a guess", (await call("/sys/audit/v1/traces", { headers: forged })).json.headers["x-service-token"] ?? null, null);
+check("a student does not", (await call("/sys/audit/v1/traces", { headers: signedIn })).json.headers["x-service-token"] ?? null, null);
+check("nor a stranger with a guess", (await call("/sys/audit/v1/traces", { headers: forged })).status, 401);
 
-const down = await call("/v1/bank/health");
+const down = await call("/v1/bank/health", { headers: signedIn });
 check("a backend that is down", [down.status, typeof down.json?.detail], [502, "string"]);
 
 const first = await new Promise<string>((done) => {
   const timer = setTimeout(() => done("nothing within 1s"), 1000);
-  const req = request({ host: "127.0.0.1", port, path: "/sys/m01/stream", agent: false }, (res) => {
+  const req = request({ host: "127.0.0.1", port, path: "/sys/m01/stream", headers: signedIn, agent: false }, (res) => {
     res.once("data", (c) => {
       clearTimeout(timer);
       done(String(c));

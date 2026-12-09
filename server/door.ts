@@ -10,7 +10,10 @@ import {
   CodeBook,
   SESSION_TTL_S,
   cookieValue,
+  domainList,
   identityOf,
+  looksLikeEmail,
+  mayAskForCode,
   sign,
   staffList,
   verify,
@@ -22,6 +25,8 @@ export interface DoorOptions {
   secret: string;
   /** `AUTH_STAFF`. */
   staff: string | undefined;
+  /** `AUTH_DOMAINS`. */
+  domains: string | undefined;
   deliver: (email: string, code: string) => void;
   /** Mark the session cookie `Secure`: the browser then sends it only over https (or to localhost). */
   secureCookie: boolean;
@@ -59,6 +64,7 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
 export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const { mode, secret, deliver } = options;
   const staff = staffList(options.staff);
+  const domains = mode === "email" ? domainList(options.domains) : null;
   const codes = new CodeBook(secret);
   const cookie = (value: string, maxAge: number) =>
     `${COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${options.secureCookie ? "; Secure" : ""}`;
@@ -74,6 +80,9 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
     const body = await readJson(req);
     const email = String(body.email ?? "");
     if (req.method === "POST" && path === "/auth/code") {
+      if (looksLikeEmail(email) && !mayAskForCode(email, domains, staff)) {
+        return sendJson(res, 403, { detail: "Sign in with your college email address." });
+      }
       const out = codes.issue(email);
       if ("code" in out) {
         deliver(email, out.code);

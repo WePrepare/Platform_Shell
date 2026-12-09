@@ -273,6 +273,78 @@ function TypedAnswer({ parts }: { parts: readonly string[] }) {
   );
 }
 
+/**
+ * The hero visual on wide screens: a rendered loop of the panel (Blender,
+ * 2026-12-09) with a button that swaps in the live sample card, so nothing
+ * interactive is lost. On phones, and once opened, the live card is what shows.
+ * The video's background is the page colour and it multiplies in, so its edges never show; reduced
+ * motion gets the still frame.
+ */
+function useWide() {
+  const q = "(min-width: 1024px)";
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setWide(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+function HeroVisual() {
+  const [live, setLive] = useState(false);
+  const still = prefersReducedMotion();
+  // Not rendered at all below lg, so phones never fetch the video or poster.
+  if (!useWide()) return <ConversationCard />;
+  return (
+    <>
+      <div className={live ? "hidden" : "relative"}>
+        <div
+          aria-hidden
+          style={{ mixBlendMode: "multiply" }}
+        >
+          {still ? (
+            <img src="/media/hero-poster.jpg" alt="" width={800} height={1000} className="block h-auto w-full" />
+          ) : (
+            <video
+              className="block h-auto w-full"
+              src="/media/hero-loop.mp4"
+              poster="/media/hero-poster.jpg"
+              width={800}
+              height={1000}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+            />
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => setLive(true)}
+          className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#176b55] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(23,107,85,0.28)] hover:bg-[#145a48]"
+        >
+          Try a sample interview
+        </button>
+      </div>
+      <div className={live ? "block" : "hidden"}>
+        <ConversationCard />
+        {live && (
+          <button
+            type="button"
+            onClick={() => setLive(false)}
+            className="mt-3 text-xs font-medium text-[#68766e] underline-offset-2 hover:underline"
+          >
+            Back to the preview
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
 function ConversationCard() {
   const [i, setI] = useState(0);
   const s = SAMPLES[i]!;
@@ -552,7 +624,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
           </div>
 
           <div className="landing-in min-w-0 lg:pt-2" style={{ animationDelay: "120ms" }}>
-            <ConversationCard />
+            <HeroVisual />
           </div>
         </section>
 

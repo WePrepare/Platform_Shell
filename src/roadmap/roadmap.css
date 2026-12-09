@@ -137,3 +137,25 @@
 .rm-cp .lv { margin-left: 6px; font-size: 11px; color: var(--color-ink-faint); text-transform: capitalize; }
 
 @media (prefers-reduced-motion: reduce) { .rm-ring, .rm-hbar > div, .rm-stop { transition: none; } }
+
+/* The journey: a route draws itself when it scrolls into view, and each topic lands as the line reaches it.
+   reveal.ts adds .armed and .in, and does neither for reduced motion, so the map is then simply there. */
+.rm-map.armed .rm-row:not(.in) :is(.rm-ring, .rm-lbl, .rm-cnt, .rm-syl, .rm-rname) { opacity: 0; }
+.rm-map.armed .rm-row:not(.in) .rm-stop::before { transform: scaleX(0); }
+.rm-stop::before { transform-origin: left; }
+.rm-ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--rc); opacity: 0; pointer-events: none; }
+
+.rm-map.armed .rm-row.in { --step: 90ms; --ease: cubic-bezier(0.23, 1, 0.32, 1); }
+.rm-map.armed .rm-row.in .rm-rname { animation: rm-name 300ms var(--ease) var(--d, 0ms) backwards; }
+.rm-map.armed .rm-row.in .rm-stop::before { animation: rm-draw 700ms var(--ease) calc(var(--d, 0ms) + (var(--i) - 1) * var(--step)) backwards; }
+.rm-map.armed .rm-row.in .rm-ring { animation: rm-land 300ms var(--ease) calc(var(--d, 0ms) + var(--i) * var(--step)) backwards; }
+.rm-map.armed .rm-row.in :is(.rm-lbl, .rm-cnt, .rm-syl) { animation: rm-fade 300ms ease calc(var(--d, 0ms) + var(--i) * var(--step) + 60ms) backwards; }
+.rm-map.armed .rm-row.in .rm-ring::before { animation: rm-ping 600ms var(--ease) calc(var(--d, 0ms) + var(--i) * var(--step)); }
+/* where you are keeps a slow beacon */
+.rm-map.armed .rm-row.in .rm-stop.here .rm-ring::before { animation: rm-ping 2.4s var(--ease) calc(var(--d, 0ms) + var(--i) * var(--step)) infinite; }
+
+@keyframes rm-name { from { opacity: 0; transform: translateX(-8px); } }
+@keyframes rm-draw { from { transform: scaleX(0); background: var(--rc); } 55% { background: var(--rc); } }
+@keyframes rm-land { from { opacity: 0; transform: scale(0.7); } }
+@keyframes rm-fade { from { opacity: 0; } }
+@keyframes rm-ping { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
