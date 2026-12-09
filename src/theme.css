@@ -1456,3 +1456,13 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
 /* What somebody said out loud is set in the voice face, as on the website. */
 .font-voice { font-family: var(--font-voice); }
 
+/* A student's own words, quoted back: the voice face on a mint highlight — the website's `.said`.
+   Only ever for what the student said, so the colour keeps one meaning. */
+:root { --said: #cdeed5; --on-said: #12382c; }
+:root[data-theme="dark"] { --said: #1d4a39; --on-said: #d9f4e0; }
+.said {
+  font-family: var(--font-voice); font-size: 1.06em; background: var(--said); color: var(--on-said);
+  padding: 0.1em 0.32em 0.06em; border-radius: 3px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
