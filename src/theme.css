@@ -419,16 +419,17 @@
   */
   .provenance {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere; /* a long id or address wraps instead of widening the page */
     letter-spacing: -0.01em;
     color: var(--color-ink-faint);
     font-variant-numeric: tabular-nums;
   }
 
   .rule-label {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--color-ink-faint);
   }
@@ -461,7 +462,7 @@
     background: var(--color-surface);
     color: var(--color-ink-soft);
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     line-height: 1;
   }
 
@@ -995,11 +996,11 @@
 :root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: #030a05 !important; }
 :root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: rgb(74 222 128 / 0.3) !important; }
 :root[data-theme="dark"] { color-scheme: dark; }
-:root[data-theme="dark"] body { background: #000000; }
+:root[data-theme="dark"] body { background: var(--color-canvas); }
 
 /* The name beside the logo: bold, and a deeper green than the text around it. */
 .brand-name { font-weight: 700; letter-spacing: -0.01em; }
-:root[data-theme="dark"] .brand-name { color: #22c55e; }
+:root[data-theme="dark"] .brand-name { color: var(--color-brand); }
 
 /* A slight hover: things that can be pressed lift a hair and brighten, nothing jumps. */
 @media (hover: hover) {
@@ -1400,7 +1401,7 @@ aside.rail-shell nav > .rail-group + .rail-group { border-top: 1px solid var(--c
 aside.rail-shell .rail-group-label { text-transform: none; letter-spacing: 0; font-size: 0.75rem; font-weight: 500; opacity: 0.8; }
 
 /* the streak cue on Today */
-.rail-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.4rem; height: 1.25rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-brand-ink); background: var(--color-brand-soft); position: relative; }
+.rail-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.4rem; height: 1.25rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-brand-ink); background: var(--color-brand-soft); position: relative; }
 
 .rail-toggle { color: var(--color-rail-ink-soft); background: transparent; border: 1px solid var(--color-rail-line); cursor: pointer; }
 .rail-toggle:hover { color: var(--color-rail-ink); background: var(--color-rail-hover); }
@@ -1453,8 +1454,37 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
 .text-\[13px\], .text-\[0\.8125rem\] { font-size: 0.875rem; }
 .text-\[0\.9375rem\] { font-size: 1rem; }
 
+/*
+  Touch targets on a phone (2026-12-10). The audit found about 120 standalone links and buttons
+  18-22 px tall ("Full notes", "How this works", "+ Paste a job description"). min-height does
+  nothing to a link inside a sentence (an inline box), so only the standalone ones grow, to the
+  24 px WCAG 2.2 minimum; checkboxes and radios get a 20 px box with their label beside them.
+*/
+@media (pointer: coarse) {
+  main a, main button, main summary, main [role="button"], main [role="tab"] { min-height: 24px; }
+  main input[type="checkbox"], main input[type="radio"] { width: 1.25rem; height: 1.25rem; }
+}
+
+/*
+  A grid with no columns of its own (on a phone, most of them: "lg:grid-cols-..." only starts at
+  1024 px) had one auto column, sized to its widest unbreakable content. A truncated line or a row
+  of chips then pushed the page past the screen: Goals, Explore, a goal's page and History were
+  394-722 px wide on a 390 px phone (2026-12-10, measured against clientWidth). One column that can
+  shrink, in the base layer, so every grid-cols-* utility still wins.
+*/
+@layer base {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* What somebody said out loud is set in the voice face, as on the website. */
 .font-voice { font-family: var(--font-voice); }
+
+/*
+  A raised surface (the mentor's card, pop-overs) took Platform_Core's dark value, a blue-grey at hue 264
+  that matched no other panel on the night palette. It is now the page's own surface, lifted a little,
+  so it follows every palette (2026-12-10).
+*/
+:root[data-theme="dark"] { --color-surface-raised: color-mix(in oklch, var(--color-surface) 93%, white); }
 
 /* A student's own words, quoted back: the voice face on a mint highlight — the website's `.said`.
    Only ever for what the student said, so the colour keeps one meaning. */

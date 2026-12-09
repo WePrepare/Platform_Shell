@@ -14,7 +14,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
-import { EmptyState, SkeletonRows, candidateIdOf, useSession } from "@ai/core";
+import { EmptyState, PageHeader, SkeletonRows, candidateIdOf, useSession } from "@ai/core";
 import { useProfile } from "@ai/m04";
 
 /** GD's web app. Read from env, like every other address here. */
@@ -51,10 +51,14 @@ export function GroupDiscussion() {
   }
   if (health.isError || web.isError) {
     return (
-      <div className="mx-auto max-w-3xl py-12">
+      <div className="mx-auto w-full max-w-3xl">
+        <PageHeader
+          title="Group discussion"
+          subtitle="Three to five AI participants and one topic: practise being heard, building on others and closing well."
+        />
         <EmptyState
           icon="users"
-          title="Group discussion isn't open right now"
+          title="Group discussion is offline right now"
           action={
             <Link
               to="/mock"
@@ -64,7 +68,7 @@ export function GroupDiscussion() {
             </Link>
           }
         >
-          <p>It runs alongside the platform and has not started on this machine. The rest of the platform is open.</p>
+          <p>It runs as its own service, and that service isn't answering. Everything else works as usual; try again later.</p>
         </EmptyState>
       </div>
     );

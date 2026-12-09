@@ -12,7 +12,7 @@
  * button that does that on one click is how somebody loses a semester.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
 import {
@@ -51,7 +51,7 @@ function Section({
 }) {
   return (
     // scroll-mt: opened at "#rovix", a section starts below the sticky top bar, not under it.
-    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-20 gap-4 border-b border-line py-8 last:border-0 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-32 gap-4 border-b border-line py-8 last:border-0 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <div>
         <h2 id={`${id}-h`} className="text-sm font-semibold text-ink">
           {title}
@@ -67,6 +67,43 @@ function Section({
 // label's line instead of under it, which no other field on the page did.
 const field =
   "mt-1.5 block h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand";
+
+/** The page's sections, for the index under the title (2026-12-10): ten
+ *  sections over 4,300 px, with "Your data" last, had no way to jump. */
+const STUDENT_SECTIONS: [string, string][] = [
+  ["photo", "Picture"],
+  ["profile", "Profile"],
+  ["courses", "Courses"],
+  ["drives", "Drives"],
+  ["rhythm", "Goal and reminder"],
+  ["appearance", "Appearance"],
+  ["rovix", "Rovix"],
+  ["voice", "Voice"],
+  ["privacy", "Your data"],
+  ["account", "Account"],
+];
+
+function SectionIndex({ sections }: { sections: [string, string][] }) {
+  return (
+    <nav
+      aria-label="Settings sections"
+      className="sticky top-14 z-10 -mx-4 mt-4 border-b border-line bg-canvas/90 px-4 py-2 backdrop-blur-md md:-mx-2 md:px-2"
+    >
+      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+        {sections.map(([id, label]) => (
+          <li key={id} className="shrink-0">
+            <a
+              href={`#${id}`}
+              className="inline-flex h-8 items-center rounded-full px-3 text-sm text-ink-soft transition-colors hover:bg-surface-sunken hover:text-ink"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 const OTHER = "other";
 const GRADUATED = "graduated";
@@ -188,6 +225,7 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Settings" subtitle="Your profile, your goals, and your data." />
+      <SectionIndex sections={STUDENT_SECTIONS} />
 
       {profile.isLoading ? (
         <SkeletonRows label="Loading your settings" rows={4} className="mt-8" />
@@ -434,15 +472,23 @@ export function Settings() {
                 <Icon name="document" size={15} />
                 {exporting ? "Preparing…" : "Download my data"}
               </button>
-              <span className="text-xs text-ink-faint">Every row kept about you, as a JSON file.</span>
+              <span className="text-xs text-ink-faint">
+                Your skill graph and the evidence behind it, as a file. Each interview's notes are on its own page.
+              </span>
             </div>
 
             <div className="mt-6 rounded-xl border border-contested-line bg-contested-soft p-4">
-              <p className="text-sm font-semibold text-contested">Delete my data</p>
+              <p className="text-sm font-semibold text-contested">Delete your skill graph and profile</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                Removes your skill graph, every mark and answer it was built from, and your profile.
-                It can't be undone. Your consent record stays, marked withdrawn, as the record of
-                when you left.
+                Removes your skill graph, what it remembers about your answers, and your profile. It
+                can't be undone. Your consent record stays, marked withdrawn, as the record of when you
+                left.
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                <span className="font-medium text-ink">What this doesn't remove yet:</span> your
+                interviews and their marks, kept by the interview and marking services. To have those
+                removed too,{" "}
+                <Link to="/help" className="font-medium text-brand">send us a note from Help</Link>.
               </p>
               <label className="mt-3 block text-xs font-medium text-ink-soft">
                 Type DELETE to confirm
@@ -462,11 +508,12 @@ export function Settings() {
                 className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-contested px-3.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 <Icon name="trash" size={15} />
-                {wipe.isPending ? "Deleting…" : "Delete everything"}
+                {wipe.isPending ? "Deleting…" : "Delete my skill graph and profile"}
               </button>
               {savedAt === "deleted" && (
                 <p className="mt-2 text-sm text-ink" role="status">
-                  Deleted. Your interviews' notes stay with the interview engine; your skill graph is empty.
+                  Deleted: your skill graph is empty and your profile is gone. Your interviews and their
+                  marks are still kept; send us a note from Help to have them removed.
                 </p>
               )}
             </div>

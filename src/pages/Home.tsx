@@ -1235,6 +1235,7 @@ function QueueCard({
   icon,
   count,
   label,
+  one,
   sub,
   to,
   loading,
@@ -1242,6 +1243,8 @@ function QueueCard({
   icon: IconName;
   count: number | null;
   label: string;
+  /** The label when the count is exactly one ("disputed mark"). */
+  one?: string;
   sub: string;
   to: string;
   loading: boolean;
@@ -1261,7 +1264,7 @@ function QueueCard({
           <span className="text-3xl font-semibold tracking-tight text-ink" data-numeric>
             {loading ? "—" : count ?? "—"}
           </span>
-          <span className="text-sm font-medium text-ink">{label}</span>
+          <span className="text-sm font-medium text-ink">{count === 1 && one ? one : label}</span>
         </span>
         <span className="mt-0.5 block text-xs text-ink-faint">{waiting ? sub : "Nothing waiting."}</span>
       </span>
@@ -1281,6 +1284,7 @@ function AdminQueues() {
         icon="scales"
         count={disputes.data?.open ?? null}
         label="disputed marks"
+        one="disputed mark"
         sub="Students asked for a mark to be looked at again."
         to="/disputes"
         loading={disputes.isLoading}
@@ -1335,6 +1339,7 @@ function ReviewerHome() {
           icon="listChecks"
           count={progress.data?.totals.pending ?? null}
           label="drafted questions to review"
+          one="drafted question to review"
           sub="Read the question and its answer key, then approve, edit or reject it."
           to="/questions/review"
           loading={progress.isLoading}
@@ -1380,6 +1385,7 @@ function StaffHome({ admin }: { admin: boolean }) {
           icon="document"
           count={reports.data?.length ?? null}
           label="experience reports to review"
+          one="experience report to review"
           sub="Students' post-drive reports waiting before they reach company pages."
           to="/review"
           loading={reports.isLoading}
@@ -1388,6 +1394,7 @@ function StaffHome({ admin }: { admin: boolean }) {
           icon="alert"
           count={claims.data?.length ?? null}
           label="reported claims"
+          one="reported claim"
           sub="Facts on company pages that students say are wrong."
           to="/review"
           loading={claims.isLoading}
@@ -1396,6 +1403,7 @@ function StaffHome({ admin }: { admin: boolean }) {
           icon="listChecks"
           count={questions.data?.totals.pending ?? null}
           label="drafted questions to review"
+          one="drafted question to review"
           sub="A question counts for scoring only after a person approves it."
           to="/questions/review"
           loading={questions.isLoading}

@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { Button, EmptyState, ErrorNote, PageHeader, SkeletonRows, sessionHeaders } from "@ai/core";
+import { Button, EmptyState, ErrorNote, Icon, PageHeader, SkeletonRows, sessionHeaders } from "@ai/core";
 import { LiveCoding, listProblems, openRemoteRound, type ProblemSummary, type RemoteRound, type SubmitResult } from "@ai/m07";
 
 type Report = {
@@ -123,27 +123,34 @@ export function LiveCodingPage() {
 
       {!problemId &&
         (problems === null ? (
-          !error && <SkeletonRows label="Loading problems" rows={4} className="mx-auto mt-6 max-w-xl" />
+          !error && <SkeletonRows label="Loading problems" rows={4} className="mt-6 max-w-3xl" />
         ) : problems.length === 0 ? (
           <EmptyState title="No problems yet">The coding service has no problems to set.</EmptyState>
         ) : (
-          <ul className="mx-auto mt-4 grid max-w-3xl gap-2">
-            {problems.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => setParams({ problem: p.id })}
-                  className="panel flex w-full items-center justify-between gap-4 px-5 py-4 text-left hover:border-line-strong"
-                >
-                  <span className="font-medium text-ink">{p.title}</span>
-                  <span className="rounded-md bg-surface-sunken px-2 py-0.5 text-xs text-ink-soft">{p.difficulty}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-6 max-w-3xl">
+            <p className="text-sm leading-relaxed text-ink-soft">
+              Pick a problem. You write Python in the editor, run it against the tests as often as you like, then
+              submit. It is marked on {PARTS.map(([, label]) => label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}.
+            </p>
+            <ul className="mt-4 grid gap-2">
+              {problems.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => setParams({ problem: p.id })}
+                    className="panel group flex w-full items-center gap-4 px-5 py-4 text-left hover:border-line-strong"
+                  >
+                    <span className="min-w-0 flex-1 font-medium text-ink">{p.title}</span>
+                    <span className="rounded-md bg-surface-sunken px-2 py-0.5 text-xs text-ink-soft">{p.difficulty}</span>
+                    <Icon name="arrowRight" size={15} className="text-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
 
-      {problemId && !round && !error && <SkeletonRows label="Starting your round" rows={3} className="mx-auto mt-6 max-w-xl" />}
+      {problemId && !round && !error && <SkeletonRows label="Starting your round" rows={3} className="mt-6 max-w-3xl" />}
 
       {problemId && round && (
         <>

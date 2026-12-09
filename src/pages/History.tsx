@@ -12,7 +12,7 @@ import { Link } from "react-router-dom";
 
 import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, relativeDays, useSession } from "@ai/core";
 import { useTrajectory } from "@ai/m04";
-import { useHistory, type SessionSummary } from "@ai/m06";
+import { needsWork, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
 
 import { checkpointIds } from "../roadmap";
 
@@ -27,7 +27,35 @@ function monthOf(iso: string): string {
   return instant(iso).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
-function Row({ s }: { s: SessionSummary }) {
+/** How many of the most recent rows read their notes for a one-line outcome. */
+const WITH_OUTCOME = 12;
+
+/** "Process vs thread, hashing · 1 held, 2 to work on" — from the interview's
+ *  notes (2026-12-10). Seven rows reading "Mock interview · date · minutes"
+ *  said nothing about which one to open. */
+function Outcome({ id }: { id: string }) {
+  const report = useReport(id);
+  const qs = report.data?.questions ?? [];
+  if (!report.data) return null;
+  if (qs.length === 0) return <span className="block text-xs text-ink-faint">Nothing was asked in this one</span>;
+  const topics = [...new Set(qs.map((q) => topicName(q)).filter((t): t is string => !!t))];
+  const held = qs.filter((q) => q.status === "correct").length;
+  const work = qs.filter((q) => needsWork(q)).length;
+  const parts = [
+    held ? `${held} held` : "",
+    work ? `${work} to work on` : "",
+  ].filter(Boolean);
+  return (
+    // first letter only: `capitalize` made "Process Vs Thread"
+    <span className="block truncate text-xs text-ink-soft first-letter:uppercase">
+      <span>{topics.slice(0, 3).join(", ") || `${qs.length} question${qs.length === 1 ? "" : "s"}`}</span>
+      {topics.length > 3 && ` +${topics.length - 3}`}
+      {parts.length > 0 && <span className="text-ink-faint"> · {parts.join(", ")}</span>}
+    </span>
+  );
+}
+
+function Row({ s, detail }: { s: SessionSummary; detail: boolean }) {
   const finished = s.status === "ended" || s.status === "aborted";
   const minutes =
     s.started_at && s.ended_at
@@ -53,8 +81,9 @@ function Row({ s }: { s: SessionSummary }) {
               : minutes > s.requested_minutes
                 ? // "37 of 30 min" read as a broken counter; it ran over.
                   ` · ${minutes} min, planned ${s.requested_minutes}`
-                : ` · ${minutes} of ${s.requested_minutes} min`}
+                : ` · ${minutes} min of ${s.requested_minutes}`}
           </span>
+          {detail && finished && s.kind !== "drill" && <Outcome id={s.id} />}
         </span>
         <span
           className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${
@@ -123,7 +152,9 @@ export function History() {
         </dl>
       </PageHeader>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {/* minmax(0,1fr) on phones too: an auto column grew to fit a truncated (no-wrap) line,
+          and the page went 570 px wide on a 390 px phone (found by the 2026-12-10 audit). */}
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-label="Your interviews">
           {history.isLoading ? (
             <SkeletonRows label="Loading your interviews" rows={6} />
@@ -140,7 +171,7 @@ export function History() {
                 <h2 className="px-3 text-xs font-medium text-ink-faint">{month}</h2>
                 <ul className="mt-1">
                   {rows.map((s) => (
-                    <Row key={s.id} s={s} />
+                    <Row key={s.id} s={s} detail={sessions.indexOf(s) < WITH_OUTCOME} />
                   ))}
                 </ul>
               </div>
@@ -151,7 +182,9 @@ export function History() {
         <aside className="space-y-4">
           <section className="panel p-5">
             <h2 className="text-sm font-semibold text-ink">How you've changed</h2>
-            <p className="mt-1 text-xs text-ink-faint">Topics answered more than once, first answer against latest.</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-faint">
+              Topics you have answered more than once. Up means your latest answer was stronger than your first.
+            </p>
             {trajectory.isLoading ? (
               <SkeletonRows label="Loading your progress" rows={3} className="mt-4" />
             ) : movers.up.length + movers.down.length + movers.held === 0 ? (
@@ -163,6 +196,7 @@ export function History() {
                 {movers.up.slice(0, 6).map((m) => (
                   <li key={m.id} className="flex items-center gap-2 text-sm">
                     <span className="text-confirmed" aria-hidden>▲</span>
+                    <span className="sr-only">Moved up:</span>
                     <Link to={`/skills?concept=${encodeURIComponent(m.id)}`} className="flex-1 truncate text-ink hover:text-brand">
                       {m.name}
                     </Link>
@@ -174,6 +208,7 @@ export function History() {
                 {movers.down.slice(0, 3).map((m) => (
                   <li key={m.id} className="flex items-center gap-2 text-sm">
                     <span className="text-contested" aria-hidden>▼</span>
+                    <span className="sr-only">Moved down:</span>
                     <Link to={`/skills?concept=${encodeURIComponent(m.id)}`} className="flex-1 truncate text-ink hover:text-brand">
                       {m.name}
                     </Link>

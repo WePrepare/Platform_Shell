@@ -47,15 +47,22 @@ function SessionAnswers({ s }: { s: SessionSummary }) {
               <li key={i} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
                 <span className="min-w-0 flex-1 basis-72">
                   <span className="line-clamp-2 text-sm text-ink">{q.question}</span>
-                  {name && <span className="mt-0.5 block text-xs text-ink-faint capitalize">{name}</span>}
+                  {/* first letter only: `capitalize` made "Process Vs Thread" */}
+                  {name && <span className="mt-0.5 block text-xs text-ink-faint first-letter:uppercase">{name}</span>}
                   {/* The badge is the interview's judgement; whether it moved the
                       skill graph is a separate fact. "Correct" here beside "not
                       yet tested" on the graph read as a contradiction until the
                       reason was said (good_and_bads polish, 2026-11-22). */}
+                  {/* 2026-12-10: the reason, one click away. The same two lines under
+                      every answer were most of the page. */}
                   {!q.scored && q.not_scored_reason && (
-                    <span className="mt-0.5 block text-xs text-ink-faint">
-                      Not on your skill graph. {q.not_scored_reason}
-                    </span>
+                    <details className="group mt-0.5 text-xs text-ink-faint">
+                      <summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-ink-soft [&::-webkit-details-marker]:hidden">
+                        Not on your skill graph
+                        <span className="font-medium text-brand group-open:hidden">· why</span>
+                      </summary>
+                      <span className="mt-1 block max-w-prose leading-relaxed">{q.not_scored_reason}</span>
+                    </details>
                   )}
                 </span>
                 {q.status ? (
