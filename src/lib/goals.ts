@@ -94,7 +94,7 @@ function calendar(event: string[]): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//AI Interviewer//Placement prep//EN",
+    "PRODID:-//WePrepare//Goals//EN",
     "BEGIN:VEVENT",
     ...event,
     "END:VEVENT",

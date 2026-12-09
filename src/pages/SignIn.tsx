@@ -166,8 +166,8 @@ export function SignIn() {
     <div className="flex items-center gap-3">
       <img src="/logo.png" alt="" aria-hidden className="logo-themed h-11 w-auto" />
       <span>
-        <span className="brand-name block font-semibold tracking-tight text-ink">AI Interviewer</span>
-        <span className="block text-xs text-ink-faint">Placement prep that shows its work</span>
+        <span className="brand-name block text-lg font-semibold tracking-tight text-ink">WePrepare<span className="text-brand">.</span></span>
+        <span className="block text-xs text-ink-faint">Interview practice for campus placements</span>
       </span>
     </div>
   );
@@ -206,7 +206,8 @@ export function SignIn() {
         }}
       >
         <label className="block text-sm font-medium text-ink">
-          College email
+          Email
+          <span className="mt-0.5 block text-xs font-normal text-ink-faint">Any address you can open. If your college runs WePrepare, use your college email.</span>
           <input
             id="signin-email"
             type="email"
@@ -214,7 +215,7 @@ export function SignIn() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@college.edu"
+            placeholder="you@example.com"
             className="mt-1.5 h-11 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem] text-ink outline-none focus:border-brand"
           />
         </label>

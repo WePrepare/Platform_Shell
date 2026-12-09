@@ -9,6 +9,10 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Icon } from "@ai/core";
+
+import { toggleTheme, useTheme } from "../lib/theme";
+
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -129,9 +133,9 @@ function PanelList() {
           <span>
             <span className="flex items-center gap-2 font-semibold">
               {m.n}
-              {active === k && <span className="text-[0.625rem] font-medium text-[#176b55]">speaking</span>}
+              {active === k && <span className="text-[0.625rem] font-medium text-brand">speaking</span>}
             </span>
-            <span className="text-[#68766e]">{m.r}</span>
+            <span className="text-ink-faint">{m.r}</span>
           </span>
         </li>
       ))}
@@ -173,15 +177,15 @@ function GroupDiscussionCard() {
             className={`rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors duration-300 ${
               t.p === k && seen
                 ? "border-[#176b55] bg-[#176b55] text-white"
-                : "border-[#dde5dc] text-[#176b55] hover:bg-[#e8f3ec]"
+                : "border-line text-brand hover:bg-brand-soft"
             }`}
           >
             {p}
           </span>
         ))}
       </div>
-      <p className="mt-3 min-h-[3.25rem] text-xs leading-relaxed text-[#68766e]" aria-live="off">
-        <span className="text-[#192d28]">{PEOPLE[t.p]!.split(",")[0]}: </span>“{t.line.slice(0, n)}
+      <p className="mt-3 min-h-[3.25rem] text-xs leading-relaxed text-ink-faint" aria-live="off">
+        <span className="text-ink">{PEOPLE[t.p]!.split(",")[0]}: </span>“{t.line.slice(0, n)}
         {seen && n < t.line.length && (
           <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-[#176b55] motion-safe:animate-pulse" />
         )}
@@ -296,7 +300,12 @@ function HeroVisual() {
   const [live, setLive] = useState(false);
   const still = prefersReducedMotion();
   // Not rendered at all below lg, so phones never fetch the video or poster.
-  if (!useWide()) return <ConversationCard />;
+  // Nor in dark (2026-12-10): the loop is filmed on white, and `multiply` only
+  // hides that on a light page; on the night page it was a white box. The card
+  // is the same scene, drawn in the dark greens.
+  const dark = useTheme() === "dark";
+  const wide = useWide();
+  if (!wide || dark) return <ConversationCard />;
   return (
     <>
       <div className={live ? "hidden" : "relative"}>
@@ -335,7 +344,7 @@ function HeroVisual() {
           <button
             type="button"
             onClick={() => setLive(false)}
-            className="mt-3 text-xs font-medium text-[#68766e] underline-offset-2 hover:underline"
+            className="mt-3 text-xs font-medium text-ink-faint underline-offset-2 hover:underline"
           >
             Back to the preview
           </button>
@@ -415,13 +424,13 @@ function ConversationCard() {
           <p className="mt-3 text-[1.1875rem] leading-snug">“{s.followup}”</p>
         </div>
 
-        <div className="rounded-xl bg-[#f7f8f4] p-4 text-[#192d28]">
-          <p className="text-xs font-semibold text-[#176b55]">Your note afterwards</p>
+        <div className="rounded-xl bg-canvas p-4 text-ink">
+          <p className="text-xs font-semibold text-brand">Your note afterwards</p>
           <p className="mt-2 text-xs leading-relaxed">{s.good}</p>
-          <p className="mt-2 text-xs leading-relaxed text-[#68766e]">
-            <span className="text-[#192d28]">Try next:</span> {s.next}
+          <p className="mt-2 text-xs leading-relaxed text-ink-faint">
+            <span className="text-ink">Try next:</span> {s.next}
           </p>
-          <p className="mt-3 text-[0.6875rem] font-semibold text-[#176b55]">{s.queue}</p>
+          <p className="mt-3 text-[0.6875rem] font-semibold text-brand">{s.queue}</p>
         </div>
       </div>
       <p className="mt-4 text-[0.6875rem] leading-snug text-[#adc4b8]">
@@ -544,6 +553,22 @@ function HowSection() {
   );
 }
 
+function LandingThemeToggle() {
+  const theme = useTheme();
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      className="grid h-10 w-10 place-items-center rounded-lg text-ink-soft hover:bg-surface-sunken hover:text-ink"
+    >
+      <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
+    </button>
+  );
+}
+
 export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
   const toForm = () => {
     document.getElementById("start")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -551,24 +576,27 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh bg-[#f7f8f4] text-[#192d28]">
-      <header className="sticky top-0 z-20 border-b border-[#dde5dc] bg-[#f7f8f4]/90 backdrop-blur">
+    <div className="min-h-dvh bg-canvas text-ink">
+      <header className="sticky top-0 z-20 border-b border-line bg-canvas/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 md:px-10 lg:h-[72px]">
-          <a href="#top" className="flex items-center gap-2.5" aria-label="AI Interviewer">
+          <a href="#top" className="flex items-center gap-2.5" aria-label="WePrepare">
             <img src="/logo.png" alt="" className="h-9 w-auto" />
-            <span className="hidden text-[0.9375rem] font-semibold tracking-tight sm:inline">AI Interviewer</span>
+            <span className="hidden text-[0.9375rem] font-semibold tracking-tight sm:inline">WePrepare<span className="text-brand">.</span></span>
           </a>
-          <nav aria-label="Sections" className="hidden gap-8 text-[0.8125rem] text-[#68766e] md:flex">
-            <a href="#formats" className="hover:text-[#192d28]">Interview or discussion</a>
-            <a href="#how" className="hover:text-[#192d28]">How a session runs</a>
+          <nav aria-label="Sections" className="hidden gap-8 text-[0.8125rem] text-ink-faint md:flex">
+            <a href="#formats" className="hover:text-ink">Interview or discussion</a>
+            <a href="#how" className="hover:text-ink">How a session runs</a>
           </nav>
-          <button
-            type="button"
-            onClick={toForm}
-            className="h-10 rounded-lg bg-[#176b55] px-4 text-[0.8125rem] font-semibold text-white hover:bg-[#115240]"
-          >
-            Sign in
-          </button>
+          <div className="flex items-center gap-2">
+            <LandingThemeToggle />
+            <button
+              type="button"
+              onClick={toForm}
+              className="h-10 rounded-lg bg-[#176b55] px-4 text-[0.8125rem] font-semibold text-white hover:bg-[#115240]"
+            >
+              Sign in
+            </button>
+          </div>
         </div>
       </header>
 
@@ -584,11 +612,11 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
           <div className="landing-in min-w-0">
             <h1 className="text-[2.75rem] font-medium leading-[1.06] tracking-[-0.055em] sm:text-[3.5rem] lg:text-[3.875rem]">
               Your next interview.
-              <span className="block font-[Lora,Georgia,serif] font-normal italic tracking-[-0.045em] text-[#176b55]">
+              <span className="block font-[Lora,Georgia,serif] font-normal italic tracking-[-0.045em] text-brand">
                 Not your first time.
               </span>
             </h1>
-            <p className="mt-6 max-w-[34rem] text-[1.0625rem] leading-[1.65] text-[#68766e]">
+            <p className="mt-6 max-w-[34rem] text-[1.0625rem] leading-[1.65] text-ink-faint">
               Practise with AI interviewers and discussion partners who listen to what you say, ask a better
               follow-up, and leave you a clear next step.
             </p>
@@ -606,18 +634,18 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
                 ].map(([t, c]) => (
                   <span
                     key={t}
-                    className="-mr-1.5 grid size-9 place-items-center rounded-full border-[3px] border-[#f7f8f4] text-[0.6875rem] font-semibold"
+                    className="-mr-1.5 grid size-9 place-items-center rounded-full border-[3px] border-canvas text-[0.6875rem] font-semibold"
                     style={{ background: c }}
                   >
                     {t}
                   </span>
                 ))}
-                <span className="grid size-9 place-items-center rounded-full border-[3px] border-[#f7f8f4] bg-white text-[0.625rem] font-semibold text-[#176b55]">
+                <span className="grid size-9 place-items-center rounded-full border-[3px] border-canvas bg-surface text-[0.625rem] font-semibold text-brand">
                   +36
                 </span>
               </div>
-              <p className="text-xs leading-relaxed text-[#68766e]">
-                <span className="text-[#192d28]">39 AI interviewers, each with a different view.</span>
+              <p className="text-xs leading-relaxed text-ink-faint">
+                <span className="text-ink">39 AI interviewers, each with a different view.</span>
                 <br />A small panel for every session, never all 39.
               </p>
             </div>
@@ -633,27 +661,27 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
             <h2 className="max-w-[40rem] text-[2rem] font-medium leading-[1.15] tracking-[-0.04em] lg:text-[2.625rem]">
               Find your voice, in more than one kind of room.
             </h2>
-            <p className="mt-4 max-w-[36rem] text-[0.9375rem] leading-[1.65] text-[#68766e]">
+            <p className="mt-4 max-w-[36rem] text-[0.9375rem] leading-[1.65] text-ink-faint">
               Think out loud, work through the awkward pause, and practise the conversations campus placements
               actually ask of you.
             </p>
             <div className="mt-10 grid gap-6 lg:grid-cols-2">
-              <article className={`${CARD_LIFT} border border-[#dde5dc] bg-[#f7f8f4]`}>
+              <article className={`${CARD_LIFT} border border-line bg-canvas`}>
                 <h3 className="text-[1.625rem] tracking-[-0.03em]">A panel, not a question bank.</h3>
-                <p className="mt-3 text-[0.9375rem] leading-[1.65] text-[#68766e]">
+                <p className="mt-3 text-[0.9375rem] leading-[1.65] text-ink-faint">
                   A live interview with a small panel drawn from <CountUp to={39} /> AI interviewers. Recruiters,
                   engineers and professors bring different lenses to the same answer.
                 </p>
                 <PanelList />
               </article>
-              <article className={`${CARD_LIFT} bg-[#e8f3ec]`}>
+              <article className={`${CARD_LIFT} bg-brand-soft`}>
                 <h3 className="text-[1.625rem] tracking-[-0.03em]">Make a point. Make space, too.</h3>
-                <p className="mt-3 text-[0.9375rem] leading-[1.65] text-[#68766e]">
+                <p className="mt-3 text-[0.9375rem] leading-[1.65] text-ink-faint">
                   Join three to five AI participants with distinct personalities. Learn when to enter, how to build
                   on a point, and when to bring the room back.
                 </p>
                 <GroupDiscussionCard />
-                <p className="mt-5 text-xs leading-relaxed text-[#176b55]">
+                <p className="mt-5 text-xs leading-relaxed text-brand">
                   We look beyond speaking time: starting, structuring, listening, building on others and closing.
                 </p>
               </article>
@@ -671,7 +699,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
                   Get the first awkward answer out of the way.
                 </p>
                 <Reveal as="span" delay={350}>
-                  <span className="mt-3 block text-[0.8125rem] text-[#176b55]">
+                  <span className="mt-3 block text-[0.8125rem] text-brand">
                     Your next round can start with a little less unknown.
                   </span>
                 </Reveal>
@@ -692,8 +720,8 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
         </section>
       </main>
 
-      <footer className="border-t border-[#dde5dc]">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-8 text-xs text-[#68766e] md:px-10">
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-8 text-xs text-ink-faint md:px-10">
           <img src="/logo.png" alt="" className="h-7 w-auto" />
           <p>A little more prepared, one conversation at a time.</p>
         </div>

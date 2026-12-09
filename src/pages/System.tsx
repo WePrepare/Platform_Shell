@@ -12,7 +12,7 @@
  * noun-routed proxy cannot disambiguate.
  */
 import { useQueries } from "@tanstack/react-query";
-import { DependencyTable, type DependencyStatus } from "@ai/core";
+import { DependencyTable, type DependencyStatus, useSession } from "@ai/core";
 
 import { BACKENDS } from "../lib/backends";
 
@@ -75,6 +75,8 @@ export function System() {
   // Up = its health check answered 200, as a load balancer judges it. Bodies
   // differ (`{status: "ok"}` mostly, M07's `{ok: true}`), so the body never decides.
   const upCount = health.filter((h) => h.isSuccess).length;
+  // A placement officer checks what is running; an admin also fixes it, so only an admin sees ports (2026-12-10).
+  const admin = useSession()?.role === "admin";
 
   // No container: the frame owns width and padding for every page.
   return (
@@ -85,9 +87,8 @@ export function System() {
           {BACKENDS.length} services, and what each one needs
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">
-          Live, refreshed every fifteen seconds. An upstream marked unavailable is not an
-          error &mdash; it removes a feature and names itself. Close a module&rsquo;s
-          terminal tab and watch which rows change.
+          Which parts of WePrepare are running right now, checked every fifteen seconds. A part
+          that is down turns off only the features that need it, and says so where they are.
         </p>
         <p className="mt-4 text-sm text-ink-soft">
           <span className="text-2xl font-semibold tracking-tight text-ink" data-numeric>
@@ -107,7 +108,7 @@ export function System() {
             <section key={b.id} className="panel min-w-0 p-5">
               <header className="flex flex-wrap items-center gap-3">
                 <h2 className="text-section font-semibold text-ink">{b.label}</h2>
-                <span className="provenance">:{b.port}</span>
+                {admin && <span className="provenance">:{b.port}</span>}
                 <span className="ml-auto">
                   {h.isPending ? (
                     <span className="provenance">checking…</span>
@@ -134,7 +135,14 @@ export function System() {
                   (asList(d.data).length === 0 && noteOf(d.data) ? (
                     <p className="text-sm text-ink-soft">{noteOf(d.data)}</p>
                   ) : (
-                    <DependencyTable statuses={asList(d.data)} />
+                    <details>
+                      <summary className="cursor-pointer select-none text-sm text-ink-soft hover:text-ink">
+                        What it needs ({asList(d.data).length})
+                      </summary>
+                      <div className="mt-3">
+                        <DependencyTable statuses={asList(d.data)} />
+                      </div>
+                    </details>
                   ))}
               </div>
             </section>

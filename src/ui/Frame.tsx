@@ -212,10 +212,10 @@ function Logo() {
     <Link to="/" className="flex min-w-0 items-center gap-3">
       <img src="/logo.png" alt="" aria-hidden className="logo-themed h-9 w-auto shrink-0" />
       <span className="rail-label min-w-0">
-        <span className="brand-name block truncate text-[0.9375rem] font-semibold tracking-tight text-rail-ink">
-          AI Interviewer
+        <span className="brand-name block truncate text-[1.0625rem] font-semibold tracking-tight text-rail-ink">
+          WePrepare<span className="text-brand">.</span>
         </span>
-        <span className="block truncate text-[0.6875rem] text-rail-ink-soft">Placement prep</span>
+        <span className="block truncate text-xs text-rail-ink-soft">Interview practice</span>
       </span>
     </Link>
   );
@@ -410,7 +410,7 @@ export function Frame({
   // announces on a navigation. A company page publishes its company's name.
   const where = rail?.context?.title ?? current?.label;
   useEffect(() => {
-    document.title = where ? `${where} · AI Interviewer` : "AI Interviewer";
+    document.title = where ? `${where} · WePrepare` : "WePrepare";
   }, [where]);
 
   // Cmd+K / Ctrl+K anywhere; "/" when not already typing.
@@ -441,6 +441,16 @@ export function Frame({
   const [shortcuts, setShortcuts] = useState(false);
   const openShortcuts = useCallback(() => setShortcuts(true), []);
   useShortcuts(openShortcuts, !palette && !shortcuts);
+  // The rail folds to icons only; the choice is remembered.
+  const [folded, setFolded] = useState(() => {
+    try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
+  });
+  const toggleFolded = useCallback(() => {
+    setFolded((was) => {
+      try { localStorage.setItem("ai:rail-folded", was ? "0" : "1"); } catch { /* private mode */ }
+      return !was;
+    });
+  }, []);
   // The sliding marker: one element that glides to the active item.
   const navRef = useRef<HTMLElement>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
@@ -458,16 +468,6 @@ export function Frame({
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [location.pathname]);
 
-  // The rail folds to icons only; the choice is remembered.
-  const [folded, setFolded] = useState(() => {
-    try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
-  });
-  const toggleFolded = useCallback(() => {
-    setFolded((was) => {
-      try { localStorage.setItem("ai:rail-folded", was ? "0" : "1"); } catch { /* private mode */ }
-      return !was;
-    });
-  }, []);
 
   const paletteItems: PaletteItem[] = [
     ...items.map((item) => ({

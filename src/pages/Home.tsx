@@ -743,6 +743,82 @@ const MODE_LABEL: Record<string, string> = {
  * being marked") and could call an answer Strong that the notes call
  * Incorrect; the status is there the moment the interview ends.
  */
+/**
+ * The one thing to fix, from the last interview (2026-12-10). Feedback that
+ * names one thing is what makes a student come back (Things_Learned: setup
+ * completion is not first value), and it used to sit fifteen hundred pixels
+ * down, inside "Your last interview". Here it is near the top: the topic, the
+ * student's own words, and the fix — all from the notes, nothing new. Nothing
+ * at all when every answer held or the notes are not ready.
+ */
+function OneThingCard({ sessions, className = "" }: { sessions: SessionSummary[]; className?: string }) {
+  const last = sessions.find((s) => s.status === "ended" && s.kind !== "drill");
+  const report = useReport(last?.id);
+  const q = weakestAnswer(report.data?.questions ?? []);
+  const name = q ? topicName(q) : null;
+  if (!last || !q || !name) return null;
+
+  const gap = q.writeup?.gaps[0];
+  const wrong = q.went_wrong?.[0];
+  const said = (gap?.evidence || wrong?.said || "").trim();
+  const what = gap?.point || wrong?.why || q.status_detail || q.writeup?.headline || "";
+  const fix = gap?.fix || q.writeup?.correction || q.writeup?.next_steps[0] || q.study?.[0] || "";
+
+  return (
+    <section className={`panel relative overflow-hidden p-7 ${className}`}>
+      <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-faint">
+            <Icon name="target" size={15} className="text-brand" />
+            From your last interview · {MODE_LABEL[last.mode] ?? last.mode} ·{" "}
+            {relativeDays(last.ended_at ?? last.created_at)}
+          </p>
+          <h2 className="mt-3 text-[1.5rem] leading-tight font-semibold tracking-tight text-ink">
+            One thing to fix: <span className="text-brand">{name}</span>
+          </h2>
+          <div className="mt-3">
+            <StatusBadge status={q.status!} />
+          </div>
+          {what && <p className="mt-3 max-w-lg text-[0.9375rem] leading-relaxed text-ink-soft">{what}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <Link
+              to={`/mock?${new URLSearchParams({ focus: q.concept_id!, label: name })}`}
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-on-brand hover:bg-brand-hover"
+            >
+              <Icon name="refresh" size={15} /> Practise {name} again
+            </Link>
+            <Link
+              to={`/mock/${last.id}/report`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-surface-sunken hover:text-ink"
+            >
+              Read the notes <Icon name="arrowRight" size={14} />
+            </Link>
+          </div>
+        </div>
+
+        {(said || fix) && (
+          <div className="space-y-5 lg:border-l lg:border-line lg:pl-7">
+            {said && (
+              <div>
+                <p className="text-xs font-medium text-ink-faint">You said</p>
+                <p className="mt-2 text-lg leading-relaxed text-ink">
+                  <span className="said">{said}</span>
+                </p>
+              </div>
+            )}
+            {fix && (
+              <div>
+                <p className="text-xs font-medium text-ink-faint">The fix</p>
+                <p className="mt-2 border-l-2 border-brand pl-3 text-[0.9375rem] leading-relaxed text-ink">{fix}</p>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function LastInterviewCard({ sessions, className = "" }: { sessions: SessionSummary[]; className?: string }) {
   const finished = sessions.filter((s) => s.status === "ended" && s.kind !== "drill");
   const last = finished[0];
@@ -1516,6 +1592,8 @@ export function Home() {
         <div className="stagger mt-7 grid gap-5 lg:grid-cols-3">
           <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
           <HabitCard candidate={candidate} profile={profile.data} sessions={sessions} />
+          {/* 2026-12-10: the one thing to fix from the last interview, before the week's numbers. */}
+          <OneThingCard sessions={sessions} className="lg:col-span-3" />
           <PulseRow profile={profile.data} sessions={sessions} className="lg:col-span-3" />
           {/* 2026-12-03: the fortnight's report while it is under a week old (M24) — its headline and
               its one thing; nothing otherwise. */}

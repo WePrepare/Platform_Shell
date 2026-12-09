@@ -36,12 +36,20 @@ export function GroupDiscussion() {
     retry: false,
     staleTime: 10_000,
   });
+  // GD's backend can be up while its web app is not (2026-12-10: the frame then showed a loading cloud for
+  // good). A cross-origin request without CORS still tells us whether anything answers on that port.
+  const web = useQuery({
+    queryKey: ["shell", "m14", "web"],
+    queryFn: () => fetch(GD_WEB, { mode: "no-cors", signal: AbortSignal.timeout(6000) }).then(() => true),
+    retry: false,
+    staleTime: 10_000,
+  });
 
   if (!candidate) return null; // staff are routed to the student-only notice
-  if (health.isLoading || profile.isLoading) {
+  if (health.isLoading || web.isLoading || profile.isLoading) {
     return <SkeletonRows label="Opening group discussion" rows={2} className="mx-auto mt-10 max-w-xl" />;
   }
-  if (health.isError) {
+  if (health.isError || web.isError) {
     return (
       <div className="mx-auto max-w-3xl py-12">
         <EmptyState
