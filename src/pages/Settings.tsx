@@ -87,7 +87,7 @@ function SectionIndex({ sections }: { sections: [string, string][] }) {
   return (
     <nav
       aria-label="Settings sections"
-      className="sticky top-14 z-10 -mx-4 mt-4 border-b border-line bg-canvas/90 px-4 py-2 backdrop-blur-md md:-mx-2 md:px-2"
+      className="sticky top-14 z-10 -mx-4 mt-4 border-b border-line bg-canvas px-4 py-2 md:-mx-2 md:px-2"
     >
       <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {sections.map(([id, label]) => (

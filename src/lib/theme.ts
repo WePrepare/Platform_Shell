@@ -44,20 +44,10 @@ export function setTheme(theme: Theme): void {
   listeners.forEach((listener) => listener());
 }
 
-/** The toggle cross-fades the window (theme.css `theme-fading`) where it can. */
+/** The toggle switches the theme at once. */
 export function toggleTheme(): void {
-  const next: Theme = current === "dark" ? "light" : "dark";
-  const root = document.documentElement;
-  if (
-    typeof document.startViewTransition !== "function" ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    setTheme(next);
-    return;
-  }
-  root.classList.add("theme-fading");
-  const clear = () => root.classList.remove("theme-fading");
-  document.startViewTransition(() => setTheme(next)).finished.then(clear, clear);
+  // Round 3 (2026-12-10): the theme changes at once, like everything else; no cross-fade.
+  setTheme(current === "dark" ? "light" : "dark");
 }
 
 /** Before the first paint: a `?theme=` link wins, then the saved choice. */

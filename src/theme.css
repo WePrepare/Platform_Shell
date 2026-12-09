@@ -116,9 +116,15 @@
   --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.045em;
 
-  --text-title: 2rem;
-  --text-title--line-height: 1.12;
-  --text-title--letter-spacing: -0.03em;
+  /* 2026-12-10 (round 3): every page title the same size and weight, the website's light heading
+     sized for an app. Titles ran from 24 to 52 px and were all semibold. */
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.02em;
+
+  /* Semibold eased from 600: card titles, buttons and labels read firm without feeling heavy. */
+  --font-weight-semibold: 550;
+  --font-weight-bold: 640;
 
   --text-section: 1.0625rem;
   --text-section--line-height: 1.35;
@@ -1496,3 +1502,16 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 
+/* ── Round 3 (2026-12-10): calm and consistent ─────────────────────────────────────────────────────
+   The user: "I don't want transitions in the application" - comfort and visibility instead. Pages arrive
+   at once: no rise on entry, no cross-fade between pages or themes, nothing lifts on hover. Colour still
+   answers the pointer, briefly. Loading indicators keep moving, because they say something is happening. */
+main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacing: -0.02em; font-weight: 380; }
+.page-in, .stagger > *, .landing-in, .landing-swap { animation: none !important; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+.choice:hover, a.panel:hover, button.panel:hover, button.bg-brand:hover, a.bg-brand:hover,
+.start-plan:hover, aside nav a:hover, aside.rail-shell a.rail-link:hover svg { transform: none !important; }
+.hover\:-translate-y-0\.5:hover, .hover\:-translate-y-1:hover,
+.group:hover .group-hover\:translate-x-0\.5, .group:hover .group-hover\:translate-x-1 { translate: none !important; }
+.hover\:scale-105:hover, .hover\:scale-110:hover { scale: none !important; }
+.rail-marker[data-ready] { transition: none !important; }

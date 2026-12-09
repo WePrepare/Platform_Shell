@@ -642,7 +642,8 @@ router.navigate = ((to: Parameters<typeof router.navigate>[0], opts?: NavigateOp
     ? navigateWithoutTransition(to)
     : navigateWithoutTransition(to, {
         ...opts,
-        viewTransition: opts?.viewTransition ?? true,
+        // Round 3: pages change at once; a caller can still ask for a transition.
+        viewTransition: opts?.viewTransition ?? false,
       })) as typeof router.navigate;
 
 createRoot(document.getElementById("root")!).render(
