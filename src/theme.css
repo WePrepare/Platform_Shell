@@ -1484,7 +1484,7 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
   that matched no other panel on the night palette. It is now the page's own surface, lifted a little,
   so it follows every palette (2026-12-10).
 */
-:root[data-theme="dark"] { --color-surface-raised: color-mix(in oklch, var(--color-surface) 93%, white); }
+:root[data-theme="dark"] { --color-surface-raised: color-mix(in srgb, var(--color-surface) 93%, white); } /* srgb: in oklch the mix with white lost its hue ("none") and drew faintly red */
 
 /* A student's own words, quoted back: the voice face on a mint highlight — the website's `.said`.
    Only ever for what the student said, so the colour keeps one meaning. */
