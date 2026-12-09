@@ -1521,3 +1521,17 @@ main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacin
    jumped as you moved between pages. A page keeps its own width (comfortable line lengths); it just starts
    at the column's left edge, under the same top margin. */
 main.vt-page > div > * { margin-inline-start: 0; padding-inline: 0; padding-top: 0; }
+
+/* Small labels in sentence case, as on the website (round 3). About 60 labels across the modules were set
+   in tracked capitals ("YOUR SESSION, PLANNED") beside others in sentence case; the words were already
+   written in sentence case, so they now read as written. */
+main .uppercase, main .rule-label { text-transform: none; letter-spacing: 0.01em; }
+
+/* The deep panels (the session plan, slips) were forced to pure black with a saturated green edge, left
+   from an earlier black dark mode. On the night palette they are a surface with the brand's edge. */
+:root[data-theme="dark"] [class*="bg-[#142d27]"], :root[data-theme="dark"] .slip {
+  background-color: var(--color-surface) !important; box-shadow: inset 0 0 0 1px var(--color-brand-line) !important;
+}
+:root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: var(--color-surface-sunken) !important; }
+:root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: var(--color-line) !important; }
+:root[data-theme="dark"] aside nav a:hover { background-color: var(--color-rail-hover); }
