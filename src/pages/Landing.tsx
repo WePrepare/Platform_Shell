@@ -9,7 +9,9 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { useTheme } from "../lib/theme";
+import { Icon } from "@ai/core";
+
+import { toggleTheme, useTheme } from "../lib/theme";
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -551,6 +553,22 @@ function HowSection() {
   );
 }
 
+function LandingThemeToggle() {
+  const theme = useTheme();
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      className="grid h-10 w-10 place-items-center rounded-lg text-ink-soft hover:bg-surface-sunken hover:text-ink"
+    >
+      <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
+    </button>
+  );
+}
+
 export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
   const toForm = () => {
     document.getElementById("start")?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -569,13 +587,16 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
             <a href="#formats" className="hover:text-ink">Interview or discussion</a>
             <a href="#how" className="hover:text-ink">How a session runs</a>
           </nav>
-          <button
-            type="button"
-            onClick={toForm}
-            className="h-10 rounded-lg bg-[#176b55] px-4 text-[0.8125rem] font-semibold text-white hover:bg-[#115240]"
-          >
-            Sign in
-          </button>
+          <div className="flex items-center gap-2">
+            <LandingThemeToggle />
+            <button
+              type="button"
+              onClick={toForm}
+              className="h-10 rounded-lg bg-[#176b55] px-4 text-[0.8125rem] font-semibold text-white hover:bg-[#115240]"
+            >
+              Sign in
+            </button>
+          </div>
         </div>
       </header>
 
