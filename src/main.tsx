@@ -84,6 +84,7 @@ import { Checkpoint } from "./pages/Checkpoint";
 import { DsaRoadmap } from "./pages/DsaRoadmap";
 import { LiveCodingPage } from "./pages/LiveCodingPage";
 import { System } from "./pages/System";
+import { SystemDesign } from "./pages/SystemDesign";
 // The typeface, bundled rather than fetched: a demo laptop with no network
 // must render the same page (see theme.css).
 import "@fontsource-variable/inter";
@@ -126,6 +127,8 @@ const STUDENT_NAV: FrameNavGroup[] = [
       { to: "/code", label: "Live coding", icon: "code" },
       // M17: short spoken drills on the one habit that costs you most (pages from @ai/m17).
       { to: "/coach", label: "Communication coach", icon: "quote", match: "/coach" },
+      // M08's story track (pages/SystemDesign.tsx): the System Design IRL series. The canvas itself is not built.
+      { to: "/system-design", label: "System design", icon: "layers" },
     ],
   },
   {
@@ -536,6 +539,7 @@ function App() {
             /m14 is the registry's path for it, kept as a way in. */}
         <Route path="/gd" element={<GroupDiscussion />} />
         <Route path="/m14" element={<Navigate to="/gd" replace />} />
+        <Route path="/system-design" element={<SystemDesign />} />
 
         {/* Every module mounts whole. M01 and M02 used to claim the index, so
             only two of their screens were mounted by name and every other page
