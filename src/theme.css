@@ -1515,3 +1515,9 @@ main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacin
 .group:hover .group-hover\:translate-x-0\.5, .group:hover .group-hover\:translate-x-1 { translate: none !important; }
 .hover\:scale-105:hover, .hover\:scale-110:hover { scale: none !important; }
 .rail-marker[data-ready] { transition: none !important; }
+
+/* Every page starts at the same place (round 3). Narrow pages centred themselves and modules added their
+   own outer padding, so a title started anywhere from 296 to 497 px across and 101 to 163 px down, and
+   jumped as you moved between pages. A page keeps its own width (comfortable line lengths); it just starts
+   at the column's left edge, under the same top margin. */
+main.vt-page > div > * { margin-inline-start: 0; padding-inline: 0; padding-top: 0; }
