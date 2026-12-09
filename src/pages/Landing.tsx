@@ -9,6 +9,8 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useTheme } from "../lib/theme";
+
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -296,7 +298,12 @@ function HeroVisual() {
   const [live, setLive] = useState(false);
   const still = prefersReducedMotion();
   // Not rendered at all below lg, so phones never fetch the video or poster.
-  if (!useWide()) return <ConversationCard />;
+  // Nor in dark (2026-12-10): the loop is filmed on white, and `multiply` only
+  // hides that on a light page; on the night page it was a white box. The card
+  // is the same scene, drawn in the dark greens.
+  const dark = useTheme() === "dark";
+  const wide = useWide();
+  if (!wide || dark) return <ConversationCard />;
   return (
     <>
       <div className={live ? "hidden" : "relative"}>
