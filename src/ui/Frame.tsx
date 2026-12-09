@@ -441,6 +441,17 @@ export function Frame({
   const [shortcuts, setShortcuts] = useState(false);
   const openShortcuts = useCallback(() => setShortcuts(true), []);
   useShortcuts(openShortcuts, !palette && !shortcuts);
+  // The rail folds to icons only; the choice is remembered.
+  const [folded, setFolded] = useState(() => {
+    try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
+  });
+  const toggleFolded = useCallback(() => {
+    setFolded((was) => {
+      try { localStorage.setItem("ai:rail-folded", was ? "0" : "1"); } catch { /* private mode */ }
+      return !was;
+    });
+  }, []);
+
   // The sliding marker: one element that glides to the active item.
   const navRef = useRef<HTMLElement>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
@@ -457,17 +468,6 @@ export function Frame({
   }, [current?.to, folded, opened, visited, rail]);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [location.pathname]);
-
-  // The rail folds to icons only; the choice is remembered.
-  const [folded, setFolded] = useState(() => {
-    try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
-  });
-  const toggleFolded = useCallback(() => {
-    setFolded((was) => {
-      try { localStorage.setItem("ai:rail-folded", was ? "0" : "1"); } catch { /* private mode */ }
-      return !was;
-    });
-  }, []);
 
   const paletteItems: PaletteItem[] = [
     ...items.map((item) => ({
