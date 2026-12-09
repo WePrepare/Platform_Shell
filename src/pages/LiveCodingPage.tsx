@@ -132,13 +132,14 @@ export function LiveCodingPage() {
               Pick a problem. You write Python in the editor, run it against the tests as often as you like, then
               submit. It is marked on {PARTS.map(([, label]) => label.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")}.
             </p>
-            <ul className="mt-4 grid gap-2">
+            {/* One box of hairline rows, as the website lists things, instead of six separate cards (round 3). */}
+            <ul className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
               {problems.map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
                     onClick={() => setParams({ problem: p.id })}
-                    className="panel group flex w-full items-center gap-4 px-5 py-4 text-left hover:border-line-strong"
+                    className="group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-sunken"
                   >
                     <span className="min-w-0 flex-1 font-medium text-ink">{p.title}</span>
                     <span className="rounded-md bg-surface-sunken px-2 py-0.5 text-xs text-ink-soft">{p.difficulty}</span>
