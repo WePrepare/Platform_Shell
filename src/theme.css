@@ -46,6 +46,14 @@
 @import "@ai/core/styles.css";
 
 /*
+  The website's two typefaces (WePrepare_Webpage, DESIGN.md), so the site and the app read as one product
+  (2026-12-10). Albert Sans for everything; Newsreader only for what somebody said out loud: the interviewer's
+  question, the student's own words. Both are under the Open Font License (public/fonts/*-OFL.txt).
+*/
+@font-face { font-family: "Albert Sans"; src: url("/fonts/albert-sans.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("/fonts/newsreader.woff2") format("woff2"); font-weight: 300 600; font-display: swap; }
+
+/*
   Tailwind v4 auto-detects sources from the importing project only, and every
   module lives in a sibling repository. Without these the shell renders
   structurally correct and visually collapsed - the exact failure core's own
@@ -75,7 +83,8 @@
      demo laptop with no network renders the same page. Until 2026-10-03 no
      face was loaded at all and Windows drew everything in Segoe UI - the
      single largest reason the product read as dated. */
-  --font-sans: "Inter Variable", "Inter", "Geist Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Albert Sans", "Inter Variable", "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-voice: "Newsreader", Georgia, serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "Cascadia Code", monospace;
 
   /* Controls get a little more radius than Tailwind's default; panels get a
@@ -88,6 +97,21 @@
      A real modular scale with negative tracking on the large sizes. The
      display size exists because the first line of a page should read like a
      headline rather than a slightly bigger card title. */
+  /* The small end of Tailwind's scale, raised for the whole app at once (2026-12-10). On /mock 82% of the
+     text was under 13 px and on Today 41%; the website reads at 15-16 px. xs stays the size for labels and
+     captions, sm becomes the body size, base the comfortable reading size. Modules keep writing text-xs and
+     text-sm; only what those mean changes. */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.1rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.7rem;
+
   --text-display: 3.25rem;
   --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.045em;
@@ -187,43 +211,40 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --color-canvas: #000000;
-    --color-surface: #000000;
-    --color-surface-sunken: #000000;
-    --color-line: rgb(74 222 128 / 0.22);
-    --color-line-strong: rgb(74 222 128 / 0.4);
+    /* Night, as on the website (2026-12-10): a deep green-black ground, warm off-white text, and the brand's
+       mint kept for what it marks. It replaces pure black with bright green text, which read as a terminal.
+       Every text colour below is 4.5:1 or more on surface and on canvas. */
+    --color-canvas: #0c1110;
+    --color-surface: #141b19;
+    --color-surface-sunken: #101614;
+    --color-line: #26302d;
+    --color-line-strong: #36433e;
 
     /* The rail sits BELOW canvas in dark mode. Above it, the chrome would be
        the brightest thing on a dark screen. */
-    --color-rail: #000000;
-    --color-rail-line: rgb(74 222 128 / 0.2);
-    --color-rail-ink: #bbf7d0;
-    --color-rail-ink-soft: #86efac;
-    --color-rail-hover: rgb(74 222 128 / 0.1);
-    --color-rail-active: rgb(74 222 128 / 0.18);
+    --color-rail: #0a0e0d;
+    --color-rail-line: #1d2624;
+    --color-rail-ink: #e6e9e3;
+    --color-rail-ink-soft: #a3ada7;
+    --color-rail-hover: rgb(236 238 232 / 0.06);
+    --color-rail-active: rgb(163 211 184 / 0.13);
 
-    --color-ink: #bbf7d0;
-    --color-ink-soft: #86efac;
-    /* 0.615 → 0.66 (2026-10-04, axe): faint text sat at 4.0:1 on the
-       tinted panels (green "what a strong answer covers", amber notices). */
-    --color-ink-faint: #4ade80;
+    --color-ink: #eceee8;
+    --color-ink-soft: #b4beb8;
+    --color-ink-faint: #929d97;
 
-    --color-brand: #9be8a8;
-    /* Brand as TEXT. The fill reads well behind white, but as a link or label
-       on a dark surface it measured 3.6:1 on brand-soft and 4.1:1 on surface;
-       this lighter step is 6:1+ on both. */
-    --color-brand-ink: #bbf7d0;
-    /* Core's dark on-brand is near-black, for core's lighter dark brand; on
-       this brand it measured 4.17:1. White is 4.6:1. */
-    --color-on-brand: #04180b;
-    --color-brand-hover: #b6f2c0;
-    --color-brand-soft: #04140a;
-    --color-brand-line: #1f6b3a;
+    /* The brand as a fill is the mint, with dark text on it; as text it is the same mint. */
+    --color-brand: #a3d3b8;
+    --color-brand-ink: #a3d3b8;
+    --color-on-brand: #0b1d16;
+    --color-brand-hover: #bfe3cf;
+    --color-brand-soft: #172520;
+    --color-brand-line: #2c4a3d;
     --color-accent: #8dcba4;
 
     --shadow-card: 0 0 0 0 transparent;
     --shadow-raised: 0 16px 40px -16px oklch(0 0 0 / 0.7);
-    --shadow-glow: 0 8px 28px -8px rgb(155 232 168 / 0.35);
+    --shadow-glow: 0 8px 28px -8px rgb(163 211 184 / 0.25);
 
     --color-quote: oklch(0.272 0.055 156);
     --color-quote-line: oklch(0.66 0.14 156);
@@ -267,8 +288,8 @@
     background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    letter-spacing: -0.005em;
+    font-size: 1rem;
+    letter-spacing: -0.003em;
     /* Geist's single-storey a and tabular-friendly figures read as product UI. */
     font-feature-settings: "cv11";
     -webkit-font-smoothing: antialiased;
@@ -278,7 +299,7 @@
 
   :root[data-theme="dark"] body {
     background:
-      radial-gradient(900px 420px at 40% -14%, rgb(155 232 168 / 0.05), transparent 64%),
+      radial-gradient(900px 420px at 40% -14%, rgb(163 211 184 / 0.04), transparent 64%),
       var(--color-canvas);
     background-attachment: fixed;
   }
@@ -1419,3 +1440,19 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
   aside.rail-shell a.rail-link svg, aside.rail-shell[data-folded] { transition: none; }
   aside.rail-shell a.rail-link:hover svg { transform: none; }
 }
+
+/*
+  Fixed pixel sizes written into module pages (text-[11px] and the like, about 140 of them), raised to the
+  smallest size the app now uses. Unlayered on purpose: it outranks Tailwind's utilities without !important.
+  Labels in capitals stay small but never below 12 px. (2026-12-10)
+*/
+.text-\[10px\], .text-\[0\.625rem\] { font-size: 0.75rem; }
+.text-\[8px\], .text-\[0\.5rem\], .text-\[0\.65rem\] { font-size: 0.6875rem; }
+.text-\[11px\], .text-\[0\.6875rem\], .text-\[0\.7rem\] { font-size: 0.8125rem; }
+.text-\[12px\], .text-\[0\.75rem\] { font-size: 0.8125rem; }
+.text-\[13px\], .text-\[0\.8125rem\] { font-size: 0.875rem; }
+.text-\[0\.9375rem\] { font-size: 1rem; }
+
+/* What somebody said out loud is set in the voice face, as on the website. */
+.font-voice { font-family: var(--font-voice); }
+
