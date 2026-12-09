@@ -27,7 +27,7 @@
  * truncated id, and holds Settings and Help. Single-key shortcuts (N, G then
  * S, ?) sit beside ⌘K.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 
@@ -211,7 +211,7 @@ function Logo() {
   return (
     <Link to="/" className="flex min-w-0 items-center gap-3">
       <img src="/logo.png" alt="" aria-hidden className="logo-themed h-9 w-auto shrink-0" />
-      <span className="min-w-0">
+      <span className="rail-label min-w-0">
         <span className="brand-name block truncate text-[0.9375rem] font-semibold tracking-tight text-rail-ink">
           AI Interviewer
         </span>
@@ -238,7 +238,7 @@ function AccountCard() {
     "flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs text-rail-ink-soft hover:bg-rail-active hover:text-rail-ink";
 
   return (
-    <div className="m-3 rounded-xl border border-rail-line bg-rail-hover p-3">
+    <div className="rail-account m-3 rounded-xl border border-rail-line bg-rail-hover p-3">
       <div className="flex items-center gap-3">
         <Avatar session={session} name={name} photo={photo} className="h-9 w-9 shrink-0 rounded-full text-xs" />
         <span className="min-w-0 flex-1">
@@ -275,13 +275,32 @@ function AccountCard() {
   );
 }
 
+/** The practice streak, as a small count on Today (same source as the top-bar chip). */
+function StreakBadge() {
+  const session = useSession();
+  return candidateIdOf(session) ? <StreakCount /> : null;
+}
+function StreakCount() {
+  const history = useHistory(120);
+  const streak = currentStreak(practiceDays(history.data ?? []));
+  if (!history.data || streak < 1) return null;
+  return (
+    <span className="rail-badge" title={`${streak}-day practice streak`}>
+      <Flame lit size={11} />
+      {streak}
+    </span>
+  );
+}
+
 function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean; pill: boolean }) {
   return (
     <NavLink
       to={item.to}
       aria-current={active ? "page" : undefined}
+      title={item.label}
       className={[
-        "group relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm",
+        "rail-link group relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm",
+        active ? "rail-link-on " : "",
         active
           ? `${pill ? "" : "bg-rail-active "}font-medium text-rail-ink`
           : "text-rail-ink-soft hover:bg-rail-hover hover:text-rail-ink",
@@ -307,7 +326,8 @@ function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean;
         size={17}
         className={`relative ${active ? "text-rail-ink" : "text-rail-ink-soft group-hover:text-rail-ink"}`}
       />
-      <span className="relative truncate">{item.label}</span>
+      <span className="rail-label relative truncate">{item.label}</span>
+      {item.to === "/" && <StreakBadge />}
     </NavLink>
   );
 }
@@ -421,8 +441,33 @@ export function Frame({
   const [shortcuts, setShortcuts] = useState(false);
   const openShortcuts = useCallback(() => setShortcuts(true), []);
   useShortcuts(openShortcuts, !palette && !shortcuts);
+  // The sliding marker: one element that glides to the active item.
+  const navRef = useRef<HTMLElement>(null);
+  const markerRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const marker = markerRef.current;
+    if (!nav || !marker) return;
+    const link = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (!link) { marker.style.opacity = "0"; return; }
+    marker.style.opacity = "1";
+    marker.style.height = `${link.offsetHeight}px`;
+    marker.style.transform = `translateY(${link.offsetTop}px)`;
+    if (!marker.hasAttribute("data-ready")) requestAnimationFrame(() => marker.setAttribute("data-ready", ""));
+  }, [current?.to, folded, opened, visited, rail]);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [location.pathname]);
+
+  // The rail folds to icons only; the choice is remembered.
+  const [folded, setFolded] = useState(() => {
+    try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
+  });
+  const toggleFolded = useCallback(() => {
+    setFolded((was) => {
+      try { localStorage.setItem("ai:rail-folded", was ? "0" : "1"); } catch { /* private mode */ }
+      return !was;
+    });
+  }, []);
 
   const paletteItems: PaletteItem[] = [
     ...items.map((item) => ({
@@ -546,17 +591,33 @@ export function Frame({
   return (
     <HostShellContext.Provider value={host}>
       <TopProgress />
-      <div className={focus ? "min-h-dvh" : "min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]"}>
+      <div
+        className={focus ? "min-h-dvh" : "min-h-dvh lg:grid"}
+        style={focus ? undefined : { gridTemplateColumns: `${folded ? "4.5rem" : "15rem"} minmax(0,1fr)`, transition: "grid-template-columns 250ms cubic-bezier(.2,.8,.2,1)" }}
+      >
         {/* ---------- rail ---------- */}
         {!focus && (
-        <aside className="sticky top-0 hidden h-dvh flex-col border-r border-rail-line bg-rail lg:flex">
-          <div className="px-4 pt-5 pb-4">
+        <aside
+          data-folded={folded ? "" : undefined}
+          className="rail-shell sticky top-0 hidden h-dvh flex-col border-r border-rail-line bg-rail lg:flex"
+        >
+          <div className="rail-top flex items-center justify-between gap-2 px-4 pt-5 pb-4">
             <Logo />
+            <button
+              type="button"
+              onClick={toggleFolded}
+              aria-label={folded ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!folded}
+              className="rail-toggle grid h-7 w-7 shrink-0 place-items-center rounded-full"
+            >
+              <Icon name="chevronRight" size={14} className={folded ? "" : "rotate-180"} />
+            </button>
           </div>
 
           {/* `data-tour`: where Rovix's tour points (M21). Named here rather
               than found by class, so restyling the frame never loses a step. */}
-          <nav aria-label="Platform" data-tour="rail" className="flex-1 space-y-5 overflow-y-auto px-3 pt-2 pb-4">
+          <nav ref={navRef} aria-label="Platform" data-tour="rail" className="relative flex-1 space-y-5 overflow-y-auto px-3 pt-2 pb-4">
+            <span ref={markerRef} aria-hidden className="rail-marker" />
             {groups.map((group) => {
               // #22: a labelled group shows its first two links, what this
               // student has opened, and where they are; the rest fold.
@@ -564,13 +625,13 @@ export function Frame({
               const open = !fold || fold.folded === 0 || opened.has(group.label);
               const items = open ? group.items : fold.shown;
               return (
-                <div key={group.label || "main"}>
+                <div key={group.label || "main"} className="rail-group">
                   {group.label && (
-                    <p className="px-3 pb-1.5 text-[0.6875rem] font-medium tracking-wide text-rail-ink-soft uppercase">
+                    <p className="rail-group-label px-3 pb-1.5 text-[0.6875rem] font-medium tracking-wide text-rail-ink-soft uppercase">
                       {group.label}
                     </p>
                   )}
-                  <div className="space-y-0.5">
+                  <div className="rail-items space-y-0.5">
                     {items.map((item) => (
                       <RailLink
                         key={item.to}
@@ -584,7 +645,7 @@ export function Frame({
                         type="button"
                         aria-expanded={open}
                         onClick={() => toggleGroup(group.label)}
-                        className="flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-rail-ink-soft hover:bg-rail-hover hover:text-rail-ink"
+                        className="rail-more flex h-8 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-rail-ink-soft hover:bg-rail-hover hover:text-rail-ink"
                       >
                         {open ? "Fewer" : `${fold.folded} more`}
                       </button>
@@ -596,7 +657,7 @@ export function Frame({
 
             {/* ---------- what the current section published ---------- */}
             {(rail?.context || sections.length > 0) && (
-              <div className="border-t border-rail-line pt-4">
+              <div className="rail-extra border-t border-rail-line pt-4">
                 {rail?.context && (
                   <div className="px-3">
                     <p className="truncate text-sm font-semibold text-rail-ink">{rail.context.title}</p>
