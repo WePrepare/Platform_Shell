@@ -54,6 +54,15 @@
 .rm .rm-track { overflow-x: auto; padding: 4px 4px 8px; scrollbar-width: thin; }
 .rm .rm-line { display: flex; min-width: max-content; }
 
+/* A row wider than its track scrolls; the cut-off label said nothing about it. While a row can scroll,
+   its right edge fades, and the fade lifts once it is scrolled to the end. Where scroll-driven animations
+   are not supported, the thin scrollbar is the cue, as before. */
+@property --rm-edge { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .rm .rm-track { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--rm-edge)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--rm-edge)), transparent); animation: rm-edge linear both; animation-timeline: scroll(self inline); }
+}
+@keyframes rm-edge { 0%, 96% { --rm-edge: 36px; } 100% { --rm-edge: 0px; } }
+
 .rm .rm-stop { position: relative; display: flex; flex-direction: column; align-items: center; width: 72px; padding: 6px 2px 8px; border: 0; border-radius: 14px; background: none; transition: background 0.15s; }
 .rm .rm-stop:hover { background: var(--rm-sunken); }
 .rm .rm-stop.sel { background: color-mix(in srgb, var(--rc) 12%, transparent); }
