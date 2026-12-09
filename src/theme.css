@@ -53,11 +53,14 @@
 */
 @source "../../resume-ingestion/Frontend/frontend_M01_Resume_Ingestion/src";
 @source "../../jd-parser-coverage/Frontend/frontend_M02_JD_Parser/src";
+@source "../../GitHub_Analyzer/Frontend/frontend_M03_GitHub_Analyzer/src";
 @source "../../Memory/Frontend/frontend_M04_Skill_Graph_Memory/src";
 @source "../../Mock_Interview_Engine/Frontend/frontend_M06_Mock_Interview_Engine/src";
-@source "../../Voice_Engine/Frontend/frontend_M11_Voice_Engine/src";
+@source "../../Aptitude_OA_Engine/Frontend/frontend_M10_Aptitude_OA_Engine/src";
+@source "../../Voice_Engine_main/Frontend/frontend_M11_Voice_Engine/src";
 @source "../../Evaluation_Engine/Frontend/frontend_M13_Evaluation_Engine/src";
-@source "../../Final_Year_Project/Frontend/frontend_M15_Company_Guider/src";
+@source "../../Company_Guider/Frontend/frontend_M15_Company_Guider/src";
+@source "../../Job_portal/Frontend/frontend_M21_Jobs/src";
 
 @theme {
   /* ── typeface ───────────────────────────────────────────────────────────
@@ -65,14 +68,14 @@
      demo laptop with no network renders the same page. Until 2026-10-03 no
      face was loaded at all and Windows drew everything in Segoe UI - the
      single largest reason the product read as dated. */
-  --font-sans: "Geist Variable", "Geist", "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", "Inter", "Geist Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "Cascadia Code", monospace;
 
   /* Controls get a little more radius than Tailwind's default; panels get a
      lot more (`--radius-panel`). Square corners are most of "1980s". */
   --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
+  --radius-xl: 0.75rem;
 
   /* ── type ───────────────────────────────────────────────────────────────
      A real modular scale with negative tracking on the large sizes. The
@@ -99,51 +102,51 @@
      The point of the change: canvas is far enough below surface that a panel
      is legible as a raised object rather than as a rectangle of the same
      colour with a faint outline. */
-  --color-canvas: oklch(0.986 0.002 275);
+  --color-canvas: #f7f8f4;
   --color-surface: oklch(1 0 0);
-  --color-surface-sunken: oklch(0.968 0.004 275);
-  --color-line: oklch(0.918 0.006 275);
-  --color-line-strong: oklch(0.855 0.01 275);
+  --color-surface-sunken: #f1f3ec;
+  --color-line: #dde5dc;
+  --color-line-strong: #c3d0c4;
 
-  --color-ink: oklch(0.18 0.016 275);
-  --color-ink-soft: oklch(0.44 0.016 275);
+  --color-ink: #192d28;
+  --color-ink-soft: #55645c;
   /* 0.56 → 0.52 (2026-10-04, axe): 4.2:1 on the brand-soft and green
      tints; 4.6:1+ everywhere now. */
-  --color-ink-faint: oklch(0.52 0.014 275);
+  --color-ink-faint: #68766e;
 
   /* ── brand ──────────────────────────────────────────────────────────────
      Enough chroma to survive being a 32px filled square in a dark rail, and
      dark enough to hold white text at AA. */
-  --color-brand: oklch(0.535 0.2 279);
-  --color-brand-hover: oklch(0.475 0.205 279);
-  --color-brand-soft: oklch(0.965 0.024 279);
-  --color-brand-line: oklch(0.865 0.06 279);
+  --color-brand: #176b55;
+  --color-brand-hover: #115240;
+  --color-brand-soft: #e8f3ec;
+  --color-brand-line: #b4d3c2;
   /* The far end of the brand gradient (logo, primary actions, hero words).
      Decoration only: nothing in the product MEANS "accent". */
-  --color-accent: oklch(0.66 0.14 240);
+  --color-accent: #6eaa8a;
 
   /* ── the rail ───────────────────────────────────────────────────────────
      Deep indigo rather than neutral charcoal. It is the only chrome that is
      always on screen, and a grey column beside a grey page is what made the
      old layout read as unfinished. */
-  --color-rail: oklch(0.972 0.003 275);
-  --color-rail-line: oklch(0.918 0.006 275);
-  --color-rail-ink: oklch(0.18 0.016 275);
-  --color-rail-ink-soft: oklch(0.47 0.015 275);
+  --color-rail: #ffffff;
+  --color-rail-line: #dde5dc;
+  --color-rail-ink: #192d28;
+  --color-rail-ink-soft: #55645c;
   /* Rail states as tokens, not `bg-white/8`: the rail is light in light mode. */
-  --color-rail-hover: oklch(0.18 0.016 275 / 0.045);
-  --color-rail-active: oklch(0.18 0.016 275 / 0.075);
+  --color-rail-hover: #f1f3ec;
+  --color-rail-active: #e8f3ec;
 
   /* ── depth ──────────────────────────────────────────────────────────────
      Small, tight, and actually present. `--shadow-card: none` is what made
      every panel sit flat in the page. */
   --shadow-card:
-    0 1px 2px oklch(0.18 0.016 275 / 0.045);
+    0 1px 2px rgb(25 45 40 / 0.04);
   --shadow-raised:
-    0 1px 2px oklch(0.18 0.016 275 / 0.05), 0 12px 32px -12px oklch(0.18 0.016 275 / 0.16);
-  --shadow-glow: 0 6px 20px -6px oklch(0.535 0.2 279 / 0.5);
+    0 1px 2px rgb(25 45 40 / 0.05), 0 16px 48px -16px rgb(22 59 39 / 0.18);
+  --shadow-glow: 0 6px 20px -8px rgb(23 107 85 / 0.35);
 
-  --radius-panel: 0.875rem;
+  --radius-panel: 1.25rem;
   --ease-out-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
 
   /* ── M13's evidence marks ───────────────────────────────────────────────
@@ -177,43 +180,43 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --color-canvas: oklch(0.135 0.008 275);
-    --color-surface: oklch(0.168 0.009 275);
-    --color-surface-sunken: oklch(0.152 0.008 275);
+    --color-canvas: #0f1f1b;
+    --color-surface: #142d27;
+    --color-surface-sunken: #10241f;
     --color-line: oklch(1 0 0 / 0.08);
     --color-line-strong: oklch(1 0 0 / 0.15);
 
     /* The rail sits BELOW canvas in dark mode. Above it, the chrome would be
        the brightest thing on a dark screen. */
-    --color-rail: oklch(0.118 0.007 275);
+    --color-rail: #0c1915;
     --color-rail-line: oklch(1 0 0 / 0.065);
-    --color-rail-ink: oklch(0.965 0.004 275);
-    --color-rail-ink-soft: oklch(0.68 0.012 275);
+    --color-rail-ink: #eef4ef;
+    --color-rail-ink-soft: #adc4b8;
     --color-rail-hover: oklch(1 0 0 / 0.045);
     --color-rail-active: oklch(1 0 0 / 0.075);
 
-    --color-ink: oklch(0.965 0.004 275);
-    --color-ink-soft: oklch(0.75 0.01 275);
+    --color-ink: #eef4ef;
+    --color-ink-soft: #adc4b8;
     /* 0.615 → 0.66 (2026-10-04, axe): faint text sat at 4.0:1 on the
        tinted panels (green "what a strong answer covers", amber notices). */
-    --color-ink-faint: oklch(0.66 0.012 275);
+    --color-ink-faint: #8da89b;
 
-    --color-brand: oklch(0.575 0.19 279);
+    --color-brand: #2a8a6c;
     /* Brand as TEXT. The fill reads well behind white, but as a link or label
        on a dark surface it measured 3.6:1 on brand-soft and 4.1:1 on surface;
        this lighter step is 6:1+ on both. */
-    --color-brand-ink: oklch(0.76 0.13 279);
+    --color-brand-ink: #c9f4c8;
     /* Core's dark on-brand is near-black, for core's lighter dark brand; on
        this brand it measured 4.17:1. White is 4.6:1. */
     --color-on-brand: oklch(1 0 0);
-    --color-brand-hover: oklch(0.63 0.18 279);
-    --color-brand-soft: oklch(0.235 0.06 279);
-    --color-brand-line: oklch(0.4 0.11 279);
-    --color-accent: oklch(0.72 0.12 235);
+    --color-brand-hover: #35a081;
+    --color-brand-soft: #1b3d33;
+    --color-brand-line: #2f5a4a;
+    --color-accent: #8dcba4;
 
     --shadow-card: 0 0 0 0 transparent;
     --shadow-raised: 0 16px 40px -16px oklch(0 0 0 / 0.7);
-    --shadow-glow: 0 8px 28px -8px oklch(0.575 0.19 279 / 0.65);
+    --shadow-glow: 0 8px 28px -8px rgb(42 138 108 / 0.5);
 
     --color-quote: oklch(0.272 0.055 156);
     --color-quote-line: oklch(0.66 0.14 156);
@@ -252,15 +255,15 @@
      tint a panel. Fixed, so it does not scroll away as a stripe. */
   body {
     background:
-      radial-gradient(1000px 480px at 30% -12%, oklch(0.535 0.2 279 / 0.05), transparent 62%),
+      radial-gradient(1000px 480px at 30% -12%, rgb(23 107 85 / 0.04), transparent 62%),
       var(--color-canvas);
     background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 0.9375rem;
-    letter-spacing: -0.008em;
+    letter-spacing: -0.005em;
     /* Geist's single-storey a and tabular-friendly figures read as product UI. */
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -268,7 +271,7 @@
 
   :root[data-theme="dark"] body {
     background:
-      radial-gradient(900px 420px at 40% -14%, oklch(0.575 0.19 279 / 0.13), transparent 64%),
+      radial-gradient(900px 420px at 40% -14%, rgb(42 138 108 / 0.12), transparent 64%),
       var(--color-canvas);
     background-attachment: fixed;
   }

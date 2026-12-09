@@ -30,12 +30,15 @@ const sibling = (p: string) => resolve(here, "..", p);
 const API = {
   m01: 8101,
   m02: 8102,
+  m03: 8103,
   m04: 8104,
   m05: 8105,
   m06: 8106,
+  m10: 8110,
   m11: 8111,
   m13: 8113,
   m15: 8115,
+  m21: 8121,
 } as const;
 type Mod = keyof typeof API;
 
@@ -44,11 +47,14 @@ const MODULE_SRC: Record<string, string> = {
   "@ai/core": sibling("Platform_Core/src/index.ts"),
   "@ai/m01": sibling("resume-ingestion/Frontend/frontend_M01_Resume_Ingestion/src/index.ts"),
   "@ai/m02": sibling("jd-parser-coverage/Frontend/frontend_M02_JD_Parser/src/index.ts"),
+  "@ai/m03": sibling("GitHub_Analyzer/Frontend/frontend_M03_GitHub_Analyzer/src/index.ts"),
   "@ai/m04": sibling("Memory/Frontend/frontend_M04_Skill_Graph_Memory/src/index.ts"),
   "@ai/m06": sibling("Mock_Interview_Engine/Frontend/frontend_M06_Mock_Interview_Engine/src/index.ts"),
-  "@ai/m11": sibling("Voice_Engine/Frontend/frontend_M11_Voice_Engine/src/index.ts"),
+  "@ai/m10": sibling("Aptitude_OA_Engine/Frontend/frontend_M10_Aptitude_OA_Engine/src/index.ts"),
+  "@ai/m11": sibling("Voice_Engine_main/Frontend/frontend_M11_Voice_Engine/src/index.ts"),
   "@ai/m13": sibling("Evaluation_Engine/Frontend/frontend_M13_Evaluation_Engine/src/index.ts"),
-  "@ai/m15": sibling("Final_Year_Project/Frontend/frontend_M15_Company_Guider/src/index.ts"),
+  "@ai/m15": sibling("Company_Guider/Frontend/frontend_M15_Company_Guider/src/index.ts"),
+  "@ai/m21": sibling("Job_portal/Frontend/frontend_M21_Jobs/src/index.ts"),
 };
 
 /**
@@ -71,6 +77,11 @@ const OWNER: Record<string, Mod> = {
   doors: "m02",
   jds: "m02",
   performance: "m02",
+  // M03: /v1/repos/... is a repository analysis, /v1/github/... the optional GitHub sign-in,
+  // /v1/coding-profiles/... the Codeforces, LeetCode and CodeChef profiles.
+  "coding-profiles": "m03",
+  github: "m03",
+  repos: "m03",
   candidates: "m04",
   concepts: "m04",
   // The programmes and courses sign-in offers (2026-10-13).
@@ -99,11 +110,19 @@ const OWNER: Record<string, Mod> = {
   "human-ratings": "m13",
   outbox: "m13",
   rubrics: "m13",
+  oa: "m10",
   admin: "m15",
   claims: "m15",
   companies: "m15",
   experiences: "m15",
   submissions: "m15",
+  // M21 Jobs (2026-11-19): placement jobs, applications, the job-updates feed, and the
+  // officer's postings. None of these nouns is claimed above. M21 serves no /v1/deps, so it
+  // has no SCREEN_OWNER entry: a /jobs screen asking /v1/deps keeps the default route.
+  jobs: "m21",
+  applications: "m21",
+  "job-updates": "m21",
+  officer: "m21",
   /*
     The one genuine collision: every module serves /v1/deps, because each
     module answers "what am I missing" for itself. Only M13's DepsPage is
@@ -163,8 +182,10 @@ const SCREEN_OWNER: Record<string, Mod> = {
   resumes: "m01",
   jd: "m02",
   jds: "m02",
+  github: "m03",
   skills: "m04",
   mock: "m06",
+  oa: "m10",
   voice: "m11",
   score: "m13",
   turns: "m13",

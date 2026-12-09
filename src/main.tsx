@@ -46,11 +46,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MODULES, candidateIdOf, canReview, isStaff, useSession } from "@ai/core";
 import { m01Routes } from "@ai/m01";
 import { m02Routes } from "@ai/m02";
+import { m03Routes } from "@ai/m03";
 import { m04Routes, usePracticeConsent, useProfile } from "@ai/m04";
 import { MockTargetsContext, m06Routes, type MockTarget } from "@ai/m06";
+import { m10Routes } from "@ai/m10";
 import { m11Routes } from "@ai/m11";
 import { m13Routes } from "@ai/m13";
 import { m15Routes } from "@ai/m15";
+import { m21Routes } from "@ai/m21";
 
 import { Frame, type FrameNavGroup, type FrameNavItem } from "./ui/Frame";
 import { Answers } from "./pages/Answers";
@@ -69,6 +72,7 @@ import { initTheme } from "./lib/theme";
 import { System } from "./pages/System";
 // The typeface, bundled rather than fetched: a demo laptop with no network
 // must render the same page (see theme.css).
+import "@fontsource-variable/inter";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 // One stylesheet, one token set. See theme.css for why none of the module
@@ -103,6 +107,8 @@ const STUDENT_NAV: FrameNavGroup[] = [
       { to: "/mock/library", label: "Question library", icon: "star" },
       { to: "/skills", label: "Skill graph", icon: "graph" },
       { to: "/history", label: "History", icon: "clock" },
+      { to: "/applications", label: "Applications", icon: "send" },
+      { to: "/updates", label: "Job updates", icon: "info" },
     ],
   },
   {
@@ -110,7 +116,11 @@ const STUDENT_NAV: FrameNavGroup[] = [
     items: [
       COMPANIES,
       JD,
+      { to: "/oa", label: "Aptitude practice", icon: "listChecks", match: "/oa" },
       { to: "/resume", label: "Resume", icon: "document", match: "/resumes" },
+      { to: "/github", label: "GitHub projects", icon: "gitBranch" },
+      { to: "/github/profiles", label: "Coding profiles", icon: "code" },
+      { to: "/jobs", label: "Jobs", icon: "layers" },
     ],
   },
 ];
@@ -141,6 +151,8 @@ const PLACEMENT_NAV: FrameNavItem[] = [
   QUESTION_REVIEW_NAV,
   { to: "/ops", label: "Operations", icon: "zap" },
   { to: "/score", label: "Evaluation bench", icon: "scales" },
+  { to: "/jobs/post", label: "Post a job", icon: "document" },
+  { to: "/jobs/manage", label: "My postings", icon: "layers" },
 ];
 const ADMIN_NAV: FrameNavItem[] = [
   { to: "/disputes", label: "Disputes", icon: "scales" },
@@ -173,6 +185,8 @@ const STAFF_TOO = new Set(["/mock/system"]);
 
 function isStudentOnly(path: string): boolean {
   if (STAFF_TOO.has(path)) return false;
+  // M21: /jobs is a student's page, but its posting screens are the placement cell's.
+  if (/^\/jobs\/(post|manage|[^/]+\/applicants)$/.test(path)) return false;
   return STUDENT_ONLY.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
@@ -304,7 +318,7 @@ function AppCrashed() {
  * Derived by subtraction from core's registry, because the registry's own
  * `live` flags are stale — it still marks M01, M02 and M13 as unbuilt.
  */
-const BUILT = new Set(["M01", "M02", "M04", "M05", "M06", "M11", "M13", "M15"]);
+const BUILT = new Set(["M01", "M02", "M03", "M04", "M05", "M06", "M10", "M11", "M13", "M15"]);
 const PLACEHOLDERS = MODULES.filter((m) => !BUILT.has(m.id));
 
 /*
@@ -436,11 +450,14 @@ function App() {
             live at /resume and /jd in both places. */}
         {m01Routes}
         {m02Routes}
+        {m03Routes}
         {m04Routes}
         {m06Routes}
+        {m10Routes}
         {m11Routes}
         {m13Routes}
         {m15Routes}
+        {m21Routes}
 
         {PLACEHOLDERS.map((m) => (
           <Route key={m.id} path={m.path} element={<NotBuilt name={m.name} blurb={m.blurb} />} />

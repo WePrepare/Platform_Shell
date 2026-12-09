@@ -18,10 +18,13 @@
       "@ai/core": ["../Platform_Core/src/index.ts"],
       "@ai/m01": ["../resume-ingestion/Frontend/frontend_M01_Resume_Ingestion/src/index.ts"],
       "@ai/m02": ["../jd-parser-coverage/Frontend/frontend_M02_JD_Parser/src/index.ts"],
+      "@ai/m03": ["../GitHub_Analyzer/Frontend/frontend_M03_GitHub_Analyzer/src/index.ts"],
       "@ai/m04": ["../Memory/Frontend/frontend_M04_Skill_Graph_Memory/src/index.ts"],
       "@ai/m06": ["../Mock_Interview_Engine/Frontend/frontend_M06_Mock_Interview_Engine/src/index.ts"],
+      "@ai/m10": ["../Aptitude_OA_Engine/Frontend/frontend_M10_Aptitude_OA_Engine/src/index.ts"],
       "@ai/m11": ["../Voice_Engine/Frontend/frontend_M11_Voice_Engine/src/index.ts"],
       "@ai/m13": ["../Evaluation_Engine/Frontend/frontend_M13_Evaluation_Engine/src/index.ts"],
+      "@ai/m21": ["../Job_portal/Frontend/frontend_M21_Jobs/src/index.ts"],
       "@ai/m15": ["../Final_Year_Project/Frontend/frontend_M15_Company_Guider/src/index.ts"]
     }
   },
