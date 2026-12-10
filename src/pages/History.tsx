@@ -11,7 +11,7 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, relativeDays, useSession } from "@ai/core";
-import { useTrajectory } from "@ai/m04";
+import { useMastery, useTrajectory } from "@ai/m04";
 import { needsWork, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
 
 import { checkpointIds } from "../roadmap";
@@ -27,18 +27,32 @@ function monthOf(iso: string): string {
   return instant(iso).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
+/** A name reduced to its words, so "NLP Fundamentals" and "nlp_fundamentals" meet. */
+const wordsOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** "Hash Function Design" as "hash function design", keeping "NLP" or "SQL" as written. */
+const quiet = (s: string) =>
+  s.replace(/[A-Za-z0-9]+/g, (w) => (/[A-Z].*[A-Z]/.test(w) ? w : w.toLowerCase()));
+
 /** How many of the most recent rows read their notes for a one-line outcome. */
 const WITH_OUTCOME = 12;
 
 /** "Process vs thread, hashing · 1 held, 2 to work on" — from the interview's
  *  notes (2026-12-10). Seven rows reading "Mock interview · date · minutes"
  *  said nothing about which one to open. */
-function Outcome({ id }: { id: string }) {
+function Outcome({ id, names }: { id: string; names: ReadonlyMap<string, string> }) {
   const report = useReport(id);
   const qs = report.data?.questions ?? [];
   if (!report.data) return null;
   if (qs.length === 0) return <span className="block text-xs text-ink-faint">Nothing was asked in this one</span>;
-  const topics = [...new Set(qs.map((q) => topicName(q)).filter((t): t is string => !!t))];
+  // The skill graph's own name for a concept, found by its id or by its words, before one made from the id
+  // ("Nlp fundamentals"); then in sentence case like the rest of the line (round 4, 2026-12-10).
+  const named = (q: (typeof qs)[number]) => {
+    const raw = topicName(q);
+    if (!raw) return null;
+    return quiet((q.concept_id && names.get(q.concept_id)) || names.get(wordsOf(raw)) || raw);
+  };
+  const topics = [...new Set(qs.map(named).filter((t): t is string => !!t))];
   const held = qs.filter((q) => q.status === "correct").length;
   const work = qs.filter((q) => needsWork(q)).length;
   const parts = [
@@ -55,7 +69,7 @@ function Outcome({ id }: { id: string }) {
   );
 }
 
-function Row({ s, detail }: { s: SessionSummary; detail: boolean }) {
+function Row({ s, detail, names }: { s: SessionSummary; detail: boolean; names: ReadonlyMap<string, string> }) {
   const finished = s.status === "ended" || s.status === "aborted";
   const minutes =
     s.started_at && s.ended_at
@@ -83,7 +97,7 @@ function Row({ s, detail }: { s: SessionSummary; detail: boolean }) {
                   ` · ${minutes} min, planned ${s.requested_minutes}`
                 : ` · ${minutes} min of ${s.requested_minutes}`}
           </span>
-          {detail && finished && s.kind !== "drill" && <Outcome id={s.id} />}
+          {detail && finished && s.kind !== "drill" && <Outcome id={s.id} names={names} />}
         </span>
         <span
           className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-medium ${
@@ -105,6 +119,14 @@ export function History() {
   const hidden = checkpointIds();
   const sessions = (history.data ?? []).filter((s) => !hidden.has(s.id));
   const trajectory = useTrajectory(candidate);
+  const mastery = useMastery(candidate, false);
+  // Every concept the skill graph names: measured ones by id and by words, the rest by words.
+  const names = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const row of mastery.data?.measured ?? []) out.set(row.concept_id, row.name).set(wordsOf(row.name), row.name);
+    for (const name of mastery.data?.not_yet_tested.names ?? []) out.set(wordsOf(name), name);
+    return out;
+  }, [mastery.data]);
 
   const groups = useMemo(() => {
     const out = new Map<string, SessionSummary[]>();
@@ -171,7 +193,7 @@ export function History() {
                 <h2 className="px-3 text-xs font-medium text-ink-faint">{month}</h2>
                 <ul className="mt-1">
                   {rows.map((s) => (
-                    <Row key={s.id} s={s} detail={sessions.indexOf(s) < WITH_OUTCOME} />
+                    <Row key={s.id} s={s} detail={sessions.indexOf(s) < WITH_OUTCOME} names={names} />
                   ))}
                 </ul>
               </div>
