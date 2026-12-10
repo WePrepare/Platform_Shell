@@ -1546,3 +1546,8 @@ main summary:not([class*="list-none"])::before {
   transform: rotate(-45deg); vertical-align: middle; opacity: 0.75;
 }
 main details[open] > summary:not([class*="list-none"])::before { transform: rotate(45deg); margin-bottom: 0.3em; }
+
+/* Source lines in the text face (round 3). The code face made whole sentences ("A careers page is
+   authoritative...") tiring to read; small, faint and with even digits, they stay distinct. Keys (.kbd)
+   and real code keep the code face. */
+.provenance { font-family: var(--font-sans); letter-spacing: 0; }
