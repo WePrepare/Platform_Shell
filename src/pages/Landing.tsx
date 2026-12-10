@@ -301,11 +301,23 @@ function HeroVisual() {
   const still = prefersReducedMotion();
   // Not rendered at all below lg, so phones never fetch the video or poster.
   // Nor in dark (2026-12-10): the loop is filmed on white, and `multiply` only
-  // hides that on a light page; on the night page it was a white box. The card
-  // is the same scene, drawn in the dark greens.
+  // hides that on a light page; on the night page it was a white box. Dark has
+  // its own hero: the same scene drawn live in the dark greens, tilted like the
+  // loop, floating, and stepping through the questions by itself.
   const dark = useTheme() === "dark";
   const wide = useWide();
-  if (!wide || dark) return <ConversationCard />;
+  if (!wide) return <ConversationCard />;
+  if (dark) {
+    return (
+      <div className="landing-stage">
+        <div className="landing-float">
+          <div className="landing-tilt">
+            <ConversationCard auto />
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       <div className={live ? "hidden" : "relative"}>
@@ -354,12 +366,21 @@ function HeroVisual() {
   );
 }
 
-function ConversationCard() {
+/** `auto` steps through the questions every few seconds until the visitor points at the card. */
+function ConversationCard({ auto = false }: { auto?: boolean }) {
   const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
   const s = SAMPLES[i]!;
+  useEffect(() => {
+    if (!auto || paused || prefersReducedMotion()) return;
+    const timer = window.setInterval(() => setI((k) => (k + 1) % SAMPLES.length), 7000);
+    return () => window.clearInterval(timer);
+  }, [auto, paused]);
   return (
     <section
       aria-label="A sample interview"
+      onPointerEnter={() => auto && setPaused(true)}
+      onPointerLeave={() => auto && setPaused(false)}
       className="rounded-[20px] bg-[#142d27] p-6 text-white shadow-[0_16px_48px_rgba(22,59,39,0.12)]"
     >
       <div className="flex items-center justify-between gap-3">
