@@ -169,3 +169,13 @@
 @keyframes rm-land { from { opacity: 0; transform: scale(0.7); } }
 @keyframes rm-fade { from { opacity: 0; } }
 @keyframes rm-ping { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+
+/* Round 4 (2026-12-10): the map is drawn when it arrives, not drawn in stop by stop, and the stop you are at
+   is marked by its ring rather than a ring that keeps pinging. */
+.rm .rm-map.armed .rm-row.in .rm-rname,
+.rm .rm-map.armed .rm-row.in .rm-stop::before,
+.rm .rm-map.armed .rm-row.in .rm-ring,
+.rm .rm-map.armed .rm-row.in .rm-lbl,
+.rm .rm-map.armed .rm-row.in .rm-cnt,
+.rm .rm-map.armed .rm-row.in .rm-syl,
+.rm .rm-map.armed .rm-row.in .rm-ring::before { animation: none !important; }

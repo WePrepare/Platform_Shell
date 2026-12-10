@@ -126,6 +126,13 @@
    topic card and notices appear in place. Flying between routes stays: it is how you move around here. */
 .cl-cloud i, .cl-shadow, .cl-float, .cl-notice, .cl-drawer { animation: none !important; }
 .cl-rail span { translate: 0 0; transition: opacity 0.15s; }
+/* The trail's dots no longer march, the islands' stops are simply there, a covered coin does not flip, and
+   the marker over the stop you are at stands still. "You are here" is a still ring, not a pulse. A coin
+   rises when it is picked, not when the pointer passes over it. */
+.cl-trail-dots, .cl-beads, .cl-island.in .cl-node, .cl-node.s-covered .cl-coin svg, .cl-bubble img { animation: none !important; }
+.cl-bubble { transition: none !important; }
+.cl-node.here .cl-halo { animation: none !important; opacity: 0.4; transform: scale(1.12); }
+@media (hover: hover) { .cl-hit:hover ~ .cl-coin { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cl, .cl *, .cl *::before, .cl *::after { animation: none !important; transition: none !important; } .cl-trail-done { stroke-dashoffset: 0; } }
 
 /* Dark: the same climb at night. The islands are daylight renders, so they are dimmed to sit in the dark sky; the

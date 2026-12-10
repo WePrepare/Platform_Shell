@@ -1609,3 +1609,6 @@ aside.rail-shell[data-folded] { transition: none !important; }
 .landing-float, .landing-stage::before, .landing-sheen { animation: none !important; }
 .landing-sheen { display: none; }
 .landing-tilt { transform: none !important; transition: none !important; }
+
+/* M07's topic card (its roadmap.css) opens in place too. */
+.rm-card { animation: none !important; }
