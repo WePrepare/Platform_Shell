@@ -90,9 +90,12 @@ export function Help() {
           </Q>
           <Q q="Can I speak my answers?">
             <p>
-              Yes — press the mic in the answer box. Your browser turns speech into text, which you
-              can edit before sending. It works in Chrome, Edge and Safari; if the mic button is
-              missing, your browser doesn't support it yet.
+              Yes — press the mic in the answer box. While you speak, your browser shows what it
+              hears. When you finish, the recording is sent to Groq, a speech-recognition service,
+              to be written down more accurately; we don't keep the audio unless you chose to keep
+              recordings for your notes. Without that service your browser's own recognition is
+              used. You can edit the text before sending. It works in Chrome, Edge and Safari; if
+              the mic button is missing, your browser doesn't support it yet.
             </p>
           </Q>
           <Q q="What does the placement cell see?">
