@@ -2,9 +2,10 @@
  * `/system-design`: the System Design IRL series (M08's story track).
  *
  * One concept per episode, told through how a real company met a real problem.
- * Only what exists is shown as ready: the pilot video is S1E05 and S1E01 has a
- * script and voiceover. Counts come from plan_in_depth/Series_System_Design_IRL.md
- * (47 verified episodes planned, 18 waiting on a source).
+ * Only what exists is shown as out: the pilot video is S1E05. Every season
+ * without an episode out says "Coming soon". Counts come from
+ * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
+ * 18 waiting on a source).
  *
  * The Practice tab is M08's canvas: pick a problem, draw the architecture, write
  * the reasoning, get graded. It is its own app and server (System_Design_Canvas,
@@ -18,23 +19,18 @@ import { EmptyState, PageHeader, SkeletonRows } from "@ai/core";
 /** The canvas app. Read from env, like every other address here. */
 const SDC_WEB = (import.meta.env.VITE_SDC_URL as string | undefined) ?? "http://127.0.0.1:8787";
 
-const SEASONS: { n: number; title: string; topics: string; episodes: number }[] = [
-  { n: 1, title: "How the internet serves you", topics: "Request journey, DNS, API styles, back-of-envelope estimation, the nines.", episodes: 7 },
-  { n: 2, title: "Your first scale-up", topics: "Scaling out, load balancing, SQL vs NoSQL, caching, CDN.", episodes: 7 },
-  { n: 3, title: "Handling real traffic", topics: "Eviction, blob storage, queues, rate limiting, real-time, replication.", episodes: 6 },
-  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9 },
-  { n: 5, title: "When things break", topics: "Failover, retries, circuit breakers, idempotency, chaos, postmortems.", episodes: 9 },
-  { n: 6, title: "Distributed systems internals", topics: "Consensus, quorums, conflict resolution, LSM trees, global consistency.", episodes: 5 },
-  { n: 7, title: "Interview mastery", topics: "The five-phase framework and full walkthroughs: chat, streaming, ride-hailing.", episodes: 4 },
+/** `out` is how many episodes of the season can be watched today. */
+const SEASONS: { n: number; title: string; topics: string; episodes: number; out: number }[] = [
+  { n: 1, title: "How the internet serves you", topics: "Request journey, DNS, API styles, back-of-envelope estimation, the nines.", episodes: 7, out: 1 },
+  { n: 2, title: "Your first scale-up", topics: "Scaling out, load balancing, SQL vs NoSQL, caching, CDN.", episodes: 7, out: 0 },
+  { n: 3, title: "Handling real traffic", topics: "Eviction, blob storage, queues, rate limiting, real-time, replication.", episodes: 6, out: 0 },
+  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9, out: 0 },
+  { n: 5, title: "When things break", topics: "Failover, retries, circuit breakers, idempotency, chaos, postmortems.", episodes: 9, out: 0 },
+  { n: 6, title: "Distributed systems internals", topics: "Consensus, quorums, conflict resolution, LSM trees, global consistency.", episodes: 5, out: 0 },
+  { n: 7, title: "Interview mastery", topics: "The five-phase framework and full walkthroughs: chat, streaming, ride-hailing.", episodes: 4, out: 0 },
 ];
 
 const TOTAL = SEASONS.reduce((sum, s) => sum + s.episodes, 0);
-
-const STATUS: { name: string; note: string; tone: "warning" | "neutral"; label: string }[] = [
-  { name: "S1E05 · WhatsApp", note: "Pilot video rendered, 89 seconds.", tone: "warning", label: "In progress" },
-  { name: "S1E01 · Zomato", note: "Script and voiceover done.", tone: "warning", label: "In progress" },
-  { name: "Canvas (M08)", note: "Open it from the Practice tab.", tone: "neutral", label: "Ready" },
-];
 
 function Practice() {
   // A cross-origin request without CORS still tells us whether anything answers on that port.
@@ -91,69 +87,74 @@ export function SystemDesign() {
       {tab === "practice" ? (
         <Practice />
       ) : (
-
-      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div>
-          <ol className="space-y-2.5">
-            {SEASONS.map((s) => (
-              <li
-                key={s.n}
-                className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-4 rounded-xl border border-line bg-surface px-5 py-4"
+        <div className="mt-8 space-y-10">
+          <section
+            aria-label="Pilot episode"
+            className="grid gap-6 overflow-hidden rounded-2xl border border-line bg-surface p-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center sm:p-6"
+          >
+            <video
+              controls
+              preload="none"
+              playsInline
+              poster="/media/S1E05_poster.jpg"
+              aria-label="System Design IRL, episode S1E05: how many messages is a lot?"
+              className="aspect-[9/16] w-full max-w-[220px] rounded-xl border border-line bg-black shadow-lg"
+            >
+              <source src="/media/S1E05.mp4" type="video/mp4" />
+            </video>
+            <div>
+              <span className="inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">Pilot episode</span>
+              <h2 className="mt-3 font-serif text-2xl leading-tight text-ink">“How many messages is a lot?”</h2>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
+                Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures). 89 seconds,
+                one idea.
+              </p>
+              <p className="mt-1 text-xs text-ink-faint">Season 1 · Episode 5</p>
+              <button
+                type="button"
+                onClick={() => setParams({ tab: "practice" })}
+                className="mt-5 inline-flex h-9 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-line-strong"
               >
-                <span className="font-serif text-3xl leading-none text-brand">{s.n}</span>
-                <div>
-                  <div className="text-[0.9375rem] font-semibold text-ink">{s.title}</div>
-                  <div className="mt-0.5 text-sm text-ink-soft">{s.topics}</div>
-                </div>
-                <span className="hidden font-mono text-xs text-ink-faint sm:block">{s.episodes} episodes</span>
-              </li>
-            ))}
-          </ol>
+                Practice on the canvas
+              </button>
+            </div>
+          </section>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {STATUS.map((item) => (
-              <div key={item.name} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
-                <span>
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      item.tone === "warning" ? "bg-warning/15 text-warning" : "bg-surface-sunken text-ink-soft"
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </span>
-                <span className="text-sm font-semibold text-ink">{item.name}</span>
-                <span className="text-xs text-ink-soft">{item.note}</span>
-              </div>
-            ))}
-          </div>
+          <section aria-label="Seasons">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-sm font-semibold text-ink">The series</h2>
+              <span className="font-mono text-xs text-ink-faint">{TOTAL} episodes planned</span>
+            </div>
+            <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+              {SEASONS.map((s) => (
+                <li
+                  key={s.n}
+                  className={`flex gap-4 rounded-xl border border-line bg-surface p-4 ${s.out ? "" : "bg-surface/60"}`}
+                >
+                  <span className={`font-serif text-3xl leading-none ${s.out ? "text-brand" : "text-ink-faint"}`}>{s.n}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className={`text-[0.9375rem] font-semibold ${s.out ? "text-ink" : "text-ink-soft"}`}>{s.title}</div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          s.out ? "bg-brand/10 text-brand" : "bg-surface-sunken text-ink-soft"
+                        }`}
+                      >
+                        {s.out ? `${s.out} of ${s.episodes} out` : "Coming soon"}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-sm text-ink-soft">{s.topics}</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
 
-          <p className="mt-6 max-w-xl text-xs leading-relaxed text-ink-soft">
-            {TOTAL} episodes are planned with their sources already read, and 18 more wait on a source. Each episode
-            is simplified, based on public sources only, and lists its sources and an as-of date. Only the pilot is a
-            finished video so far.
+          <p className="max-w-xl text-xs leading-relaxed text-ink-soft">
+            Each episode is simplified, based on public sources only, and lists its sources and an as-of date. Only the
+            pilot is a finished video so far; the rest are coming soon.
           </p>
         </div>
-
-        <figure className="lg:sticky lg:top-6 lg:self-start">
-          <video
-            controls
-            preload="none"
-            playsInline
-            poster="/media/S1E05_poster.jpg"
-            aria-label="System Design IRL, episode S1E05: how many messages is a lot?"
-            className="aspect-[9/16] w-full max-w-[300px] rounded-2xl border border-line bg-black shadow-lg"
-          >
-            <source src="/media/S1E05.mp4" type="video/mp4" />
-          </video>
-          <figcaption className="mt-3 max-w-[300px] text-xs leading-relaxed text-ink-soft">
-            <b className="text-ink">S1E05 · “How many messages is a lot?”</b>
-            <br />
-            Pilot episode on back-of-envelope estimation, anchored in a public WhatsApp engineering talk (2014
-            figures).
-          </figcaption>
-        </figure>
-      </div>
       )}
     </div>
   );
