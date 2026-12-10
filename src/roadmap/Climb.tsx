@@ -392,7 +392,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
   const accent = focus < 0 ? "#176b52" : colours[focus];
 
   return (
-    <div ref={root} className={`cl${openId ? " cl-open" : ""}`} style={{ "--cl-accent": accent, "--cl-sky": focus < 0 ? "#e6f1ea" : `color-mix(in srgb, ${accent} 13%, #ffffff)` } as CSSProperties}>
+    <div ref={root} className={`cl${openId ? " cl-open" : ""}`} style={{ "--cl-accent": accent, "--cl-sky": focus < 0 ? "var(--cl-sky0)" : `color-mix(in srgb, ${accent} 13%, var(--cl-paper))` } as CSSProperties}>
       <div
         ref={scene}
         className="cl-scene"
@@ -430,7 +430,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
             const reached = through ? l.stops.length : run === 0 ? 0 : run + 1;
             const filled: Point[] = reached ? [...(l.entry ? [l.entry] : []), ...l.points.slice(0, reached), ...(through && l.exit ? [l.exit] : [])] : [];
             const trail = curve([...(l.entry ? [l.entry] : []), ...l.points, ...(l.exit ? [l.exit] : [])]);
-            const style = { left: l.x, top: l.y, width: l.w, height: l.h, "--rc": colours[r], "--lip": `color-mix(in srgb, ${colours[r]} 45%, #ffffff)` } as CSSProperties;
+            const style = { left: l.x, top: l.y, width: l.w, height: l.h, "--rc": colours[r], "--lip": `color-mix(in srgb, ${colours[r]} 45%, var(--cl-paper))` } as CSSProperties;
             const delay = `${-r * 1.15}s`;
             return (
               <section key={l.route.id} className={`cl-island${arrived.has(r) ? " in" : ""}`} style={style} aria-label={l.route.name}>
