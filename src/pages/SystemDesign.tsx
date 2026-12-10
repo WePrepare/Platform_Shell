@@ -11,6 +11,8 @@
  * the reasoning, get graded. It is its own app and server (System_Design_Canvas,
  * port 8787), framed here the way `/gd` frames Group Discussion.
  */
+import { useState } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
@@ -63,6 +65,8 @@ function Practice() {
 export function SystemDesign() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "practice" ? "practice" : "series";
+  // The pilot grows a little while it plays, so the eye goes to it.
+  const [playing, setPlaying] = useState(false);
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
@@ -98,7 +102,12 @@ export function SystemDesign() {
               playsInline
               poster="/media/S1E05_poster.jpg"
               aria-label="System Design IRL, episode S1E05: how many messages is a lot?"
-              className="aspect-[9/16] w-full max-w-[220px] rounded-xl border border-line bg-black shadow-lg"
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onEnded={() => setPlaying(false)}
+              className={`aspect-[9/16] w-full max-w-[220px] origin-center rounded-xl border border-line bg-black transition-[transform,box-shadow] duration-300 ease-out motion-reduce:transition-none ${
+                playing ? "scale-[1.12] shadow-2xl" : "shadow-lg"
+              }`}
             >
               <source src="/media/S1E05.mp4" type="video/mp4" />
             </video>
