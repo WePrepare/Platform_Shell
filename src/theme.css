@@ -149,8 +149,10 @@
   --color-ink: #192d28;
   --color-ink-soft: #55645c;
   /* 0.56 → 0.52 (2026-10-04, axe): 4.2:1 on the brand-soft and green
-     tints; 4.6:1+ everywhere now. */
-  --color-ink-faint: #68766e;
+     tints; 4.6:1+ everywhere now.
+     #68766e → #5f6d65 (2026-12-10): it measured 4.27:1 on surface-sunken (episode
+     codes) and 4.47:1 on the page background; 4.87:1 on the sunken surface now. */
+  --color-ink-faint: #5f6d65;
 
   /* ── brand ──────────────────────────────────────────────────────────────
      Enough chroma to survive being a 32px filled square in a dark rail, and
