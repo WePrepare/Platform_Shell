@@ -928,6 +928,28 @@
 .landing-cell { position: absolute; width: 44px; height: 44px; background: rgb(190 240 190 / 0.5); }
 :root[data-theme="dark"] .landing-grid,
 :root[data-theme="dark"] .landing-cell { display: none; }
+/* Dark hero: the card is tilted like the light loop, floats, and flattens when the pointer is on it so it can be read. */
+.landing-stage { position: relative; perspective: 1400px; }
+.landing-stage::before {
+  content: ""; position: absolute; inset: 6% -8% 2%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(63 208 160 / 0.2), transparent 72%); filter: blur(24px);
+  animation: landing-glow 7s ease-in-out infinite alternate;
+}
+@keyframes landing-float { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+@keyframes landing-glow { from { opacity: 0.55; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
+.landing-float { position: relative; animation: landing-float 6s ease-in-out infinite alternate; }
+.landing-tilt {
+  transform: rotateY(-9deg) rotateX(4deg) rotateZ(1.5deg); transform-origin: 50% 50%;
+  transition: transform 500ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  box-shadow: 0 40px 80px -24px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(201 244 200 / 0.08); border-radius: 20px;
+}
+.landing-stage:hover .landing-tilt { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-float, .landing-stage::before { animation: none; }
+  .landing-tilt { transition: none; }
+}
+/* Footer line: brighter on the night page, where the faint grey was hard to read. */
+:root[data-theme="dark"] .landing-foot { color: var(--color-ink); }
 .landing-swap { animation: landing-rise 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .landing-in, .landing-swap { animation: none; } }
 

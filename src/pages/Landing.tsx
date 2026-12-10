@@ -110,7 +110,7 @@ function PanelList() {
   }, [seen, reduced]);
 
   return (
-    <ul ref={ref} className="mt-6 flex flex-col gap-3 rounded-xl bg-white p-4 text-xs">
+    <ul ref={ref} className="mt-6 flex flex-col gap-3 rounded-xl bg-surface p-4 text-xs">
       {PANEL.map((m, k) => (
         <li
           key={m.n}
@@ -168,7 +168,7 @@ function GroupDiscussionCard() {
   }, [reduced, seen, n, t.line.length]);
 
   return (
-    <div ref={ref} className="mt-6 rounded-xl bg-white p-4">
+    <div ref={ref} className="mt-6 rounded-xl bg-surface p-4">
       <p className="text-[0.8125rem] font-semibold leading-snug">Should AI tools be allowed in campus assessments?</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {PEOPLE.map((p, k) => (
@@ -301,11 +301,23 @@ function HeroVisual() {
   const still = prefersReducedMotion();
   // Not rendered at all below lg, so phones never fetch the video or poster.
   // Nor in dark (2026-12-10): the loop is filmed on white, and `multiply` only
-  // hides that on a light page; on the night page it was a white box. The card
-  // is the same scene, drawn in the dark greens.
+  // hides that on a light page; on the night page it was a white box. Dark has
+  // its own hero: the same scene drawn live in the dark greens, tilted like the
+  // loop, floating, and stepping through the questions by itself.
   const dark = useTheme() === "dark";
   const wide = useWide();
-  if (!wide || dark) return <ConversationCard />;
+  if (!wide) return <ConversationCard />;
+  if (dark) {
+    return (
+      <div className="landing-stage">
+        <div className="landing-float">
+          <div className="landing-tilt">
+            <ConversationCard auto />
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <>
       <div className={live ? "hidden" : "relative"}>
@@ -354,13 +366,22 @@ function HeroVisual() {
   );
 }
 
-function ConversationCard() {
+/** `auto` steps through the questions every few seconds until the visitor points at the card. */
+function ConversationCard({ auto = false }: { auto?: boolean }) {
   const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
   const s = SAMPLES[i]!;
+  useEffect(() => {
+    if (!auto || paused || prefersReducedMotion()) return;
+    const timer = window.setInterval(() => setI((k) => (k + 1) % SAMPLES.length), 7000);
+    return () => window.clearInterval(timer);
+  }, [auto, paused]);
   return (
     <section
       aria-label="A sample interview"
-      className="rounded-[20px] bg-[#142d27] p-6 text-white shadow-[0_16px_48px_rgba(22,59,39,0.12)]"
+      onPointerEnter={() => auto && setPaused(true)}
+      onPointerLeave={() => auto && setPaused(false)}
+      className={`rounded-[20px] bg-[#142d27] text-white ${auto ? "p-5" : "p-6"} shadow-[0_16px_48px_rgba(22,59,39,0.12)]`}
     >
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-xs font-semibold">
@@ -371,7 +392,7 @@ function ConversationCard() {
         </span>
       </div>
 
-      <div role="radiogroup" aria-label="Pick a question" className="mt-5 flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Pick a question" className={`flex flex-col gap-2 ${auto ? "mt-4" : "mt-5"}`}>
         {SAMPLES.map((q, k) => {
           const on = k === i;
           return (
@@ -400,7 +421,7 @@ function ConversationCard() {
       </div>
 
       {/* Keyed on the question so the reply arrives when it changes. */}
-      <div key={i} className="landing-swap mt-5 flex flex-col gap-4">
+      <div key={i} className={`landing-swap flex flex-col ${auto ? "mt-4 gap-3" : "mt-5 gap-4"}`}>
         <div className="rounded-xl bg-[#203e35] px-3.5 py-3">
           <p className="text-[0.6875rem] font-semibold text-[#adc4b8]">You</p>
           <TypedAnswer key={i} parts={s.answer} />
@@ -421,21 +442,27 @@ function ConversationCard() {
               <p className="text-[0.6875rem] text-[#adc4b8]">{s.who.role}</p>
             </div>
           </div>
-          <p className="mt-3 text-[1.1875rem] leading-snug">“{s.followup}”</p>
+          <p className={`mt-3 leading-snug ${auto ? "text-base" : "text-[1.1875rem]"}`}>“{s.followup}”</p>
         </div>
 
         <div className="rounded-xl bg-canvas p-4 text-ink">
           <p className="text-xs font-semibold text-brand">Your note afterwards</p>
           <p className="mt-2 text-xs leading-relaxed">{s.good}</p>
-          <p className="mt-2 text-xs leading-relaxed text-ink-faint">
-            <span className="text-ink">Try next:</span> {s.next}
-          </p>
-          <p className="mt-3 text-[0.6875rem] font-semibold text-brand">{s.queue}</p>
+          {!auto && (
+            <>
+              <p className="mt-2 text-xs leading-relaxed text-ink-faint">
+                <span className="text-ink">Try next:</span> {s.next}
+              </p>
+              <p className="mt-3 text-[0.6875rem] font-semibold text-brand">{s.queue}</p>
+            </>
+          )}
         </div>
       </div>
-      <p className="mt-4 text-[0.6875rem] leading-snug text-[#adc4b8]">
-        An example. In your session, the next question comes from your answer.
-      </p>
+      {!auto && (
+        <p className="mt-4 text-[0.6875rem] leading-snug text-[#adc4b8]">
+          An example. In your session, the next question comes from your answer.
+        </p>
+      )}
     </section>
   );
 }
@@ -656,7 +683,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
           </div>
         </section>
 
-        <section id="formats" className="bg-white">
+        <section id="formats" className="bg-surface">
           <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-10 lg:py-20">
             <h2 className="max-w-[40rem] text-[2rem] font-medium leading-[1.15] tracking-[-0.04em] lg:text-[2.625rem]">
               Find your voice, in more than one kind of room.
@@ -695,11 +722,11 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
           <Reveal>
             <div className="flex flex-col gap-8 rounded-[20px] bg-[#c9f4c8] p-8 md:flex-row md:items-center md:justify-between md:p-12">
               <div>
-                <p className="font-[Lora,Georgia,serif] text-[2rem] leading-[1.15] tracking-[-0.03em] lg:text-[2.625rem]">
+                <p className="font-[Lora,Georgia,serif] text-[2rem] leading-[1.15] tracking-[-0.03em] text-[#192d28] lg:text-[2.625rem]">
                   Get the first awkward answer out of the way.
                 </p>
                 <Reveal as="span" delay={350}>
-                  <span className="mt-3 block text-[0.8125rem] text-brand">
+                  <span className="mt-3 block text-[0.8125rem] text-[#176b55]">
                     Your next round can start with a little less unknown.
                   </span>
                 </Reveal>
@@ -723,7 +750,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-8 text-xs text-ink-faint md:px-10">
           <img src="/logo.png" alt="" className="h-7 w-auto" />
-          <p>A little more prepared, one conversation at a time.</p>
+          <p className="landing-foot">A little more prepared, one conversation at a time.</p>
         </div>
       </footer>
     </div>
