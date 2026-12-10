@@ -110,7 +110,7 @@ function PanelList() {
   }, [seen, reduced]);
 
   return (
-    <ul ref={ref} className="mt-6 flex flex-col gap-3 rounded-xl bg-white p-4 text-xs">
+    <ul ref={ref} className="mt-6 flex flex-col gap-3 rounded-xl bg-surface p-4 text-xs">
       {PANEL.map((m, k) => (
         <li
           key={m.n}
@@ -168,7 +168,7 @@ function GroupDiscussionCard() {
   }, [reduced, seen, n, t.line.length]);
 
   return (
-    <div ref={ref} className="mt-6 rounded-xl bg-white p-4">
+    <div ref={ref} className="mt-6 rounded-xl bg-surface p-4">
       <p className="text-[0.8125rem] font-semibold leading-snug">Should AI tools be allowed in campus assessments?</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {PEOPLE.map((p, k) => (
@@ -381,7 +381,7 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
       aria-label="A sample interview"
       onPointerEnter={() => auto && setPaused(true)}
       onPointerLeave={() => auto && setPaused(false)}
-      className="rounded-[20px] bg-[#142d27] p-6 text-white shadow-[0_16px_48px_rgba(22,59,39,0.12)]"
+      className={`rounded-[20px] bg-[#142d27] text-white ${auto ? "p-5" : "p-6"} shadow-[0_16px_48px_rgba(22,59,39,0.12)]`}
     >
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-xs font-semibold">
@@ -392,7 +392,7 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
         </span>
       </div>
 
-      <div role="radiogroup" aria-label="Pick a question" className="mt-5 flex flex-col gap-2">
+      <div role="radiogroup" aria-label="Pick a question" className={`flex flex-col gap-2 ${auto ? "mt-4" : "mt-5"}`}>
         {SAMPLES.map((q, k) => {
           const on = k === i;
           return (
@@ -421,7 +421,7 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
       </div>
 
       {/* Keyed on the question so the reply arrives when it changes. */}
-      <div key={i} className="landing-swap mt-5 flex flex-col gap-4">
+      <div key={i} className={`landing-swap flex flex-col ${auto ? "mt-4 gap-3" : "mt-5 gap-4"}`}>
         <div className="rounded-xl bg-[#203e35] px-3.5 py-3">
           <p className="text-[0.6875rem] font-semibold text-[#adc4b8]">You</p>
           <TypedAnswer key={i} parts={s.answer} />
@@ -442,21 +442,27 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
               <p className="text-[0.6875rem] text-[#adc4b8]">{s.who.role}</p>
             </div>
           </div>
-          <p className="mt-3 text-[1.1875rem] leading-snug">“{s.followup}”</p>
+          <p className={`mt-3 leading-snug ${auto ? "text-base" : "text-[1.1875rem]"}`}>“{s.followup}”</p>
         </div>
 
         <div className="rounded-xl bg-canvas p-4 text-ink">
           <p className="text-xs font-semibold text-brand">Your note afterwards</p>
           <p className="mt-2 text-xs leading-relaxed">{s.good}</p>
-          <p className="mt-2 text-xs leading-relaxed text-ink-faint">
-            <span className="text-ink">Try next:</span> {s.next}
-          </p>
-          <p className="mt-3 text-[0.6875rem] font-semibold text-brand">{s.queue}</p>
+          {!auto && (
+            <>
+              <p className="mt-2 text-xs leading-relaxed text-ink-faint">
+                <span className="text-ink">Try next:</span> {s.next}
+              </p>
+              <p className="mt-3 text-[0.6875rem] font-semibold text-brand">{s.queue}</p>
+            </>
+          )}
         </div>
       </div>
-      <p className="mt-4 text-[0.6875rem] leading-snug text-[#adc4b8]">
-        An example. In your session, the next question comes from your answer.
-      </p>
+      {!auto && (
+        <p className="mt-4 text-[0.6875rem] leading-snug text-[#adc4b8]">
+          An example. In your session, the next question comes from your answer.
+        </p>
+      )}
     </section>
   );
 }
@@ -677,7 +683,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
           </div>
         </section>
 
-        <section id="formats" className="bg-white">
+        <section id="formats" className="bg-surface">
           <div className="mx-auto max-w-[1280px] px-5 py-16 md:px-10 lg:py-20">
             <h2 className="max-w-[40rem] text-[2rem] font-medium leading-[1.15] tracking-[-0.04em] lg:text-[2.625rem]">
               Find your voice, in more than one kind of room.
