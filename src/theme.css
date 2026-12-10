@@ -154,6 +154,25 @@
      codes) and 4.47:1 on the page background; 4.87:1 on the sunken surface now. */
   --color-ink-faint: #5f6d65;
 
+  /* ── the landing page's own palette ─────────────────────────────────────
+     Fixed colours: the hero is a deep-green card in both themes. Only the deep
+     trio below is redefined for night, where those panels take the theme's own
+     surfaces. Avatar tints are the three the panel uses for its interviewers. */
+  --color-mint: #c9f4c8;
+  --color-sage: #adc4b8;
+  --color-mist: #dcebe3;
+  --color-moss: #6fae94;
+  --color-pine: #176b55;
+  --color-pine-hover: #115240;
+  --color-pine-lift: #145a48;
+  --color-night: #192d28;
+  --color-deep: #142d27;
+  --color-deep-raised: #203e35;
+  --color-deep-hi: #2c473d;
+  --color-deep-edge: #3c574b;
+  --color-lilac: #eae5f6;
+  --color-sand: #f0ecdd;
+
   /* ── brand ──────────────────────────────────────────────────────────────
      Enough chroma to survive being a 32px filled square in a dark rail, and
      dark enough to hold white text at AA. */
@@ -241,6 +260,11 @@
     --color-ink: #eceee8;
     --color-ink-soft: #b4beb8;
     --color-ink-faint: #929d97;
+
+    /* The landing's deep panels are the night surfaces, edged in the brand (see .bg-deep). */
+    --color-deep: var(--color-surface);
+    --color-deep-raised: var(--color-surface-sunken);
+    --color-deep-edge: var(--color-line);
 
     /* The brand as a fill is the mint, with dark text on it; as text it is the same mint. */
     --color-brand: #a3d3b8;
@@ -864,13 +888,13 @@
 
   /* The one deep panel on a screen. */
   .slip {
-    background: #142d27;
+    background: var(--color-deep);
     border-radius: 1.25rem;
     color: #fff;
     padding: 1.625rem;
     box-shadow: 0 16px 48px rgb(22 59 39 / 0.07);
   }
-  .slip-head { color: #c9f4c8; font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .slip-head { color: var(--color-mint); font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; }
 
   /* The start button on that panel: mint. */
   .start-plan {
@@ -970,14 +994,6 @@
 }
 :root[data-theme="dark"] .bg-brand-gradient { background-color: var(--color-brand); color: var(--color-on-brand); }
 
-/* Black dark mode: the deep-green panels the modules draw inline become near-black with a green edge. */
-:root[data-theme="dark"] [class*="bg-[#142d27]"] {
-  background-color: #0a100b !important;
-  box-shadow: inset 0 0 0 1px rgb(155 232 168 / 0.22);
-}
-:root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: #0f1d12 !important; }
-:root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: rgb(155 232 168 / 0.22) !important; }
-:root[data-theme="dark"] .slip { background: #0a100b; box-shadow: inset 0 0 0 1px rgb(155 232 168 / 0.22); }
 
 /*
   ── M06's conversation ──────────────────────────────────────────────────────
@@ -1021,11 +1037,6 @@
   --shadow-raised: 0 12px 32px -16px rgb(0 0 0 / 0.8);
 }
 
-/* Absolute black: the deep panels the modules draw inline are black too, edged in green. */
-:root[data-theme="dark"] [class*="bg-[#142d27]"],
-:root[data-theme="dark"] .slip { background-color: #000000 !important; box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.3); }
-:root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: #030a05 !important; }
-:root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: rgb(74 222 128 / 0.3) !important; }
 :root[data-theme="dark"] { color-scheme: dark; }
 :root[data-theme="dark"] body { background: var(--color-canvas); }
 
@@ -1394,10 +1405,6 @@
 :root[data-palette="solarized"]:not([data-accent]) .start-plan { color: var(--accent-on, #ffffff); }
 :root[data-palette="solarized"][data-theme="dark"]:not([data-accent]) .start-plan { color: var(--accent-dark-on); }
 
-/* The deep panels some modules draw inline take the theme's own surface in dark mode. */
-:root[data-palette][data-theme="dark"] [class*="bg-[#142d27]"], :root[data-palette][data-theme="dark"] .slip { background-color: var(--color-surface) !important; box-shadow: inset 0 0 0 1px var(--color-line); }
-:root[data-palette][data-theme="dark"] [class*="bg-[#203e35]"] { background-color: var(--color-surface-sunken) !important; }
-:root[data-palette][data-theme="dark"] [class*="border-[#3c574b]"] { border-color: var(--color-line) !important; }
 
 /* The logo follows the colour (lib/logoTint.ts). */
 .logo-themed { filter: var(--logo-filter, none); transition: filter 240ms; }
@@ -1555,13 +1562,10 @@ main.vt-page > div > :not([class*="border"], [class*="bg-"], [class*="rounded"],
    written in sentence case, so they now read as written. */
 main .uppercase, main .rule-label, main .eyebrow { text-transform: none; letter-spacing: 0.01em; }
 
-/* The deep panels (the session plan, slips) were forced to pure black with a saturated green edge, left
-   from an earlier black dark mode. On the night palette they are a surface with the brand's edge. */
-:root[data-theme="dark"] [class*="bg-[#142d27]"], :root[data-theme="dark"] .slip {
-  background-color: var(--color-surface) !important; box-shadow: inset 0 0 0 1px var(--color-brand-line) !important;
-}
-:root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: var(--color-surface-sunken) !important; }
-:root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: var(--color-line) !important; }
+/* The deep panels (the session plan, slips) are a surface with the brand's edge in the night theme.
+   Their fill and border come from --color-deep / --color-deep-raised / --color-deep-edge, redefined for
+   dark above, so only the edge ring is drawn here. */
+:root[data-theme="dark"] .bg-deep, :root[data-theme="dark"] .slip { box-shadow: inset 0 0 0 1px var(--color-brand-line); }
 :root[data-theme="dark"] aside nav a:hover { background-color: var(--color-rail-hover); }
 
 /* One fold marker (round 3). Folds that draw their own chevron are marked list-none; the rest showed the
