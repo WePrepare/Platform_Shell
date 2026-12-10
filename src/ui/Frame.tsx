@@ -83,6 +83,8 @@ const OFF_MENU: FrameNavItem[] = [
   { to: "/settings", label: "Settings", icon: "settings" },
   { to: "/help", label: "Help & feedback", icon: "help" },
   { to: "/signin", label: "Switch account", icon: "users" },
+  // Pages reached from inside others, named in the top bar and the tab like every other page (round 3).
+  { to: "/me", label: "Your contributions", icon: "send" },
 ];
 
 function isActive(item: FrameNavItem, pathname: string): boolean {
