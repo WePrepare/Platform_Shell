@@ -5,12 +5,13 @@
  * checkpoint interview on that one topic opens, and only a strong result covers it and opens the next. The host owns
  * the progress and decides what "practise" and "checkpoint interview" start; without `onChange` it is read-only.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "@ai/core";
 
 import "./roadmap.css";
 
+import { Climb } from "./Climb";
 import { useRouteReveal } from "./reveal";
 
 import type { Level } from "./concepts";
@@ -91,6 +92,23 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
   const [tab, setTab] = useState<Tab>("concepts");
   const [level, setLevel] = useState<Level | "">("");
   const [show, setShow] = useState<"all" | "done" | "todo">("all");
+  // The climb is the roadmap. A phone is too narrow to read an island's topics, so there (and only there) the route map is shown.
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 599px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 599px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const view = narrow ? "map" : "climb";
+  /** The topic whose card is open over the climb. */
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open]);
   const nodes = useRef<Record<string, HTMLButtonElement | null>>({});
   const q = query.trim().toLowerCase();
   const map = useRouteReveal(route);
@@ -144,128 +162,8 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
   });
   const doneRows = rows.filter((r) => progress.concepts[r.key] === 2).length;
 
-  return (
-    <div className="rm">
-      <header className="rm-head">
-        <span className="rm-logo">
-          <Icon name="gitBranch" size={26} />
-        </span>
-        <div className="rm-ht">
-          <h1>DSA route map</h1>
-          <p>A structured path to master data structures and algorithms, mapped to your syllabus.</p>
-        </div>
-        <div className="rm-hp">
-          <div className="rm-hpl">
-            <b>{overall}% completed</b>
-            <small>
-              {totals.done} / {totals.all} concepts
-            </small>
-          </div>
-          <div className="rm-hbar" role="progressbar" aria-label="Concepts done" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overall}>
-            <div style={{ width: `${overall}%` }} />
-          </div>
-        </div>
-      </header>
-
-      <div className="rm-tiles">
-        <Tile tone="g" icon="checkCircle" value={totals.covered} label="Topics covered" />
-        <Tile tone="a" icon="clock" value={totals.started} label="In progress" />
-        <Tile tone="n" icon="layers" value={totals.notStarted} label="Not started" />
-        <Tile tone="n" icon="listChecks" value={STOPS.length} label="Total topics" />
-        <Tile tone="g" icon="target" value={`${totals.done} / ${totals.all}`} label="Concepts done" />
-      </div>
-
-      <div className="rm-bar">
-        {onProgramme && (
-          <div className="rm-seg" role="group" aria-label="Programme">
-            {PROGRAMMES.map((p) => (
-              <button key={p.id} type="button" aria-pressed={p.id === programme} onClick={() => onProgramme(p.id)}>
-                {p.short}
-              </button>
-            ))}
-          </div>
-        )}
-        <label className="rm-sel">
-          <select value={route} onChange={(e) => setRoute(e.target.value)} aria-label="Category">
-            <option value="">All categories</option>
-            {ROUTES.map((r) => (
-              <option key={r.id} value={r.name}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" size={14} />
-        </label>
-        <label className="rm-find">
-          <Icon name="search" size={15} />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search topics or concepts" aria-label="Search topics" />
-          {q && <small>{matching} match{matching === 1 ? "" : "es"}</small>}
-        </label>
-        <button type="button" className="rm-btn" onClick={goHere} disabled={!here}>
-          <Icon name="target" size={15} /> Current position
-        </button>
-        <span className="rm-zoom" role="group" aria-label="Zoom">
-          <button type="button" className="rm-btn sq" aria-label="Zoom out" disabled={zoom <= 0.8} onClick={() => setZoom((z) => Math.max(0.8, +(z - 0.1).toFixed(1)))}>
-            <Icon name="minus" size={15} />
-          </button>
-          <button type="button" className="rm-btn sq" aria-label="Zoom in" disabled={zoom >= 1.3} onClick={() => setZoom((z) => Math.min(1.3, +(z + 0.1).toFixed(1)))}>
-            <Icon name="plus" size={15} />
-          </button>
-        </span>
-      </div>
-
-      <div className="rm-body">
-        <div ref={map} className="rm-map" role="group" aria-label="DSA route map" style={{ zoom }}>
-          {lanes.map(({ route: r, ri, stops }) => (
-            <div key={r.id} className="rm-row" style={{ ["--rc" as string]: ROUTE_COLOURS[ri] }}>
-              <div className="rm-rname">{r.name}</div>
-              <div className="rm-track">
-                <div className="rm-line">
-                  {stops.map((s, si) => {
-                    const st = states[s.id];
-                    const c = countsOf(s, progress);
-                    const behind = si > 0 && states[stops[si - 1].id] === "covered";
-                    return (
-                      <button
-                        key={s.id}
-                        ref={(el) => {
-                          nodes.current[s.id] = el;
-                        }}
-                        type="button"
-                        className={`rm-stop s-${st}${behind ? " on" : ""}${si === 0 ? " first" : ""}${s.id === stop.id ? " sel" : ""}${matches(s) ? "" : " dim"}${s.id === here?.id ? " here" : ""}`}
-                        style={{ ["--i" as string]: si }}
-                        aria-label={`${s.name}, ${STATE_LABEL[st]}, ${c.done} of ${c.total} concepts done`}
-                        aria-pressed={s.id === stop.id}
-                        onClick={() => {
-                          setPicked(s.id);
-                          setTab("concepts");
-                        }}
-                      >
-                        {inSyllabus(s.id) && <span className="rm-syl" title="In your syllabus" />}
-                        <span className="rm-ring" style={{ ["--p" as string]: c.total ? (c.done / c.total) * 100 : 0 }}>
-                          {st === "covered" ? <Icon name="check" size={15} strokeWidth={2.5} /> : null}
-                        </span>
-                        <span className="rm-lbl">{s.name}</span>
-                        <span className="rm-cnt">
-                          {c.done}/{c.total}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          ))}
-          <div className="rm-legend" aria-hidden>
-            <span><i className="k cov" /> covered</span>
-            <span><i className="k cur" /> in progress</span>
-            <span><i className="k rdy" /> ready</span>
-            <span><i className="k lck" /> locked</span>
-            <span><i className="k syl" /> in your syllabus</span>
-          </div>
-        </div>
-
-        <aside className="rm-side" style={{ ["--rc" as string]: rc }} aria-live="polite">
+  const card = (
+    <>
           <span className="rm-chip">{stop.route}</span>
           <h3>{stop.name}</h3>
           <p className="rm-sub">
@@ -401,6 +299,163 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
               )}
             </div>
           )}
+    </>
+  );
+
+  if (view === "climb") {
+    return (
+      <div className="rm">
+        <Climb
+          progress={progress}
+          states={states}
+          here={here}
+          openId={open}
+          onOpen={(id) => {
+            setPicked(id);
+            setTab("concepts");
+            setOpen(id);
+          }}
+          colours={ROUTE_COLOURS}
+          inSyllabus={inSyllabus}
+        >
+          {open && (
+            <aside className="cl-drawer" aria-label={stop.name}>
+              <button type="button" className="cl-close" aria-label="Close" onClick={() => setOpen(null)}>
+                ×
+              </button>
+              <div className="rm-side" style={{ ["--rc" as string]: rc }} aria-live="polite">
+                {card}
+              </div>
+            </aside>
+          )}
+        </Climb>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rm">
+      <header className="rm-head">
+        <span className="rm-logo">
+          <Icon name="gitBranch" size={26} />
+        </span>
+        <div className="rm-ht">
+          <h2>DSA route map</h2>
+          <p>A structured path to master data structures and algorithms, mapped to your syllabus.</p>
+        </div>
+        <div className="rm-hp">
+          <div className="rm-hpl">
+            <b>{overall}% completed</b>
+            <small>
+              {totals.done} / {totals.all} concepts
+            </small>
+          </div>
+          <div className="rm-hbar" role="progressbar" aria-label="Concepts done" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overall}>
+            <div style={{ width: `${overall}%` }} />
+          </div>
+        </div>
+      </header>
+
+      <div className="rm-tiles">
+        <Tile tone="g" icon="checkCircle" value={totals.covered} label="Topics covered" />
+        <Tile tone="a" icon="clock" value={totals.started} label="In progress" />
+        <Tile tone="n" icon="layers" value={totals.notStarted} label="Not started" />
+        <Tile tone="n" icon="listChecks" value={STOPS.length} label="Total topics" />
+        <Tile tone="g" icon="target" value={`${totals.done} / ${totals.all}`} label="Concepts done" />
+      </div>
+
+      <div className="rm-bar">
+        {onProgramme && (
+          <div className="rm-seg" role="group" aria-label="Programme">
+            {PROGRAMMES.map((p) => (
+              <button key={p.id} type="button" aria-pressed={p.id === programme} onClick={() => onProgramme(p.id)}>
+                {p.short}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="rm-sel">
+          <select value={route} onChange={(e) => setRoute(e.target.value)} aria-label="Category">
+            <option value="">All categories</option>
+            {ROUTES.map((r) => (
+              <option key={r.id} value={r.name}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" size={14} />
+        </label>
+        <label className="rm-find">
+          <Icon name="search" size={15} />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search topics or concepts" aria-label="Search topics" />
+          {q && <small>{matching} match{matching === 1 ? "" : "es"}</small>}
+        </label>
+        <button type="button" className="rm-btn" onClick={goHere} disabled={!here}>
+          <Icon name="target" size={15} /> Current position
+        </button>
+        <span className="rm-zoom" role="group" aria-label="Zoom">
+          <button type="button" className="rm-btn sq" aria-label="Zoom out" disabled={zoom <= 0.8} onClick={() => setZoom((z) => Math.max(0.8, +(z - 0.1).toFixed(1)))}>
+            <Icon name="minus" size={15} />
+          </button>
+          <button type="button" className="rm-btn sq" aria-label="Zoom in" disabled={zoom >= 1.3} onClick={() => setZoom((z) => Math.min(1.3, +(z + 0.1).toFixed(1)))}>
+            <Icon name="plus" size={15} />
+          </button>
+        </span>
+      </div>
+
+      <div className="rm-body">
+        <div ref={map} className="rm-map" role="group" aria-label="DSA route map" style={{ zoom }}>
+          {lanes.map(({ route: r, ri, stops }) => (
+            <div key={r.id} className="rm-row" style={{ ["--rc" as string]: ROUTE_COLOURS[ri] }}>
+              <div className="rm-rname">{r.name}</div>
+              <div className="rm-track">
+                <div className="rm-line">
+                  {stops.map((s, si) => {
+                    const st = states[s.id];
+                    const c = countsOf(s, progress);
+                    const behind = si > 0 && states[stops[si - 1].id] === "covered";
+                    return (
+                      <button
+                        key={s.id}
+                        ref={(el) => {
+                          nodes.current[s.id] = el;
+                        }}
+                        type="button"
+                        className={`rm-stop s-${st}${behind ? " on" : ""}${si === 0 ? " first" : ""}${s.id === stop.id ? " sel" : ""}${matches(s) ? "" : " dim"}${s.id === here?.id ? " here" : ""}`}
+                        style={{ ["--i" as string]: si }}
+                        aria-label={`${s.name}, ${STATE_LABEL[st]}, ${c.done} of ${c.total} concepts done`}
+                        aria-pressed={s.id === stop.id}
+                        onClick={() => {
+                          setPicked(s.id);
+                          setTab("concepts");
+                        }}
+                      >
+                        {inSyllabus(s.id) && <span className="rm-syl" title="In your syllabus" />}
+                        <span className="rm-ring" style={{ ["--p" as string]: c.total ? (c.done / c.total) * 100 : 0 }}>
+                          {st === "covered" ? <Icon name="check" size={15} strokeWidth={2.5} /> : null}
+                        </span>
+                        <span className="rm-lbl">{s.name}</span>
+                        <span className="rm-cnt">
+                          {c.done}/{c.total}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ))}
+          <div className="rm-legend" aria-hidden>
+            <span><i className="k cov" /> covered</span>
+            <span><i className="k cur" /> in progress</span>
+            <span><i className="k rdy" /> ready</span>
+            <span><i className="k lck" /> locked</span>
+            <span><i className="k syl" /> in your syllabus</span>
+          </div>
+        </div>
+
+        <aside className="rm-side" style={{ ["--rc" as string]: rc }} aria-live="polite">
+          {card}
         </aside>
       </div>
     </div>

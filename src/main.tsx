@@ -128,7 +128,7 @@ const STUDENT_NAV: FrameNavGroup[] = [
       { to: "/code", label: "Live coding", icon: "code" },
       // M17: short spoken drills on the one habit that costs you most (pages from @ai/m17).
       { to: "/coach", label: "Communication coach", icon: "quote", match: "/coach" },
-      // M08's story track (pages/SystemDesign.tsx): the System Design IRL series. The canvas itself is not built.
+      // M08's story track (pages/SystemDesign.tsx): the System Design IRL series, and a Practice tab that frames M08's canvas (its own server, 8787).
       { to: "/system-design", label: "System design", icon: "layers" },
     ],
   },

@@ -36,7 +36,7 @@ check(
   [8101, 8190, "m03", "m13", "m02"],
 );
 
-check("and the origin /gd frames", routes.frames, ["http://localhost:5214"]);
+check("and the origins /gd and the system design canvas frame", routes.frames, ["http://localhost:5214", "http://127.0.0.1:8787"]);
 
 /* The dev server's door: demo by default, and a cookie plain http can carry. */
 let door: RequestListener | undefined;

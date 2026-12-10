@@ -79,6 +79,8 @@ const MODULE_SRC: Record<string, string> = {
   "@ai/m21": sibling("Rovix/Frontend/frontend_M21_Rovix/src/index.ts"),
   "@ai/m22": sibling("Follow_Your_Goal/Frontend/frontend_M22_Follow_Your_Goal/src/index.ts"),
   "@ai/m24": sibling("Student_In_Depth_Analysis/Frontend/frontend_M24_Student_In_Depth_Analysis/src/index.ts"),
+  // M23 has no screens of its own: the interview screen imports it.
+  "@ai/m23-immersiveness": sibling("Immersiveness/src/index.ts"),
 };
 
 /**
@@ -88,6 +90,7 @@ const MODULE_SRC: Record<string, string> = {
 const STUB_FOR_MISSING: Record<string, string> = {
   "@ai/m03": resolve(here, "src/stubs/m03.tsx"),
   "@ai/m18": resolve(here, "src/stubs/m18.tsx"),
+  "@ai/m23-immersiveness": resolve(here, "src/stubs/m23.ts"),
 };
 for (const [name, stub] of Object.entries(STUB_FOR_MISSING)) {
   if (!existsSync(MODULE_SRC[name])) MODULE_SRC[name] = stub;
@@ -360,18 +363,20 @@ const depsByScreen: Plugin = {
   The production server (server/prod.ts) routes by the same tables. The build
   carries them to it, so they are edited here and nowhere else.
 */
-// The same default as src/pages/GroupDiscussion.tsx.
+// The same defaults as src/pages/GroupDiscussion.tsx and src/pages/SystemDesign.tsx.
 let gdWeb = "http://localhost:5214";
+let sdcWeb = "http://127.0.0.1:8787";
 const shellRoutes: Plugin = {
   name: "shell-routes",
   configResolved(config) {
     gdWeb = config.env.VITE_GD_WEB_URL ?? gdWeb;
+    sdcWeb = config.env.VITE_SDC_URL ?? sdcWeb;
   },
   generateBundle() {
     this.emitFile({
       type: "asset",
       fileName: ".routes.json",
-      source: JSON.stringify({ api: API, owner: OWNER, screenOwner: SCREEN_OWNER, frames: [new URL(gdWeb).origin] }),
+      source: JSON.stringify({ api: API, owner: OWNER, screenOwner: SCREEN_OWNER, frames: [new URL(gdWeb).origin, new URL(sdcWeb).origin] }),
     });
   },
 };

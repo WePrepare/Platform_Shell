@@ -2,31 +2,155 @@
  * `/system-design`: the System Design IRL series (M08's story track).
  *
  * One concept per episode, told through how a real company met a real problem.
- * Only what exists is shown as ready: the pilot video is S1E05 and the rest of
- * the series is planned. Counts come from
- * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned, 18
- * waiting on a source).
+ * Only what exists is shown as out: the pilot video is S1E05. Every season
+ * without an episode out says "Coming soon". Counts come from
+ * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
+ * 18 waiting on a source).
  *
- * 2026-12-10: written for the student. It used to show the team's build notes
- * ("Script and voiceover done", "Canvas (M08) specified, not built yet") and
- * listed seven seasons as if they could be watched. Now the one episode out
- * comes first, the seasons say they are coming, and the build notes are gone.
+ * The Practice tab is M08's canvas: pick a problem, draw the architecture, write
+ * the reasoning, get graded. It is its own app and server (System_Design_Canvas,
+ * port 8787), framed here the way `/gd` frames Group Discussion.
  */
-import { PageHeader } from "@ai/core";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
-const SEASONS: { n: number; title: string; topics: string; episodes: number }[] = [
-  { n: 1, title: "How the internet serves you", topics: "Request journey, DNS, API styles, back-of-envelope estimation, the nines.", episodes: 7 },
-  { n: 2, title: "Your first scale-up", topics: "Scaling out, load balancing, SQL vs NoSQL, caching, CDN.", episodes: 7 },
-  { n: 3, title: "Handling real traffic", topics: "Eviction, blob storage, queues, rate limiting, real-time, replication.", episodes: 6 },
-  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9 },
-  { n: 5, title: "When things break", topics: "Failover, retries, circuit breakers, idempotency, chaos, postmortems.", episodes: 9 },
-  { n: 6, title: "Distributed systems internals", topics: "Consensus, quorums, conflict resolution, LSM trees, global consistency.", episodes: 5 },
-  { n: 7, title: "Interview mastery", topics: "The five-phase framework and full walkthroughs: chat, streaming, ride-hailing.", episodes: 4 },
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+
+import { EmptyState, Icon, PageHeader, SkeletonRows } from "@ai/core";
+
+/** The canvas app. Read from env, like every other address here. */
+const SDC_WEB = (import.meta.env.VITE_SDC_URL as string | undefined) ?? "http://127.0.0.1:8787";
+
+/** `out` is how many episodes of the season can be watched today. */
+const SEASONS: { n: number; title: string; topics: string; episodes: number; out: number }[] = [
+  { n: 1, title: "How the internet serves you", topics: "Request journey, DNS, API styles, back-of-envelope estimation, the nines.", episodes: 7, out: 1 },
+  { n: 2, title: "Your first scale-up", topics: "Scaling out, load balancing, SQL vs NoSQL, caching, CDN.", episodes: 7, out: 0 },
+  { n: 3, title: "Handling real traffic", topics: "Eviction, blob storage, queues, rate limiting, real-time, replication.", episodes: 6, out: 0 },
+  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9, out: 0 },
+  { n: 5, title: "When things break", topics: "Failover, retries, circuit breakers, idempotency, chaos, postmortems.", episodes: 9, out: 0 },
+  { n: 6, title: "Distributed systems internals", topics: "Consensus, quorums, conflict resolution, LSM trees, global consistency.", episodes: 5, out: 0 },
+  { n: 7, title: "Interview mastery", topics: "The five-phase framework and full walkthroughs: chat, streaming, ride-hailing.", episodes: 4, out: 0 },
 ];
 
 const TOTAL = SEASONS.reduce((sum, s) => sum + s.episodes, 0);
 
+/** Season 1's verified episodes (plan_in_depth/Series_System_Design_IRL.md). Only S1E05 is a finished video. */
+const EPISODES: { code: string; title: string; concept: string; video?: { src: string; poster: string; blurb: string } }[] = [
+  {
+    code: "S1E05",
+    title: "How many messages is a lot?",
+    concept: "Back-of-envelope estimation",
+    video: {
+      src: "/media/S1E05.mp4",
+      poster: "/media/S1E05_poster.jpg",
+      blurb: "Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures). 89 seconds, one idea.",
+    },
+  },
+  { code: "S1E01", title: "You tap Order. What actually happens?", concept: "The request journey" },
+  { code: "S1E02", title: "How does a name become a machine?", concept: "DNS, TCP/UDP, HTTP" },
+  { code: "S1E03", title: "Why three ways to ask for the same data?", concept: "REST, gRPC, GraphQL" },
+  { code: "S1E06", title: "What does 99.9% really cost you?", concept: "Latency, throughput, the nines" },
+  { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
+  { code: "S1E08", title: "Capstone: draw version 0", concept: "Redraw it on the canvas" },
+];
+
+type Episode = (typeof EPISODES)[number];
+
+/** A vertical player over the page, the way a short opens: big, centred, one thing to watch. */
+function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: () => void; onPractice: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    closeRef.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", esc);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+  const v = episode.video!;
+  // On <body>, not in the page: the page animates in with a transform, which would pin "fixed" to the page.
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${episode.code}: ${episode.title}`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div className="flex max-h-full items-end gap-5" onClick={(e) => e.stopPropagation()}>
+        <video
+          controls
+          autoPlay
+          playsInline
+          poster={v.poster}
+          aria-label={`System Design IRL, ${episode.code}: ${episode.title}`}
+          className="aspect-[9/16] h-[min(86dvh,56rem)] max-w-[92vw] rounded-2xl bg-black shadow-2xl"
+        >
+          <source src={v.src} type="video/mp4" />
+        </video>
+        <div className="hidden w-64 pb-2 text-white lg:block">
+          <span className="font-mono text-xs text-white/60">{episode.code} · Season 1</span>
+          <h2 className="mt-2 font-serif text-2xl leading-tight">“{episode.title}”</h2>
+          <p className="mt-2 text-sm leading-relaxed text-white/70">{v.blurb}</p>
+          <button
+            type="button"
+            onClick={onPractice}
+            className="mt-5 inline-flex h-9 items-center rounded-lg bg-white px-4 text-sm font-medium text-black hover:bg-white/90"
+          >
+            Practice on the canvas
+          </button>
+        </div>
+      </div>
+      <button
+        ref={closeRef}
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+      >
+        <Icon name="close" size={20} />
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
+function Practice() {
+  // A cross-origin request without CORS still tells us whether anything answers on that port.
+  const up = useQuery({
+    queryKey: ["shell", "m08", "canvas"],
+    queryFn: () => fetch(SDC_WEB, { mode: "no-cors", signal: AbortSignal.timeout(6000) }).then(() => true),
+    retry: false,
+    staleTime: 10_000,
+  });
+  if (up.isLoading) return <SkeletonRows label="Opening the canvas" rows={2} className="mx-auto mt-10 max-w-xl" />;
+  if (up.isError) {
+    return (
+      <div className="mx-auto max-w-3xl py-12">
+        <EmptyState icon="layers" title="The canvas isn't open right now">
+          <p>It runs alongside the platform and has not started on this machine. The series is still here.</p>
+        </EmptyState>
+      </div>
+    );
+  }
+  return (
+    <iframe
+      title="System design canvas"
+      src={SDC_WEB}
+      allow="clipboard-write"
+      className="mt-4 block h-[calc(100dvh-13rem)] min-h-[36rem] w-full rounded-xl border border-line bg-surface"
+    />
+  );
+}
+
 export function SystemDesign() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "practice" ? "practice" : "series";
+  const [watching, setWatching] = useState<Episode | null>(null);
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
@@ -34,59 +158,117 @@ export function SystemDesign() {
         subtitle="Real companies, real problems. One concept per episode, from beginner to expert."
       />
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <figure className="lg:order-last lg:sticky lg:top-6 lg:self-start">
-          <p className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-brand-line bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">
-            Out now · episode 1 of {TOTAL}
-          </p>
-          <video
-            controls
-            preload="none"
-            playsInline
-            poster="/media/S1E05_poster.jpg"
-            aria-label="System Design IRL, episode S1E05: how many messages is a lot?"
-            className="aspect-[9/16] w-full max-w-[300px] rounded-2xl border border-line bg-black shadow-lg"
+      <div role="group" aria-label="System design" className="mt-4 inline-flex rounded-lg border border-line bg-surface-sunken p-0.5">
+        {(["series", "practice"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={tab === t}
+            onClick={() => setParams(t === "series" ? {} : { tab: t })}
+            className="h-8 rounded-md px-4 text-sm text-ink-soft aria-pressed:bg-surface aria-pressed:font-medium aria-pressed:text-ink aria-pressed:shadow-sm"
           >
-            <source src="/media/S1E05.mp4" type="video/mp4" />
-          </video>
-          <figcaption className="mt-3 max-w-[300px] text-sm leading-relaxed text-ink-soft">
-            <span className="block font-semibold text-ink">“How many messages is a lot?”</span>
-            Back-of-envelope estimation, from a public WhatsApp engineering talk (2014 figures). About a
-            minute and a half.
-          </figcaption>
-        </figure>
+            {t === "series" ? "Series" : "Practice"}
+          </button>
+        ))}
+      </div>
 
-        <div>
-          <h2 className="text-sm font-semibold text-ink">The series, as it is planned</h2>
-          <p className="mt-1 max-w-xl text-sm leading-relaxed text-ink-soft">
-            Seven seasons, {TOTAL} episodes. The first episode is out; the others appear here as they are
-            finished.
-          </p>
-          <ol className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-            {SEASONS.map((s) => (
-              <li
-                key={s.n}
-                className="grid grid-cols-[2.25rem_1fr_auto] items-center gap-4 px-5 py-4"
-              >
-                <span className="text-2xl font-semibold leading-none tabular-nums text-brand">{s.n}</span>
-                <div>
-                  <div className="text-[0.9375rem] font-semibold text-ink">{s.title}</div>
-                  <div className="mt-0.5 text-sm text-ink-soft">{s.topics}</div>
-                </div>
-                <span className="text-right text-xs text-ink-faint">
-                  {s.episodes} episodes
-                  <span className="block">{s.n === 1 ? "1 out" : "coming"}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
+      {tab === "practice" ? (
+        <Practice />
+      ) : (
+        <div className="mt-8 space-y-10">
+          <section aria-label="Episodes">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-sm font-semibold text-ink">Season 1 · How the internet serves you</h2>
+              <span className="font-mono text-xs text-ink-faint">1 of {EPISODES.length} out</span>
+            </div>
+            <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-3">
+              {EPISODES.map((e) => {
+                const out = Boolean(e.video);
+                const face = "relative block aspect-[9/16] w-[9.5rem] shrink-0 snap-start overflow-hidden rounded-xl border border-line text-left sm:w-44";
+                return (
+                  <li key={e.code} className="shrink-0">
+                    {out ? (
+                      <button
+                        type="button"
+                        onClick={() => setWatching(e)}
+                        aria-label={`Watch ${e.code}: ${e.title}`}
+                        className={`${face} bg-black shadow-md transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+                      >
+                        <img src={e.video!.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                        <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                        <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[0.625rem] text-white">New</span>
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black shadow">
+                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M8 5v14l11-7z" fill="currentColor" />
+                            </svg>
+                          </span>
+                        </span>
+                      </button>
+                    ) : (
+                      <div className={`${face} flex flex-col justify-between bg-surface-sunken p-3`} aria-label={`${e.code}: ${e.title}, coming soon`}>
+                        <span className="font-mono text-[0.625rem] text-ink-faint">{e.code}</span>
+                        <span className="text-sm font-semibold leading-snug text-ink-soft">{e.concept}</span>
+                        <span className="self-start rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft">Coming soon</span>
+                      </div>
+                    )}
+                    <div className="mt-2 w-[9.5rem] sm:w-44">
+                      <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink" : "text-ink-soft"}`}>{e.title}</div>
+                      <div className="mt-0.5 font-mono text-xs text-ink-faint">{out ? `${e.code} · 89 s` : e.code}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-          <p className="mt-6 max-w-xl text-sm leading-relaxed text-ink-soft">
-            Each episode is simplified from public sources only, and lists those sources with the date its
-            figures are from.
+          <section aria-label="Seasons">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-sm font-semibold text-ink">The series</h2>
+              <span className="font-mono text-xs text-ink-faint">{TOTAL} episodes planned</span>
+            </div>
+            <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+              {SEASONS.map((s) => (
+                <li
+                  key={s.n}
+                  className={`flex gap-4 rounded-xl border border-line bg-surface p-4 ${s.out ? "" : "bg-surface/60"}`}
+                >
+                  <span className={`font-serif text-3xl leading-none ${s.out ? "text-brand" : "text-ink-faint"}`}>{s.n}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className={`text-[0.9375rem] font-semibold ${s.out ? "text-ink" : "text-ink-soft"}`}>{s.title}</div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          s.out ? "bg-brand/10 text-brand" : "bg-surface-sunken text-ink-soft"
+                        }`}
+                      >
+                        {s.out ? `${s.out} of ${s.episodes} out` : "Coming soon"}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-sm text-ink-soft">{s.topics}</div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {watching && (
+            <Viewer
+              episode={watching}
+              onClose={() => setWatching(null)}
+              onPractice={() => {
+                setWatching(null);
+                setParams({ tab: "practice" });
+              }}
+            />
+          )}
+
+          <p className="max-w-xl text-xs leading-relaxed text-ink-soft">
+            Each episode is simplified, based on public sources only, and lists its sources and an as-of date. Only the
+            pilot is a finished video so far; the rest are coming soon.
           </p>
         </div>
-      </div>
+      )}
     </div>
   );
 }

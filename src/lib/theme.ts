@@ -17,7 +17,14 @@ const listeners = new Set<() => void>();
 
 function read(): Theme {
   try {
-    return localStorage.getItem(KEY) === "dark" ? "dark" : "light";
+    const saved = localStorage.getItem(KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    /* storage blocked: fall through to the system setting */
+  }
+  // Nothing chosen yet: follow the visitor's system setting. Light stays the fallback.
+  try {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   } catch {
     return "light";
   }
