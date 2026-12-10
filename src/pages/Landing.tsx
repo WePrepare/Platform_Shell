@@ -722,11 +722,11 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
           <Reveal>
             <div className="flex flex-col gap-8 rounded-[20px] bg-[#c9f4c8] p-8 md:flex-row md:items-center md:justify-between md:p-12">
               <div>
-                <p className="font-[Lora,Georgia,serif] text-[2rem] leading-[1.15] tracking-[-0.03em] lg:text-[2.625rem]">
+                <p className="font-[Lora,Georgia,serif] text-[2rem] leading-[1.15] tracking-[-0.03em] text-[#192d28] lg:text-[2.625rem]">
                   Get the first awkward answer out of the way.
                 </p>
                 <Reveal as="span" delay={350}>
-                  <span className="mt-3 block text-[0.8125rem] text-brand">
+                  <span className="mt-3 block text-[0.8125rem] text-[#176b55]">
                     Your next round can start with a little less unknown.
                   </span>
                 </Reveal>
@@ -750,7 +750,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-8 text-xs text-ink-faint md:px-10">
           <img src="/logo.png" alt="" className="h-7 w-auto" />
-          <p>A little more prepared, one conversation at a time.</p>
+          <p className="landing-foot">A little more prepared, one conversation at a time.</p>
         </div>
       </footer>
     </div>
