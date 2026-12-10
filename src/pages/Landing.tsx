@@ -90,9 +90,9 @@ function CountUp({ to }: { to: number }) {
 }
 
 const PANEL = [
-  { t: "MR", c: "#c9f4c8", n: "Meera", r: "Campus recruiter, opens the conversation" },
-  { t: "AN", c: "#eae5f6", n: "Ananya", r: "Software engineer, explores your approach" },
-  { t: "AR", c: "#f0ecdd", n: "Arjun", r: "Bar raiser, tests the trade-offs" },
+  { t: "MR", c: "var(--color-mint)", n: "Meera", r: "Campus recruiter, opens the conversation" },
+  { t: "AN", c: "var(--color-lilac)", n: "Ananya", r: "Software engineer, explores your approach" },
+  { t: "AR", c: "var(--color-sand)", n: "Arjun", r: "Bar raiser, tests the trade-offs" },
 ];
 
 /** The panel arrives one member at a time, then the turn passes down the list. */
@@ -126,13 +126,13 @@ function PanelList() {
         >
           <span
             className={`relative grid size-8 place-items-center rounded-full text-[0.6875rem] transition-shadow duration-300 ${
-              active === k ? "shadow-[0_0_0_2px_#fff,0_0_0_4px_#176b55]" : ""
+              active === k ? "shadow-[0_0_0_2px_white,0_0_0_4px_var(--color-pine)]" : ""
             }`}
             style={{ background: m.c }}
           >
             {m.t}
             {active === k && (
-              <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-[#176b55] motion-safe:animate-pulse" />
+              <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-pine motion-safe:animate-pulse" />
             )}
           </span>
           <span>
@@ -181,7 +181,7 @@ function GroupDiscussionCard() {
             key={p}
             className={`rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors duration-300 ${
               t.p === k && seen
-                ? "border-[#176b55] bg-[#176b55] text-white"
+                ? "border-pine bg-pine text-white"
                 : "border-line text-brand hover:bg-brand-soft"
             }`}
           >
@@ -192,7 +192,7 @@ function GroupDiscussionCard() {
       <p className="mt-3 min-h-[3.25rem] text-xs leading-relaxed text-ink-faint" aria-live="off">
         <span className="text-ink">{PEOPLE[t.p]!.split(",")[0]}: </span>“{t.line.slice(0, n)}
         {seen && n < t.line.length && (
-          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-[#176b55] motion-safe:animate-pulse" />
+          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-pine motion-safe:animate-pulse" />
         )}
         <span className="opacity-0">{t.line.slice(n)}</span>”
       </p>
@@ -205,7 +205,7 @@ const SAMPLES = [
     ask: "Tell us about a project you built.",
     answer: ["I added Redis caching to our placement portal. API response time fell from ", "800 ms to 200 ms."],
     handover: "Meera hands over to Vikram to dig deeper",
-    who: { initials: "VK", name: "Vikram", role: "Staff engineer, follows your answer", tone: "#f0ecdd" },
+    who: { initials: "VK", name: "Vikram", role: "Staff engineer, follows your answer", tone: "var(--color-sand)" },
     followup: "You mentioned 800 ms to 200 ms. How did you measure that, and what happened when cached data went stale?",
     good: "A clear result. Missing: how you measured it, and the freshness trade-off.",
     next: "explain p95 latency, load testing and cache invalidation. Keep what you measured apart from what you assumed.",
@@ -215,7 +215,7 @@ const SAMPLES = [
     ask: "When would you use a hash map?",
     answer: ["I'd reach for one when I need ", "constant-time lookups", " by key, like counting word frequencies."],
     handover: "Meera hands over to Ananya to explore your approach",
-    who: { initials: "AN", name: "Ananya", role: "Software engineer, explores your approach", tone: "#eae5f6" },
+    who: { initials: "AN", name: "Ananya", role: "Software engineer, explores your approach", tone: "var(--color-lilac)" },
     followup: "Lookups are constant on average. What happens when many keys collide, and how would you size the table?",
     good: "The right use case. Missing: worst-case behaviour and resizing.",
     next: "explain collisions, load factor, and when a sorted structure is the better choice.",
@@ -225,7 +225,7 @@ const SAMPLES = [
     ask: "Tell us about a team disagreement.",
     answer: ["Two of us disagreed on the API design, so I proposed we ", "prototype both", " and compare them on Friday."],
     handover: "Meera hands over to Arjun to test the trade-offs",
-    who: { initials: "AR", name: "Arjun", role: "Bar raiser, tests the trade-offs", tone: "#f0ecdd" },
+    who: { initials: "AR", name: "Arjun", role: "Bar raiser, tests the trade-offs", tone: "var(--color-sand)" },
     followup: "Prototyping is a fair call. What if your teammate still disagreed after seeing the results?",
     good: "You took the initiative. Missing: what you did when it still didn't resolve.",
     next: "describe the outcome, what you'd change, and how you kept the working relationship.",
@@ -264,10 +264,10 @@ function TypedAnswer({ parts }: { parts: readonly string[] }) {
     const typing = n < total && n >= start && n < start + p.length;
     start += p.length;
     return (
-      <span key={k} className={k === 1 ? "font-semibold text-[#c9f4c8]" : undefined}>
+      <span key={k} className={k === 1 ? "font-semibold text-mint" : undefined}>
         {shown}
         {typing && (
-          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-[#c9f4c8] motion-safe:animate-pulse" />
+          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-mint motion-safe:animate-pulse" />
         )}
         <span className="opacity-0">{hidden}</span>
       </span>
@@ -349,7 +349,7 @@ function HeroVisual() {
         <button
           type="button"
           onClick={() => setLive(true)}
-          className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#176b55] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(23,107,85,0.28)] hover:bg-[#145a48]"
+          className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-pine px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(23,107,85,0.28)] hover:bg-pine-lift"
         >
           Try a sample interview
         </button>
@@ -385,13 +385,13 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
       aria-label="A sample interview"
       onPointerEnter={() => auto && setPaused(true)}
       onPointerLeave={() => auto && setPaused(false)}
-      className={`rounded-[20px] bg-[#142d27] text-white ${auto ? "p-5" : "p-6"} shadow-[0_16px_48px_rgba(22,59,39,0.12)]`}
+      className={`rounded-[20px] bg-deep text-white ${auto ? "p-5" : "p-6"} shadow-[0_16px_48px_rgba(22,59,39,0.12)]`}
     >
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-xs font-semibold">
-          <span aria-hidden className="size-1.5 rounded-full bg-[#c9f4c8] motion-safe:animate-pulse" />A panel that listens
+          <span aria-hidden className="size-1.5 rounded-full bg-mint motion-safe:animate-pulse" />A panel that listens
         </p>
-        <span className="rounded-full border border-[#3c574b] bg-[#203e35] px-2.5 py-1 text-[0.6875rem] font-medium text-[#c9f4c8]">
+        <span className="rounded-full border border-deep-edge bg-deep-raised px-2.5 py-1 text-[0.6875rem] font-medium text-mint">
           Try it
         </span>
       </div>
@@ -408,15 +408,15 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
               onClick={() => setI(k)}
               className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-xs leading-snug ${
                 on
-                  ? "border-[#c9f4c8] bg-[#c9f4c8] font-semibold text-[#192d28]"
-                  : "border-[#3c574b] bg-[#203e35] font-normal text-[#adc4b8] hover:border-[#adc4b8]"
+                  ? "border-mint bg-mint font-semibold text-night"
+                  : "border-deep-edge bg-deep-raised font-normal text-sage hover:border-sage"
               }`}
             >
               <span
                 aria-hidden
-                className={`grid size-3.5 shrink-0 place-items-center rounded-full border ${on ? "border-[#176b55] bg-[#176b55]" : "border-[#adc4b8]"}`}
+                className={`grid size-3.5 shrink-0 place-items-center rounded-full border ${on ? "border-pine bg-pine" : "border-sage"}`}
               >
-                {on && <span className="size-1 rounded-full bg-[#c9f4c8]" />}
+                {on && <span className="size-1 rounded-full bg-mint" />}
               </span>
               {q.ask}
             </button>
@@ -426,24 +426,24 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
 
       {/* Keyed on the question so the reply arrives when it changes. */}
       <div key={i} className={`landing-swap flex flex-col ${auto ? "mt-4 gap-3" : "mt-5 gap-4"}`}>
-        <div className="rounded-xl bg-[#203e35] px-3.5 py-3">
-          <p className="text-[0.6875rem] font-semibold text-[#adc4b8]">You</p>
+        <div className="rounded-xl bg-deep-raised px-3.5 py-3">
+          <p className="text-[0.6875rem] font-semibold text-sage">You</p>
           <TypedAnswer key={i} parts={s.answer} />
         </div>
 
         <div>
-          <p className="text-[0.6875rem] text-[#c9f4c8]">{s.handover}</p>
+          <p className="text-[0.6875rem] text-mint">{s.handover}</p>
           <div className="mt-2.5 flex items-center gap-2.5">
             <span
               aria-hidden
-              className="grid size-8 place-items-center rounded-full text-[0.6875rem] font-semibold text-[#192d28]"
+              className="grid size-8 place-items-center rounded-full text-[0.6875rem] font-semibold text-night"
               style={{ background: s.who.tone }}
             >
               {s.who.initials}
             </span>
             <div>
               <p className="text-xs font-semibold">{s.who.name}</p>
-              <p className="text-[0.6875rem] text-[#adc4b8]">{s.who.role}</p>
+              <p className="text-[0.6875rem] text-sage">{s.who.role}</p>
             </div>
           </div>
           <p className={`mt-3 leading-snug ${auto ? "text-base" : "text-[1.1875rem]"}`}>“{s.followup}”</p>
@@ -463,7 +463,7 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
         </div>
       </div>
       {!auto && (
-        <p className="mt-4 text-[0.6875rem] leading-snug text-[#adc4b8]">
+        <p className="mt-4 text-[0.6875rem] leading-snug text-sage">
           An example. In your session, the next question comes from your answer.
         </p>
       )}
@@ -525,13 +525,13 @@ function HowSection() {
   }, [seen, reduced]);
 
   return (
-    <section id="how" className="relative overflow-hidden bg-[#142d27] text-white">
+    <section id="how" className="relative overflow-hidden bg-deep text-white">
       <div aria-hidden className="landing-grid-dark pointer-events-none absolute inset-0" />
       <div className="relative mx-auto max-w-[1280px] px-5 py-16 md:px-10 lg:py-20">
         <h2 className="max-w-[36rem] text-[2rem] font-medium leading-[1.15] tracking-[-0.04em] lg:text-[2.75rem]">
           <Reveal as="span">It doesn’t just ask.</Reveal>
           <Reveal as="span" delay={160}>
-            <span className="font-[Lora,Georgia,serif] font-normal italic tracking-[-0.045em] text-[#c9f4c8]">
+            <span className="font-[Lora,Georgia,serif] font-normal italic tracking-[-0.045em] text-mint">
               It pays attention.
             </span>
           </Reveal>
@@ -542,19 +542,19 @@ function HowSection() {
             const delay = `${k * 450}ms`;
             return (
               <li key={s.title} className="relative pt-4">
-                <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-[#2c473d]" />
+                <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-deep-hi" />
                 <span
                   aria-hidden
-                  className="absolute left-0 top-0 h-px bg-[#6fae94] transition-[width] duration-[900ms] ease-out"
+                  className="absolute left-0 top-0 h-px bg-moss transition-[width] duration-[900ms] ease-out"
                   style={{ width: seen ? "100%" : "0%", transitionDelay: delay }}
                 />
                 <span
                   aria-hidden
-                  className={`absolute left-0 top-0 h-px w-full bg-[#c9f4c8] transition-opacity duration-700 ${on ? "opacity-100" : "opacity-0"}`}
+                  className={`absolute left-0 top-0 h-px w-full bg-mint transition-opacity duration-700 ${on ? "opacity-100" : "opacity-0"}`}
                 />
                 <span
                   aria-hidden
-                  className={`absolute -top-[2.5px] left-0 size-[6px] rounded-full bg-[#c9f4c8] transition duration-500 ${
+                  className={`absolute -top-[2.5px] left-0 size-[6px] rounded-full bg-mint transition duration-500 ${
                     seen ? "scale-100 opacity-100" : "scale-0 opacity-0"
                   } ${on ? "shadow-[0_0_0_4px_rgb(201_244_200/0.15)]" : ""}`}
                   style={{ transitionDelay: seen ? delay : "0ms" }}
@@ -565,13 +565,13 @@ function HowSection() {
                   }`}
                   style={{ transitionDelay: seen ? `${k * 450 + 250}ms` : "0ms" }}
                 >
-                  <span className={`text-xs transition-colors duration-500 ${on ? "text-[#c9f4c8]" : "text-[#adc4b8]"}`} data-numeric>
+                  <span className={`text-xs transition-colors duration-500 ${on ? "text-mint" : "text-sage"}`} data-numeric>
                     {k + 1}
                   </span>
-                  <h3 className={`mt-3 text-[1.0625rem] leading-snug transition-colors duration-500 ${on ? "text-[#c9f4c8]" : "text-white"}`}>
+                  <h3 className={`mt-3 text-[1.0625rem] leading-snug transition-colors duration-500 ${on ? "text-mint" : "text-white"}`}>
                     {s.title}
                   </h3>
-                  <p className={`mt-2.5 text-[0.8125rem] leading-[1.65] transition-colors duration-500 ${on ? "text-[#dcebe3]" : "text-[#adc4b8]"}`}>
+                  <p className={`mt-2.5 text-[0.8125rem] leading-[1.65] transition-colors duration-500 ${on ? "text-mist" : "text-sage"}`}>
                     {s.body}
                   </p>
                 </div>
@@ -623,7 +623,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
             <button
               type="button"
               onClick={toForm}
-              className="h-10 rounded-full bg-[#176b55] px-5 text-[0.8125rem] font-semibold text-white hover:bg-[#115240]"
+              className="h-10 rounded-full bg-pine px-5 text-[0.8125rem] font-semibold text-white hover:bg-pine-hover"
             >
               Sign in
             </button>
@@ -659,9 +659,9 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
             <div className="mt-10 flex items-center gap-4">
               <div className="flex" aria-hidden>
                 {[
-                  ["MR", "#c9f4c8"],
-                  ["AN", "#eae5f6"],
-                  ["VK", "#f0ecdd"],
+                  ["MR", "var(--color-mint)"],
+                  ["AN", "var(--color-lilac)"],
+                  ["VK", "var(--color-sand)"],
                 ].map(([t, c]) => (
                   <span
                     key={t}
@@ -724,13 +724,13 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
 
         <section className="mx-auto max-w-[1280px] px-5 py-16 md:px-10 lg:py-20">
           <Reveal>
-            <div className="flex flex-col gap-8 rounded-[20px] bg-[#c9f4c8] p-8 md:flex-row md:items-center md:justify-between md:p-12">
+            <div className="flex flex-col gap-8 rounded-[20px] bg-mint p-8 md:flex-row md:items-center md:justify-between md:p-12">
               <div>
-                <p className="font-[Lora,Georgia,serif] text-[2rem] leading-[1.15] tracking-[-0.03em] text-[#192d28] lg:text-[2.625rem]">
+                <p className="font-[Lora,Georgia,serif] text-[2rem] leading-[1.15] tracking-[-0.03em] text-night lg:text-[2.625rem]">
                   Get the first awkward answer out of the way.
                 </p>
                 <Reveal as="span" delay={350}>
-                  <span className="mt-3 block text-[0.8125rem] text-[#176b55]">
+                  <span className="mt-3 block text-[0.8125rem] text-pine">
                     Your next round can start with a little less unknown.
                   </span>
                 </Reveal>
@@ -738,7 +738,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
               <button
                 type="button"
                 onClick={toForm}
-                className="group relative h-12 shrink-0 overflow-hidden rounded-full bg-[#176b55] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#115240]"
+                className="group relative h-12 shrink-0 overflow-hidden rounded-full bg-pine px-7 text-sm font-semibold text-white transition-colors hover:bg-pine-hover"
               >
                 <span className="relative inline-flex items-center gap-2">
                   Start practising
