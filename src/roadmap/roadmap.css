@@ -138,7 +138,7 @@
 
 .rm .rm-cp { font-size: 13px; line-height: 1.5; color: var(--color-ink-soft); }
 .rm .rm-cp p { margin: 0 0 8px; }
-.rm .rm-cp h4 { margin: 14px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-ink-faint); }
+.rm .rm-cp h4 { margin: 14px 0 6px; font-size: 13px; font-weight: 500; color: var(--color-ink-faint); }
 .rm .rm-cp ul, .rm .rm-cp ol { margin: 0; padding-left: 18px; }
 .rm .rm-cp li { margin-bottom: 4px; }
 .rm .rm-cp b { color: var(--color-ink); font-weight: 500; }

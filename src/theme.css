@@ -1543,7 +1543,10 @@ main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacin
    own outer padding, so a title started anywhere from 296 to 497 px across and 101 to 163 px down, and
    jumped as you moved between pages. A page keeps its own width (comfortable line lengths); it just starts
    at the column's left edge, under the same top margin. */
-main.vt-page > div > * { margin-inline-start: 0; padding-inline: 0; padding-top: 0; }
+main.vt-page > div > * { margin-inline-start: 0; }
+/* Only a plain wrapper loses its own padding (round 4): a page drawn as a fragment puts its cards here too,
+   and a card with an edge or a fill keeps its inside space (Tara's note on Today touched its own border). */
+main.vt-page > div > :not([class*="border"], [class*="bg-"], [class*="rounded"], [class*="ring"]) { padding-inline: 0; padding-top: 0; }
 
 /* Small labels in sentence case, as on the website (round 3). About 60 labels across the modules were set
    in tracked capitals ("YOUR SESSION, PLANNED") beside others in sentence case; the words were already
@@ -1612,3 +1615,30 @@ aside.rail-shell[data-folded] { transition: none !important; }
 
 /* M07's topic card (its roadmap.css) opens in place too. */
 .rm-card { animation: none !important; }
+
+/* Sentence case everywhere, not only inside the page (round 3 did main). The search's group labels, the
+   phone's menu, dialogs and the slips still set their labels in tracked capitals. */
+.uppercase, .rule-label, .eyebrow, .slip-head { text-transform: none; letter-spacing: 0.01em; }
+
+/* A link inside a sentence looks like a link, as on the website: underlined, the line a little below the
+   letters and fainter than them. Links that are buttons, chips or whole rows keep their own look. */
+main :is(p, li, dd, figcaption) > a:not([class*="bg-"], [class*="border"], .inline-flex, .flex, .grid, .block) {
+  text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+main :is(p, li, dd, figcaption) > a:not([class*="bg-"], [class*="border"], .inline-flex, .flex, .grid, .block):hover {
+  text-decoration-color: currentColor;
+}
+
+/* Buttons sit flat on the page, as on the website: no coloured glow under the main ones. (:root:not(#_) is
+   only there to outrank the accent and theme rules that set the glow.) Small steps under the streak's goal
+   are pills like every other choice. */
+:root:not(#_) { --shadow-glow: 0 0 0 0 transparent; }
+:root:not([data-buttons]) main button.h-7:is([class*="bg-brand"], .border, .rounded-md):not(.w-7) { border-radius: 999px; }
+
+/* The line under a page's title is its lead, as on the website: a step above body text, so the title and
+   what the page is for read as one, and comfortably short. Only a plain line takes it; a line that sets a
+   small size of its own (a date, a count) keeps it. */
+main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*="text-"])) {
+  font-size: 1.0625rem; line-height: 1.6; max-width: 44rem;
+}
