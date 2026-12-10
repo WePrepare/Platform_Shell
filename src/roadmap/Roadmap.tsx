@@ -92,8 +92,15 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
   const [tab, setTab] = useState<Tab>("concepts");
   const [level, setLevel] = useState<Level | "">("");
   const [show, setShow] = useState<"all" | "done" | "todo">("all");
-  // The climb is the main view. A phone is too narrow to read an island's topics, so it starts on the route map.
-  const [view, setView] = useState<"climb" | "map">(() => (typeof window !== "undefined" && window.innerWidth < 600 ? "map" : "climb"));
+  // The climb is the roadmap. A phone is too narrow to read an island's topics, so there (and only there) the route map is shown.
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 599px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 599px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const view = narrow ? "map" : "climb";
   /** The topic whose card is open over the climb. */
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
@@ -295,16 +302,6 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
     </>
   );
 
-  const viewSwitch = (
-    <div className="rm-seg" role="group" aria-label="View">
-      {(["climb", "map"] as const).map((v) => (
-        <button key={v} type="button" aria-pressed={v === view} onClick={() => setView(v)}>
-          {v === "climb" ? "Climb" : "Route map"}
-        </button>
-      ))}
-    </div>
-  );
-
   if (view === "climb") {
     return (
       <div className="rm">
@@ -320,7 +317,6 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
           }}
           colours={ROUTE_COLOURS}
           inSyllabus={inSyllabus}
-          actions={!open && viewSwitch}
         >
           {open && (
             <aside className="cl-drawer" aria-label={stop.name}>
@@ -369,7 +365,6 @@ export function Roadmap({ progress, onChange, programme, onProgramme, onPractise
       </div>
 
       <div className="rm-bar">
-        {viewSwitch}
         {onProgramme && (
           <div className="rm-seg" role="group" aria-label="Programme">
             {PROGRAMMES.map((p) => (
