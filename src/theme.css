@@ -1535,3 +1535,14 @@ main .uppercase, main .rule-label { text-transform: none; letter-spacing: 0.01em
 :root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: var(--color-surface-sunken) !important; }
 :root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: var(--color-line) !important; }
 :root[data-theme="dark"] aside nav a:hover { background-color: var(--color-rail-hover); }
+
+/* One fold marker (round 3). Folds that draw their own chevron are marked list-none; the rest showed the
+   browser's own triangle beside the app's chevrons. They get the same chevron, turned when open. */
+main summary:not([class*="list-none"]) { list-style: none; cursor: pointer; }
+main summary:not([class*="list-none"])::-webkit-details-marker { display: none; }
+main summary:not([class*="list-none"])::before {
+  content: ""; display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.6em 0.14em 0.1em;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); vertical-align: middle; opacity: 0.75;
+}
+main details[open] > summary:not([class*="list-none"])::before { transform: rotate(45deg); margin-bottom: 0.3em; }
