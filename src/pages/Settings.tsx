@@ -8,18 +8,20 @@
  * profile and consent tables, so it is the same on every device.
  *
  * Delete is the one place a confirmation asks for typing: it is the hard
- * delete (M04 removes the rows, and the numbers cannot come back), and a
- * button that does that on one click is how somebody loses a semester.
+ * delete (every module removes its rows, and the numbers cannot come back), and a
+ * button that does that on one click is how somebody loses a semester. Until
+ * 2026-12-10 it asked M04 alone, and every answer, mark and resume stayed
+ * where it was; `lib/erase.ts` asks every module that keeps something.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
 import {
   downloadMyData,
   useCurricula,
   useCurriculum,
-  useDeleteMyData,
   useGrantConsent,
   usePracticeConsent,
   useProfile,
@@ -28,6 +30,7 @@ import {
 } from "@ai/m04";
 
 import { readEmail, writeEmail } from "../lib/account";
+import { eraseEverywhere, type EraseOutcome } from "../lib/erase";
 import { SEMESTERS, defaultCourses, programmeLabel, semesterOf, yearForSemester } from "../lib/courses";
 import { dailyReminderIcs, downloadIcs } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
@@ -88,7 +91,9 @@ export function Settings() {
   const save = useSaveProfile(candidate);
   const consent = usePracticeConsent(candidate);
   const grant = useGrantConsent(candidate);
-  const wipe = useDeleteMyData(candidate);
+  const queries = useQueryClient();
+  const [wiping, setWiping] = useState(false);
+  const [wiped, setWiped] = useState<EraseOutcome[] | null>(null);
   const curricula = useCurricula();
 
   const [name, setName] = useState("");
@@ -440,9 +445,16 @@ export function Settings() {
             <div className="mt-6 rounded-xl border border-contested-line bg-contested-soft p-4">
               <p className="text-sm font-semibold text-contested">Delete my data</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                Removes your skill graph, every mark and answer it was built from, and your profile.
-                It can't be undone. Your consent record stays, marked withdrawn, as the record of
-                when you left.
+                Removes everything WePrepare keeps about you: interviews and your answers, marks,
+                resumes, saved jobs, kept recordings, talks with your mentor, vivas and what you
+                uploaded for yourself, goals, reports, your skill graph and your profile. It can't be
+                undone. Your consent record stays, marked withdrawn, as the record of when you left,
+                and material you shared with everyone stays for other students, without your name.
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+                Not included yet: coding practice, aptitude tests, communication-coach drills, group
+                discussions, a linked GitHub profile, integrity checks and company reports you wrote.
+                To have those removed, write to us from Help.
               </p>
               <label className="mt-3 block text-xs font-medium text-ink-soft">
                 Type DELETE to confirm
@@ -450,23 +462,39 @@ export function Settings() {
               </label>
               <button
                 type="button"
-                disabled={confirm !== "DELETE" || wipe.isPending}
-                onClick={() =>
-                  wipe.mutate(undefined, {
-                    onSuccess: () => {
-                      setConfirm("");
-                      setSavedAt("deleted");
-                    },
-                  })
-                }
+                disabled={confirm !== "DELETE" || wiping || !candidate}
+                onClick={async () => {
+                  if (!candidate) return;
+                  setWiping(true);
+                  try {
+                    const outcomes = await eraseEverywhere(candidate);
+                    setWiped(outcomes);
+                    if (outcomes.every((o) => o.ok)) setConfirm("");
+                    await queries.invalidateQueries();
+                  } finally {
+                    setWiping(false);
+                  }
+                }}
                 className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-contested px-3.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 <Icon name="trash" size={15} />
-                {wipe.isPending ? "Deleting…" : "Delete everything"}
+                {wiping ? "Deleting…" : "Delete everything"}
               </button>
-              {savedAt === "deleted" && (
+              {wiped && wiped.every((o) => o.ok) && (
                 <p className="mt-2 text-sm text-ink" role="status">
-                  Deleted. Your interviews' notes stay with the interview engine; your skill graph is empty.
+                  Deleted from all {wiped.length} places WePrepare keeps it.
+                </p>
+              )}
+              {wiped && !wiped.every((o) => o.ok) && (
+                <p className="mt-2 text-sm text-ink" role="alert">
+                  Deleted from {wiped.filter((o) => o.ok).length} of {wiped.length} places. Not
+                  reachable just now:{" "}
+                  {wiped
+                    .filter((o) => !o.ok)
+                    .map((o) => o.part.label.toLowerCase())
+                    .join(", ")}
+                  . Nothing there was deleted yet. Press Delete everything again in a while; what is
+                  gone stays gone.
                 </p>
               )}
             </div>
