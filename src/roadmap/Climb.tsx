@@ -178,9 +178,13 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
     size();
     const again = window.setTimeout(size, 300); // once the page's arriving animation is over
     window.addEventListener("resize", size);
+    // The page's width also changes without the window changing, when the sidebar folds or opens.
+    const watch = main && typeof ResizeObserver !== "undefined" ? new ResizeObserver(size) : null;
+    if (main) watch?.observe(main);
     return () => {
       window.clearTimeout(again);
       window.removeEventListener("resize", size);
+      watch?.disconnect();
     };
   }, []);
 
