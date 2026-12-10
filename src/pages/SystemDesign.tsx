@@ -11,12 +11,13 @@
  * the reasoning, get graded. It is its own app and server (System_Design_Canvas,
  * port 8787), framed here the way `/gd` frames Group Discussion.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
-import { EmptyState, PageHeader, SkeletonRows } from "@ai/core";
+import { EmptyState, Icon, PageHeader, SkeletonRows } from "@ai/core";
 
 /** The canvas app. Read from env, like every other address here. */
 const SDC_WEB = (import.meta.env.VITE_SDC_URL as string | undefined) ?? "http://127.0.0.1:8787";
@@ -33,6 +34,90 @@ const SEASONS: { n: number; title: string; topics: string; episodes: number; out
 ];
 
 const TOTAL = SEASONS.reduce((sum, s) => sum + s.episodes, 0);
+
+/** Season 1's verified episodes (plan_in_depth/Series_System_Design_IRL.md). Only S1E05 is a finished video. */
+const EPISODES: { code: string; title: string; concept: string; video?: { src: string; poster: string; blurb: string } }[] = [
+  {
+    code: "S1E05",
+    title: "How many messages is a lot?",
+    concept: "Back-of-envelope estimation",
+    video: {
+      src: "/media/S1E05.mp4",
+      poster: "/media/S1E05_poster.jpg",
+      blurb: "Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures). 89 seconds, one idea.",
+    },
+  },
+  { code: "S1E01", title: "You tap Order. What actually happens?", concept: "The request journey" },
+  { code: "S1E02", title: "How does a name become a machine?", concept: "DNS, TCP/UDP, HTTP" },
+  { code: "S1E03", title: "Why three ways to ask for the same data?", concept: "REST, gRPC, GraphQL" },
+  { code: "S1E06", title: "What does 99.9% really cost you?", concept: "Latency, throughput, the nines" },
+  { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
+  { code: "S1E08", title: "Capstone: draw version 0", concept: "Redraw it on the canvas" },
+];
+
+type Episode = (typeof EPISODES)[number];
+
+/** A vertical player over the page, the way a short opens: big, centred, one thing to watch. */
+function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: () => void; onPractice: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    closeRef.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", esc);
+      document.body.style.overflow = overflow;
+    };
+  }, [onClose]);
+  const v = episode.video!;
+  // On <body>, not in the page: the page animates in with a transform, which would pin "fixed" to the page.
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${episode.code}: ${episode.title}`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div className="flex max-h-full items-end gap-5" onClick={(e) => e.stopPropagation()}>
+        <video
+          controls
+          autoPlay
+          playsInline
+          poster={v.poster}
+          aria-label={`System Design IRL, ${episode.code}: ${episode.title}`}
+          className="aspect-[9/16] h-[min(86dvh,56rem)] max-w-[92vw] rounded-2xl bg-black shadow-2xl"
+        >
+          <source src={v.src} type="video/mp4" />
+        </video>
+        <div className="hidden w-64 pb-2 text-white lg:block">
+          <span className="font-mono text-xs text-white/60">{episode.code} · Season 1</span>
+          <h2 className="mt-2 font-serif text-2xl leading-tight">“{episode.title}”</h2>
+          <p className="mt-2 text-sm leading-relaxed text-white/70">{v.blurb}</p>
+          <button
+            type="button"
+            onClick={onPractice}
+            className="mt-5 inline-flex h-9 items-center rounded-lg bg-white px-4 text-sm font-medium text-black hover:bg-white/90"
+          >
+            Practice on the canvas
+          </button>
+        </div>
+      </div>
+      <button
+        ref={closeRef}
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+      >
+        <Icon name="close" size={20} />
+      </button>
+    </div>,
+    document.body,
+  );
+}
 
 function Practice() {
   // A cross-origin request without CORS still tells us whether anything answers on that port.
@@ -65,8 +150,7 @@ function Practice() {
 export function SystemDesign() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "practice" ? "practice" : "series";
-  // The pilot grows a little while it plays, so the eye goes to it.
-  const [playing, setPlaying] = useState(false);
+  const [watching, setWatching] = useState<Episode | null>(null);
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
@@ -92,41 +176,50 @@ export function SystemDesign() {
         <Practice />
       ) : (
         <div className="mt-8 space-y-10">
-          <section
-            aria-label="Pilot episode"
-            className="grid gap-6 overflow-hidden rounded-2xl border border-line bg-surface p-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-center sm:p-6"
-          >
-            <video
-              controls
-              preload="none"
-              playsInline
-              poster="/media/S1E05_poster.jpg"
-              aria-label="System Design IRL, episode S1E05: how many messages is a lot?"
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              onEnded={() => setPlaying(false)}
-              className={`aspect-[9/16] w-full max-w-[220px] origin-center rounded-xl border border-line bg-black transition-[transform,box-shadow] duration-300 ease-out motion-reduce:transition-none ${
-                playing ? "scale-[1.12] shadow-2xl" : "shadow-lg"
-              }`}
-            >
-              <source src="/media/S1E05.mp4" type="video/mp4" />
-            </video>
-            <div>
-              <span className="inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand">Pilot episode</span>
-              <h2 className="mt-3 font-serif text-2xl leading-tight text-ink">“How many messages is a lot?”</h2>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
-                Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures). 89 seconds,
-                one idea.
-              </p>
-              <p className="mt-1 text-xs text-ink-faint">Season 1 · Episode 5</p>
-              <button
-                type="button"
-                onClick={() => setParams({ tab: "practice" })}
-                className="mt-5 inline-flex h-9 items-center rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-line-strong"
-              >
-                Practice on the canvas
-              </button>
+          <section aria-label="Episodes">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-sm font-semibold text-ink">Season 1 · How the internet serves you</h2>
+              <span className="font-mono text-xs text-ink-faint">1 of {EPISODES.length} out</span>
             </div>
+            <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-3">
+              {EPISODES.map((e) => {
+                const out = Boolean(e.video);
+                const face = "relative block aspect-[9/16] w-[9.5rem] shrink-0 snap-start overflow-hidden rounded-xl border border-line text-left sm:w-44";
+                return (
+                  <li key={e.code} className="shrink-0">
+                    {out ? (
+                      <button
+                        type="button"
+                        onClick={() => setWatching(e)}
+                        aria-label={`Watch ${e.code}: ${e.title}`}
+                        className={`${face} bg-black shadow-md transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+                      >
+                        <img src={e.video!.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                        <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                        <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[0.625rem] text-white">New</span>
+                        <span className="absolute inset-0 flex items-center justify-center">
+                          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black shadow">
+                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M8 5v14l11-7z" fill="currentColor" />
+                            </svg>
+                          </span>
+                        </span>
+                      </button>
+                    ) : (
+                      <div className={`${face} flex flex-col justify-between bg-surface-sunken p-3`} aria-label={`${e.code}: ${e.title}, coming soon`}>
+                        <span className="font-mono text-[0.625rem] text-ink-faint">{e.code}</span>
+                        <span className="text-sm font-semibold leading-snug text-ink-soft">{e.concept}</span>
+                        <span className="self-start rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft">Coming soon</span>
+                      </div>
+                    )}
+                    <div className="mt-2 w-[9.5rem] sm:w-44">
+                      <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink" : "text-ink-soft"}`}>{e.title}</div>
+                      <div className="mt-0.5 font-mono text-xs text-ink-faint">{out ? `${e.code} · 89 s` : e.code}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </section>
 
           <section aria-label="Seasons">
@@ -158,6 +251,17 @@ export function SystemDesign() {
               ))}
             </ol>
           </section>
+
+          {watching && (
+            <Viewer
+              episode={watching}
+              onClose={() => setWatching(null)}
+              onPractice={() => {
+                setWatching(null);
+                setParams({ tab: "practice" });
+              }}
+            />
+          )}
 
           <p className="max-w-xl text-xs leading-relaxed text-ink-soft">
             Each episode is simplified, based on public sources only, and lists its sources and an as-of date. Only the
