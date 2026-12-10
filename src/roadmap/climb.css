@@ -87,10 +87,11 @@
 .cl-confetti { position: absolute; left: 0; top: 0; width: 14px; height: 9px; border-radius: 2px; pointer-events: none; z-index: 4; }
 
 /* laid over the scene */
-.cl-title { position: absolute; z-index: 5; left: 18px; top: 18px; max-width: calc(100% - 36px); padding: 14px 20px; border-radius: 18px; background: color-mix(in srgb, var(--cl-card) 84%, transparent); backdrop-filter: blur(10px); box-shadow: 0 8px 30px rgb(30 60 48 / 0.1); pointer-events: none; }
-.cl-title h1 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--cl-soft); }
+.cl-title { position: absolute; z-index: 5; left: 18px; top: 18px; max-width: calc(100% - 36px); padding: 14px 20px; border-radius: 18px; background: var(--cl-card); box-shadow: 0 8px 30px rgb(30 60 48 / 0.1); pointer-events: none; }
+/* .cl in front: the shell sizes every page's h1 as its title (theme.css), and this one is the card's label. */
+.cl .cl-title h1 { margin: 0; font-size: 13px; line-height: 1.4; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--cl-soft); }
 .cl-title p { margin: 0; font-size: 13px; }
-.cl-title p b { display: block; font-size: 27px; line-height: 1.25; color: var(--cl-accent); }
+.cl-title p b { display: block; font-size: 27px; font-weight: 400; letter-spacing: -0.012em; line-height: 1.25; color: var(--cl-accent); }
 .cl-title p span { color: var(--cl-soft); }
 .cl-bar { height: 7px; margin-top: 9px; border-radius: 9px; background: var(--cl-track); overflow: hidden; }
 .cl-bar i { display: block; height: 100%; width: 100%; border-radius: 9px; background: var(--cl-accent); transform-origin: left; transition: transform 0.8s var(--cl-out); }
@@ -121,6 +122,10 @@
   .cl-rail span { display: none; }
 }
 @media (max-width: 480px) { .cl-actions { left: 10px; right: auto; top: 128px; } }
+/* Round 4 (2026-12-10): the app holds still. The island no longer bobs, the clouds no longer drift, and the
+   topic card and notices appear in place. Flying between routes stays: it is how you move around here. */
+.cl-cloud i, .cl-shadow, .cl-float, .cl-notice, .cl-drawer { animation: none !important; }
+.cl-rail span { translate: 0 0; transition: opacity 0.15s; }
 @media (prefers-reduced-motion: reduce) { .cl, .cl *, .cl *::before, .cl *::after { animation: none !important; transition: none !important; } .cl-trail-done { stroke-dashoffset: 0; } }
 
 /* Dark: the same climb at night. The islands are daylight renders, so they are dimmed to sit in the dark sky; the

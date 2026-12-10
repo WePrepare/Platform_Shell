@@ -13,8 +13,13 @@ import { Icon } from "@ai/core";
 
 import { toggleTheme, useTheme } from "../lib/theme";
 
+/*
+  The app holds still (round 4, 2026-12-10; the user: "I don't want transitions in the application"). This
+  page already had a still version for people who ask their system for reduced motion: everything in place
+  at once, numbers at their value, answers written out, no sample changing by itself. Everyone gets it now.
+*/
 function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return true;
 }
 
 /** True once the element has scrolled into view (and stays true). Reduced motion: true at once. */
@@ -235,8 +240,7 @@ const SAMPLES = [
  */
 function TypedAnswer({ parts }: { parts: readonly string[] }) {
   const total = parts.reduce((n, p) => n + p.length, 0);
-  const reduced =
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = prefersReducedMotion();
   const [n, setN] = useState(reduced ? total : 0);
 
   useEffect(() => {
@@ -589,7 +593,7 @@ function LandingThemeToggle() {
       onClick={toggleTheme}
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
-      className="grid h-10 w-10 place-items-center rounded-lg text-ink-soft hover:bg-surface-sunken hover:text-ink"
+      className="grid h-10 w-10 place-items-center rounded-full text-ink-soft hover:bg-surface-sunken hover:text-ink"
     >
       <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
     </button>
@@ -604,7 +608,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
-      <header className="sticky top-0 z-20 border-b border-line bg-canvas/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-line bg-canvas">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 md:px-10 lg:h-[72px]">
           <a href="#top" className="flex items-center gap-2.5" aria-label="WePrepare">
             <img src="/logo.png" alt="" className="h-9 w-auto" />
@@ -619,7 +623,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
             <button
               type="button"
               onClick={toForm}
-              className="h-10 rounded-lg bg-[#176b55] px-4 text-[0.8125rem] font-semibold text-white hover:bg-[#115240]"
+              className="h-10 rounded-full bg-[#176b55] px-5 text-[0.8125rem] font-semibold text-white hover:bg-[#115240]"
             >
               Sign in
             </button>
@@ -734,7 +738,7 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
               <button
                 type="button"
                 onClick={toForm}
-                className="group relative h-12 shrink-0 overflow-hidden rounded-lg bg-[#176b55] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#115240]"
+                className="group relative h-12 shrink-0 overflow-hidden rounded-full bg-[#176b55] px-7 text-sm font-semibold text-white transition-colors hover:bg-[#115240]"
               >
                 <span className="relative inline-flex items-center gap-2">
                   Start practising

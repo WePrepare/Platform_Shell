@@ -78,7 +78,7 @@ function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: (
       role="dialog"
       aria-modal="true"
       aria-label={`${episode.code}: ${episode.title}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
       onClick={onClose}
     >
       <div className="flex max-h-full items-end gap-5" onClick={(e) => e.stopPropagation()}>
@@ -93,13 +93,13 @@ function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: (
           <source src={v.src} type="video/mp4" />
         </video>
         <div className="hidden w-64 pb-2 text-white lg:block">
-          <span className="font-mono text-xs text-white/60">{episode.code} · Season 1</span>
-          <h2 className="mt-2 font-serif text-2xl leading-tight">“{episode.title}”</h2>
+          <span className="text-xs tabular-nums text-white/60">{episode.code} · Season 1</span>
+          <h2 className="mt-2 text-2xl font-light leading-tight tracking-[-0.01em]">{episode.title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-white/70">{v.blurb}</p>
           <button
             type="button"
             onClick={onPractice}
-            className="mt-5 inline-flex h-9 items-center rounded-lg bg-white px-4 text-sm font-medium text-black hover:bg-white/90"
+            className="mt-5 inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-medium text-black hover:bg-white/90"
           >
             Practice on the canvas
           </button>
@@ -179,7 +179,7 @@ export function SystemDesign() {
           <section aria-label="Episodes">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="text-sm font-semibold text-ink">Season 1 · How the internet serves you</h2>
-              <span className="font-mono text-xs text-ink-faint">1 of {EPISODES.length} out</span>
+              <span className="text-xs tabular-nums text-ink-faint">1 of {EPISODES.length} out</span>
             </div>
             <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-3">
               {EPISODES.map((e) => {
@@ -192,11 +192,11 @@ export function SystemDesign() {
                         type="button"
                         onClick={() => setWatching(e)}
                         aria-label={`Watch ${e.code}: ${e.title}`}
-                        className={`${face} bg-black shadow-md transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+                        className={`${face} bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
                       >
                         <img src={e.video!.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
                         <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                        <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[0.625rem] text-white">New</span>
+                        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">New</span>
                         <span className="absolute inset-0 flex items-center justify-center">
                           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black shadow">
                             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -207,14 +207,14 @@ export function SystemDesign() {
                       </button>
                     ) : (
                       <div className={`${face} flex flex-col justify-between bg-surface-sunken p-3`} aria-label={`${e.code}: ${e.title}, coming soon`}>
-                        <span className="font-mono text-[0.625rem] text-ink-faint">{e.code}</span>
+                        <span className="text-xs tabular-nums text-ink-faint">{e.code}</span>
                         <span className="text-sm font-semibold leading-snug text-ink-soft">{e.concept}</span>
                         <span className="self-start rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft">Coming soon</span>
                       </div>
                     )}
                     <div className="mt-2 w-[9.5rem] sm:w-44">
                       <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink" : "text-ink-soft"}`}>{e.title}</div>
-                      <div className="mt-0.5 font-mono text-xs text-ink-faint">{out ? `${e.code} · 89 s` : e.code}</div>
+                      <div className="mt-0.5 text-xs tabular-nums text-ink-faint">{out ? `${e.code} · 89 s` : e.code}</div>
                     </div>
                   </li>
                 );
@@ -225,18 +225,19 @@ export function SystemDesign() {
           <section aria-label="Seasons">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="text-sm font-semibold text-ink">The series</h2>
-              <span className="font-mono text-xs text-ink-faint">{TOTAL} episodes planned</span>
+              <span className="text-xs tabular-nums text-ink-faint">{TOTAL} episodes planned</span>
             </div>
-            <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+            {/* Hairline rows, as on the website, not a grid of boxes. */}
+            <ol className="mt-3 grid border-t border-line sm:grid-cols-2 sm:gap-x-10">
               {SEASONS.map((s) => (
                 <li
                   key={s.n}
-                  className={`flex gap-4 rounded-xl border border-line bg-surface p-4 ${s.out ? "" : "bg-surface/60"}`}
+                  className="flex gap-4 border-b border-line py-4"
                 >
-                  <span className={`font-serif text-3xl leading-none ${s.out ? "text-brand" : "text-ink-faint"}`}>{s.n}</span>
+                  <span className={`w-5 shrink-0 text-[0.9375rem] tabular-nums ${s.out ? "text-brand" : "text-ink-faint"}`}>{s.n}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                      <div className={`text-[0.9375rem] font-semibold ${s.out ? "text-ink" : "text-ink-soft"}`}>{s.title}</div>
+                      <div className={`text-[0.9375rem] font-medium ${s.out ? "text-ink" : "text-ink-soft"}`}>{s.title}</div>
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           s.out ? "bg-brand/10 text-brand" : "bg-surface-sunken text-ink-soft"

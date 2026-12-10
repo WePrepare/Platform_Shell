@@ -1574,3 +1574,38 @@ main details[open] > summary:not([class*="list-none"])::before { transform: rota
    authoritative...") tiring to read; small, faint and with even digits, they stay distinct. Keys (.kbd)
    and real code keep the code face. */
 .provenance { font-family: var(--font-sans); letter-spacing: 0; }
+
+/* ── Round 4 (2026-12-10, evening): what the website does that the app still didn't ──────────────────────── */
+
+/* Buttons are pills, as on the website. Action buttons had 10 px corners beside the website's pills; the
+   rounded shape stays one choice away (Settings, Buttons). A button is matched by what it is in the markup:
+   a filled or edged control at a button's height. Cards, rows, segmented choices and icon squares keep
+   their corners. */
+:root:not([data-buttons]) :is(main, [role="dialog"]) :is(a, button):is([class*="bg-brand"], .border, .start-plan):is(.rounded-md, .rounded-lg, .rounded-xl):is(.inline-flex, .h-8, .h-9, .h-10, .h-11, .h-12, .start-plan):not(.w-8, .w-9, .w-10, .w-11, .w-12, .size-8, .size-9, .size-10, .size-11, .panel, .choice) {
+  border-radius: 999px;
+}
+
+/* Fields you can see. The website draws a field's edge at 3:1 against the page, WCAG's minimum for a
+   control's boundary; the app drew it in the hairline colour, 1.6:1, so an empty field was barely there.
+   Focus keeps the brand edge and ring. */
+:root { --color-field-line: color-mix(in srgb, var(--color-ink-faint) 80%, var(--color-surface)); }
+:root[data-theme="dark"] { --color-field-line: color-mix(in srgb, var(--color-ink-faint) 60%, var(--color-surface)); }
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select):is(.border-line, .border-line-strong):not(:focus, :disabled, [aria-invalid="true"]) {
+  border-color: var(--color-field-line);
+}
+
+/* No frosted glass; the website has none. Blur behind a bar or a dialog repaints on every scrolled frame
+   and makes the text behind it shimmer. Bars are solid, and a dialog's shade is plain. */
+[class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Dialogs, drawers and sheets open in place, at once, like the pages. */
+.scrim-in, .dialog-in, .drawer-up, .sheet-in { animation: none !important; }
+.hover\:scale-\[1\.02\]:hover { scale: none !important; }
+
+/* The folded rail opens at once. */
+aside.rail-shell[data-folded] { transition: none !important; }
+
+/* The signed-out page holds still: the card no longer floats, glows or tilts, so it can be read as it is. */
+.landing-float, .landing-stage::before, .landing-sheen { animation: none !important; }
+.landing-sheen { display: none; }
+.landing-tilt { transform: none !important; transition: none !important; }
