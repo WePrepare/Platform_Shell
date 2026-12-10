@@ -62,11 +62,11 @@ export function SystemDesign() {
             Seven seasons, {TOTAL} episodes. The first episode is out; the others appear here as they are
             finished.
           </p>
-          <ol className="mt-4 space-y-2.5">
+          <ol className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {SEASONS.map((s) => (
               <li
                 key={s.n}
-                className="grid grid-cols-[2.25rem_1fr_auto] items-center gap-4 rounded-xl border border-line bg-surface px-5 py-4"
+                className="grid grid-cols-[2.25rem_1fr_auto] items-center gap-4 px-5 py-4"
               >
                 <span className="text-2xl font-semibold leading-none tabular-nums text-brand">{s.n}</span>
                 <div>
