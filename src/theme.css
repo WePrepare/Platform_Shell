@@ -1525,7 +1525,7 @@ main.vt-page > div > * { margin-inline-start: 0; padding-inline: 0; padding-top:
 /* Small labels in sentence case, as on the website (round 3). About 60 labels across the modules were set
    in tracked capitals ("YOUR SESSION, PLANNED") beside others in sentence case; the words were already
    written in sentence case, so they now read as written. */
-main .uppercase, main .rule-label { text-transform: none; letter-spacing: 0.01em; }
+main .uppercase, main .rule-label, main .eyebrow { text-transform: none; letter-spacing: 0.01em; }
 
 /* The deep panels (the session plan, slips) were forced to pure black with a saturated green edge, left
    from an earlier black dark mode. On the night palette they are a surface with the brand's edge. */
