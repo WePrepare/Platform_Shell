@@ -98,16 +98,17 @@ export function System() {
         </p>
       </header>
 
-      <div className="mt-7 grid grid-cols-1 gap-4 2xl:grid-cols-2">
+      {/* Round 3: one box of rows, not nineteen cards. */}
+      <div className="mt-7 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         {BACKENDS.map((b, i) => {
           const h = health[i];
           const d = deps[i];
           const up = h.isSuccess;
 
           return (
-            <section key={b.id} className="panel min-w-0 p-5">
+            <section key={b.id} className="min-w-0 px-5 py-4">
               <header className="flex flex-wrap items-center gap-3">
-                <h2 className="text-section font-semibold text-ink">{b.label}</h2>
+                <h2 className="text-sm font-semibold text-ink">{b.label}</h2>
                 {admin && <span className="provenance">:{b.port}</span>}
                 <span className="ml-auto">
                   {h.isPending ? (
@@ -124,11 +125,12 @@ export function System() {
                 </span>
               </header>
 
-              <div className="mt-4">
+              <div className="mt-2">
                 {d.isPending && <p className="provenance">reading dependencies…</p>}
+                {/* "While it is down" was said of modules that were up and simply publish no list (M03, M07). */}
                 {d.isError && (
                   <p className="text-sm text-ink-soft">
-                    Cannot ask this module what it needs while it is down.
+                    {up ? "This service doesn't list what it needs." : "Can't ask what it needs while it isn't running."}
                   </p>
                 )}
                 {d.data !== undefined &&
