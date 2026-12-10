@@ -1636,6 +1636,10 @@ main :is(p, li, dd, figcaption) > a:not([class*="bg-"], [class*="border"], .inli
 :root:not(#_) { --shadow-glow: 0 0 0 0 transparent; }
 :root:not([data-buttons]) main button.h-7:is([class*="bg-brand"], .border, .rounded-md):not(.w-7) { border-radius: 999px; }
 
+/* Paragraphs wrap as on the website (text-wrap: pretty): the browser evens the last lines, so a paragraph
+   does not end on one stranded word. */
+main :is(p, li, dd) { text-wrap: pretty; }
+
 /* The line under a page's title is its lead, as on the website: a step above body text, so the title and
    what the page is for read as one, and comfortably short. Only a plain line takes it; a line that sets a
    small size of its own (a date, a count) keeps it. */

@@ -93,7 +93,8 @@ function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: (
           <source src={v.src} type="video/mp4" />
         </video>
         <div className="hidden w-64 pb-2 text-white lg:block">
-          <span className="text-xs tabular-nums text-white/60">{episode.code} · Season 1</span>
+          {/* The code in the code face: in the text face a small "1" read as "I" ("SIE01"). */}
+          <span className="text-xs text-white/60"><span className="font-mono">{episode.code}</span> · Season 1</span>
           <h2 className="mt-2 text-2xl font-light leading-tight tracking-[-0.01em]">{episode.title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-white/70">{v.blurb}</p>
           <button
@@ -207,14 +208,14 @@ export function SystemDesign() {
                       </button>
                     ) : (
                       <div className={`${face} flex flex-col justify-between bg-surface-sunken p-3`} aria-label={`${e.code}: ${e.title}, coming soon`}>
-                        <span className="text-xs tabular-nums text-ink-faint">{e.code}</span>
+                        <span className="font-mono text-xs text-ink-faint">{e.code}</span>
                         <span className="text-sm font-semibold leading-snug text-ink-soft">{e.concept}</span>
                         <span className="self-start rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft">Coming soon</span>
                       </div>
                     )}
                     <div className="mt-2 w-[9.5rem] sm:w-44">
                       <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink" : "text-ink-soft"}`}>{e.title}</div>
-                      <div className="mt-0.5 text-xs tabular-nums text-ink-faint">{out ? `${e.code} · 89 s` : e.code}</div>
+                      <div className="mt-0.5 text-xs tabular-nums text-ink-faint"><span className="font-mono">{e.code}</span>{out ? " · 89 s" : ""}</div>
                     </div>
                   </li>
                 );

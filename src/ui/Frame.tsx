@@ -664,7 +664,7 @@ export function Frame({
                   <div className="px-3">
                     <p className="truncate text-sm font-semibold text-rail-ink">{rail.context.title}</p>
                     {rail.context.sub && (
-                      <p className="mt-0.5 truncate font-mono text-[0.6875rem] text-rail-ink-soft">
+                      <p className="mt-0.5 truncate text-xs text-rail-ink-soft">
                         {rail.context.sub}
                       </p>
                     )}
@@ -701,7 +701,7 @@ export function Frame({
                         >
                           <span className="flex-1 truncate">{item.label}</span>
                           {item.badge !== undefined && (
-                            <span className="font-mono text-[10px] opacity-70" data-numeric>
+                            <span className="text-xs tabular-nums opacity-70" data-numeric>
                               {item.badge}
                             </span>
                           )}

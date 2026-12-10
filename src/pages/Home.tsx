@@ -819,7 +819,7 @@ function GrowthCard({ candidate, className = "" }: { candidate: string; classNam
         </div>
       )}
       {total === 0 && (
-        <p className="mt-6 rounded-lg border border-dashed border-line p-6 text-center text-sm text-ink-faint">
+        <p className="mt-6 rounded-lg border border-line p-6 text-center text-sm text-ink-faint">
           It fills in as your answers are marked — every topic here has one of your answers behind it.
         </p>
       )}

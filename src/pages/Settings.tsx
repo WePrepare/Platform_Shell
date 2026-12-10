@@ -330,7 +330,7 @@ export function Settings() {
             sub="This semester's, from your programme's curriculum. Each one that teaches something an interview asks gets a practice on Today."
           >
             {!p?.curriculum_id || p.semester === null ? (
-              <p className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-soft">
+              <p className="rounded-xl border border-line p-4 text-sm text-ink-soft">
                 Pick your programme and current semester under Profile, and save — this semester's courses
                 appear here.
               </p>
