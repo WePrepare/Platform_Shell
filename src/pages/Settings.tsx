@@ -84,6 +84,22 @@ const STUDENT_SECTIONS: [string, string][] = [
 ];
 
 function SectionIndex({ sections }: { sections: [string, string][] }) {
+  // The section you are reading, lit in the index (round 3): on a 3,700 px page the index said where you
+  // could go, not where you were. The last section whose top has passed under the bars wins.
+  const [here, setHere] = useState(sections[0]?.[0] ?? "");
+  useEffect(() => {
+    const onScroll = () => {
+      let current = sections[0]?.[0] ?? "";
+      for (const [id] of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 150) current = id;
+      }
+      setHere(current);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [sections]);
   return (
     <nav
       aria-label="Settings sections"
@@ -94,7 +110,10 @@ function SectionIndex({ sections }: { sections: [string, string][] }) {
           <li key={id} className="shrink-0">
             <a
               href={`#${id}`}
-              className="inline-flex h-8 items-center rounded-full px-3 text-sm text-ink-soft transition-colors hover:bg-surface-sunken hover:text-ink"
+              aria-current={here === id ? "location" : undefined}
+              className={`inline-flex h-8 items-center rounded-full px-3 text-sm transition-colors hover:bg-surface-sunken hover:text-ink ${
+                here === id ? "bg-brand-soft font-medium text-ink" : "text-ink-soft"
+              }`}
             >
               {label}
             </a>
