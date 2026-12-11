@@ -14,7 +14,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
+import { ErrorNote, Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
 import {
   downloadMyData,
   useCurricula,
@@ -248,6 +248,20 @@ export function Settings() {
 
       {profile.isLoading ? (
         <SkeletonRows label="Loading your settings" rows={4} className="mt-8" />
+      ) : profile.isError && !profile.data ? (
+        /*
+          The sections below each read the profile themselves (PhotoSettings, DrivePicker, ...). With
+          the profile service down they used to mount, restart the failed query, flip it back to
+          loading, and unmount again: a skeleton forever and about four requests a second, with no
+          message. While the profile has failed, none of them mount.
+        */
+        <div className="mt-8">
+          <ErrorNote
+            message="Your settings could not be loaded."
+            detail="The profile service did not answer. Nothing was changed."
+            onRetry={() => void profile.refetch()}
+          />
+        </div>
       ) : (
         <>
           <Section
