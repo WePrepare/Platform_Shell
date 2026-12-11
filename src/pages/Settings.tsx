@@ -30,7 +30,8 @@ import {
 } from "@ai/m04";
 
 import { readEmail, writeEmail } from "../lib/account";
-import { eraseEverywhere, type EraseOutcome } from "../lib/erase";
+import { eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
+import { failureLines, worthRetrying } from "../lib/eraseOutcome";
 import { SEMESTERS, defaultCourses, programmeLabel, semesterOf, yearForSemester } from "../lib/courses";
 import { dailyReminderIcs, downloadIcs } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
@@ -486,16 +487,45 @@ export function Settings() {
                 </p>
               )}
               {wiped && !wiped.every((o) => o.ok) && (
-                <p className="mt-2 text-sm text-ink" role="alert">
-                  Deleted from {wiped.filter((o) => o.ok).length} of {wiped.length} places. Not
-                  reachable just now:{" "}
-                  {wiped
-                    .filter((o) => !o.ok)
-                    .map((o) => o.part.label.toLowerCase())
-                    .join(", ")}
-                  . Nothing there was deleted yet. Press Delete everything again in a while; what is
-                  gone stays gone.
-                </p>
+                <div className="mt-2 text-sm text-ink" role="alert">
+                  <p>
+                    Deleted from {wiped.filter((o) => o.ok).length} of {wiped.length} places. These
+                    may not have been deleted:
+                  </p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {failureLines(wiped.map((o) => ({ label: o.part.label, state: o.state }))).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-ink-soft">
+                    What is already gone stays gone.
+                    {wiped.some((o) => o.state === "unsupported" || o.state === "refused") &&
+                      " For the ones that are not ready or refused, write to us from Help and we will remove them."}
+                  </p>
+                  {wiped.some((o) => worthRetrying(o.state)) && (
+                    <button
+                      type="button"
+                      disabled={wiping || !candidate}
+                      onClick={async () => {
+                        if (!candidate) return;
+                        const again = wiped.filter((o) => worthRetrying(o.state)).map((o) => o.part);
+                        setWiping(true);
+                        try {
+                          const retried = await eraseParts(candidate, again);
+                          const merged = wiped.map((o) => retried.find((r) => r.part === o.part) ?? o);
+                          setWiped(merged);
+                          if (merged.every((o) => o.ok)) setConfirm("");
+                          await queries.invalidateQueries();
+                        } finally {
+                          setWiping(false);
+                        }
+                      }}
+                      className="mt-2 inline-flex h-8 items-center rounded-lg border border-line-strong px-3 text-sm font-medium text-ink disabled:opacity-40"
+                    >
+                      {wiping ? "Trying…" : `Try the ${wiped.filter((o) => worthRetrying(o.state)).length} that could not be reached again`}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </Section>

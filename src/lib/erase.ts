@@ -15,6 +15,8 @@
  */
 import { api } from "@ai/core";
 
+import { stateOfError, type EraseState } from "./eraseOutcome";
+
 export interface ErasePart {
   module: string;
   /** What it holds, in the student's words. */
@@ -44,20 +46,31 @@ export const SKILL_GRAPH: ErasePart = {
 
 export interface EraseOutcome {
   part: ErasePart;
+  state: EraseState;
+  /** Kept so callers can ask "did it work" without knowing the states. */
   ok: boolean;
 }
 
-/** Ask every module to erase the student. Never throws: each part says how it went. */
-export async function eraseEverywhere(candidateId: string): Promise<EraseOutcome[]> {
+/**
+ * Ask these modules to erase the student. Never throws: each part says how it went.
+ *
+ * The skill graph, if it is among them, still goes last and on its own. A retry passes only the
+ * parts that failed, so what is already gone is not asked again.
+ */
+export async function eraseParts(candidateId: string, parts: ErasePart[]): Promise<EraseOutcome[]> {
   const ask = async (part: ErasePart): Promise<EraseOutcome> => {
     try {
       await api.del(part.path(candidateId));
-      return { part, ok: true };
-    } catch {
-      return { part, ok: false };
+      return { part, state: "done", ok: true };
+    } catch (error) {
+      return { part, state: stateOfError(error), ok: false };
     }
   };
-  const outcomes = await Promise.all(ERASE_PARTS.map(ask));
-  outcomes.push(await ask(SKILL_GRAPH));
+  const outcomes = await Promise.all(parts.filter((p) => p !== SKILL_GRAPH).map(ask));
+  if (parts.includes(SKILL_GRAPH)) outcomes.push(await ask(SKILL_GRAPH));
   return outcomes;
 }
+
+/** Ask every module to erase the student. */
+export const eraseEverywhere = (candidateId: string): Promise<EraseOutcome[]> =>
+  eraseParts(candidateId, [...ERASE_PARTS, SKILL_GRAPH]);
