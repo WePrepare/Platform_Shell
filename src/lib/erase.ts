@@ -23,7 +23,7 @@ import { stateOfError, type EraseState } from "./eraseOutcome";
  * "everything" while most modules' erase routes are not merged yet. The copy above the button and the
  * per-module result message are honest either way; only the heading and the button's words change.
  */
-export const DELETE_LABEL_SAYS_EVERYTHING = true;
+export const DELETE_LABEL_SAYS_EVERYTHING = false;
 
 export interface ErasePart {
   module: string;
