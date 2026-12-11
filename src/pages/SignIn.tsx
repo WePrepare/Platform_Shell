@@ -133,7 +133,7 @@ export function SignIn() {
       const display = name.trim() || firstName(normaliseEmail(email).split("@")[0]!.replace(/[._-]+/g, " ")) || undefined;
       go({ role: "student", subject, name: display }, email);
     } catch {
-      setError("This browser can't sign in here — open the platform on localhost or over https.");
+      setError("We couldn't sign you in on this browser. Try a current Chrome, Edge or Firefox, from WePrepare's secure (https) address.");
       setBusy(false);
     }
   };
