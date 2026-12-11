@@ -30,7 +30,7 @@ import {
 } from "@ai/m04";
 
 import { readEmail, writeEmail } from "../lib/account";
-import { eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
+import { DELETE_LABEL_SAYS_EVERYTHING, eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
 import { failureLines, worthRetrying } from "../lib/eraseOutcome";
 import { SEMESTERS, defaultCourses, programmeLabel, semesterOf, yearForSemester } from "../lib/courses";
 import { dailyReminderIcs, downloadIcs } from "../lib/goals";
@@ -517,7 +517,7 @@ export function Settings() {
             </div>
 
             <div className="mt-6 rounded-xl border border-contested-line bg-contested-soft p-4">
-              <p className="text-sm font-semibold text-contested">Delete your skill graph and profile</p>
+              <p className="text-sm font-semibold text-contested">{DELETE_LABEL_SAYS_EVERYTHING ? "Delete everything" : "Delete your skill graph and profile"}</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
                 Asks every part of WePrepare that keeps something about you to delete it: interviews
                 and your answers, marks, resumes, saved jobs, kept recordings, talks with your mentor,
@@ -553,7 +553,7 @@ export function Settings() {
                 className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-contested px-3.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 <Icon name="trash" size={15} />
-                {wiping ? "Deleting…" : "Delete everything"}
+                {wiping ? "Deleting…" : DELETE_LABEL_SAYS_EVERYTHING ? "Delete everything" : "Delete my skill graph and profile"}
               </button>
               {wiped && wiped.every((o) => o.ok) && (
                 <p className="mt-2 text-sm text-ink" role="status">

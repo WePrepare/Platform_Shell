@@ -17,6 +17,14 @@ import { api } from "@ai/core";
 
 import { stateOfError, type EraseState } from "./eraseOutcome";
 
+/**
+ * What the Delete box calls itself. `true`: "Delete everything", because the button asks every module.
+ * `false`: the narrower "Delete my skill graph and profile", for as long as you would rather not say
+ * "everything" while most modules' erase routes are not merged yet. The copy above the button and the
+ * per-module result message are honest either way; only the heading and the button's words change.
+ */
+export const DELETE_LABEL_SAYS_EVERYTHING = true;
+
 export interface ErasePart {
   module: string;
   /** What it holds, in the student's words. */
