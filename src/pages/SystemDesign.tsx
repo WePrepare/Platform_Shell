@@ -132,8 +132,8 @@ function Practice() {
   if (up.isError) {
     return (
       <div className="mx-auto max-w-3xl py-12">
-        <EmptyState icon="layers" title="The canvas isn't open right now">
-          <p>It runs alongside the platform and has not started on this machine. The series is still here.</p>
+        <EmptyState icon="layers" title="The canvas isn't available right now">
+          <p>Try again in a little while. The series is still here.</p>
         </EmptyState>
       </div>
     );
