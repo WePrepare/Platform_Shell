@@ -30,6 +30,8 @@ check("typecheck has the same fallback", read("tsconfig.json").includes(`"@ai/m1
 check("its styles are built", read("src/theme.css").includes(`@source "../../${SRC}";`), true);
 
 check("its routes are mounted", main.includes("{m18Routes}"), true);
+check("mock interviews use the Integrity session wrapper when installed", main.includes("{createM06Routes(IntegritySession)}"), true);
+check("mock interviews remain available without Integrity installed", read("src/stubs/m18.tsx").includes("export const IntegritySession = undefined"), true);
 check("it is no longer a placeholder", /const BUILT = new Set\(\[[^\]]*"M18"/.test(main), true);
 check("the registry's /m18 still leads there", main.includes('<Route path="/m18" element={<Navigate to="/integrity" replace />} />'), true);
 check("students find it in the menu", /to: "\/integrity", label: "Integrity check"/.test(block(main, "const STUDENT_NAV", "\n];")), true);
