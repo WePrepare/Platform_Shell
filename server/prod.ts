@@ -25,7 +25,7 @@ import {
 } from "node:http";
 import { extname, resolve, sep } from "node:path";
 
-import { IDENTITY_HEADERS, cookieValue, identityFor, verify } from "./auth.ts";
+import { IDENTITY_HEADERS, cookieValue, identityFor, identitySecret, signIdentity, verify } from "./auth.ts";
 import { sendJson, signInRoutes } from "./door.ts";
 
 export interface Routes {
@@ -47,6 +47,10 @@ export interface ShellOptions {
   domains: string | undefined;
   deliver: (email: string, code: string) => void;
   auditToken: string | undefined;
+  /** Signs the X-Identity a module can verify. Default: derived from `secret`. */
+  identitySecret?: string;
+  /** One structured line per request to /auth, /v1 or /sys. Default: nothing. */
+  log?: (line: Record<string, unknown>) => void;
 }
 
 const TYPES: Record<string, string> = {
@@ -132,9 +136,17 @@ function target(routes: Routes, url: string, referer: string | undefined): Targe
   return port ? { mod: mod!, port, path: url } : undefined;
 }
 
+/** What a page may ask the browser for. Embedded apps (`frames`) get what the shell has. */
+function permissionsPolicy(frames: readonly string[]): string {
+  const self = ["self", ...frames.map((f) => `"${new URL(f).origin}"`)].join(" ");
+  return `microphone=(${self}), camera=(${self}), geolocation=(), payment=(), usb=()`;
+}
+
 export function createShell(options: ShellOptions): Server {
   const dist = resolve(options.dist);
   const { routes, secret, auditToken } = options;
+  const idSecret = options.identitySecret ?? identitySecret({}, secret);
+  const permissions = permissionsPolicy(routes.frames ?? []);
   const policy = contentPolicy(readFileSync(resolve(dist, "index.html"), "utf8"), routes.frames ?? []);
   const auth = signInRoutes({
     mode: "email",
@@ -150,6 +162,9 @@ export function createShell(options: ShellOptions): Server {
     for (const name of [...HOP_BY_HOP, ...IDENTITY_HEADERS, "x-service-token"]) delete headers[name];
     headers.host = `127.0.0.1:${to.port}`;
     for (const [name, value] of Object.entries(identityFor(req.headers.cookie, secret))) headers[name.toLowerCase()] = value;
+    // The same identity, signed, for a module that checks instead of trusting X-Role.
+    const caller = verify(cookieValue(req.headers.cookie), secret);
+    if (caller) headers["x-identity"] = signIdentity(caller, idSecret);
     if (to.mod === "audit" && auditToken) {
       const who = verify(cookieValue(req.headers.cookie), secret);
       if (who && who.role !== "student") headers["x-service-token"] = auditToken;
@@ -165,7 +180,11 @@ export function createShell(options: ShellOptions): Server {
     });
     out.on("error", () => {
       if (res.headersSent) res.destroy();
-      else sendJson(res, 502, { detail: `The ${to.mod} service is not answering.` });
+      else {
+        // Unreachable is "try again", not a fault in this server: 503, so monitoring can tell.
+        res.setHeader("Retry-After", "5");
+        sendJson(res, 503, { detail: `The ${to.mod} service is not answering.` });
+      }
     });
     // The browser went away: stop asking the backend.
     res.on("close", () => out.destroy());
@@ -207,8 +226,28 @@ export function createShell(options: ShellOptions): Server {
 
   return createServer((req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Permissions-Policy", permissions);
+    // Only when the proxy in front says the browser came over HTTPS.
+    if (req.headers["x-forwarded-proto"] === "https") {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
     const url = req.url ?? "/";
     const path = url.split("?")[0]!;
+    if (options.log && /^\/(auth|v1|sys)(\/|$)/.test(path)) {
+      const started = process.hrtime.bigint();
+      // No query string, cookie or identity: a path and what happened to it.
+      res.on("close", () =>
+        options.log!({
+          t: new Date().toISOString(),
+          method: req.method,
+          path,
+          status: res.statusCode,
+          ms: Number((process.hrtime.bigint() - started) / 1_000_000n),
+          mod: (res as ServerResponse & { mod?: string }).mod ?? null,
+        }),
+      );
+    }
     const fail = (error: unknown) => {
       console.error(`[shell] ${req.method} ${path}:`, error);
       if (res.headersSent) res.destroy();
@@ -220,6 +259,7 @@ export function createShell(options: ShellOptions): Server {
         // Before routing, so a stranger learns nothing about what is there.
         if (!verify(cookieValue(req.headers.cookie), secret)) return sendJson(res, 401, { detail: "Sign in first." });
         const to = target(routes, url, req.headers.referer);
+        if (to) (res as ServerResponse & { mod?: string }).mod = to.mod;
         return to ? proxy(req, res, to) : sendJson(res, 404, { detail: "No service answers this path." });
       }
       serveFile(req, res, path);
