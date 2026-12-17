@@ -33,6 +33,8 @@ import { dailyReminderIcs, downloadIcs } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
 import { CoursePicker } from "../ui/CoursePicker";
 import { PhotoSettings } from "../ui/PhotoSettings";
+import { AiKeySettings } from "../ui/AiKeySettings";
+import { useAiKey } from "../lib/aiKey";
 import { DrivePicker } from "../ui/DrivePicker";
 import { RovixSettings } from "@ai/m21";
 
@@ -90,6 +92,7 @@ export function Settings() {
   const grant = useGrantConsent(candidate);
   const wipe = useDeleteMyData(candidate);
   const curricula = useCurricula();
+  const keysHere = useAiKey(candidate).data !== null;
 
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -266,6 +269,16 @@ export function Settings() {
               {email && <p className="text-xs text-ink-faint">Signed in with {email}.</p>}
             </form>
           </Section>
+
+          {keysHere && (
+            <Section
+              id="ai-key"
+              title="Your AI key"
+              sub="Your interviews, marks and vivas can run on your own free Groq key."
+            >
+              <AiKeySettings candidate={candidate} />
+            </Section>
+          )}
 
           <Section
             id="courses"
