@@ -235,6 +235,55 @@ export function deliverToOutbox(file: string): (email: string, code: string) => 
   };
 }
 
+/* ── the identity a module can check ──────────────────────────────────── */
+
+/** How long a forwarded identity is good for. One request, with room for a slow one. */
+export const IDENTITY_TTL_S = 60;
+
+export interface SignedIdentity {
+  role: Role;
+  sub: string;
+  /** Seconds since the epoch. */
+  exp: number;
+}
+
+const mac = (secret: string, text: string) => createHmac("sha256", secret).update(text).digest("base64url");
+
+/** `v1.<payload>.<mac>`: who the door says is calling, for a minute. A module that
+ *  holds the same secret can check it; nothing else a browser sends can stand in. */
+export function signIdentity(who: Identity, secret: string, now = Date.now()): string {
+  const payload = Buffer.from(
+    JSON.stringify({ role: who.role, sub: who.subject, exp: Math.floor(now / 1000) + IDENTITY_TTL_S }),
+  ).toString("base64url");
+  return `v1.${payload}.${mac(secret, `v1.${payload}`)}`;
+}
+
+export function verifyIdentity(header: string | undefined, secret: string, now = Date.now()): SignedIdentity | null {
+  const parts = (header ?? "").split(".");
+  if (parts.length !== 3 || parts[0] !== "v1") return null;
+  const [, payload, given] = parts as [string, string, string];
+  const want = mac(secret, `v1.${payload}`);
+  const a = Buffer.from(given);
+  const b = Buffer.from(want);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const claim = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as SignedIdentity;
+    if (!ROLES.includes(claim.role) || !claim.sub || claim.exp * 1000 < now) return null;
+    return claim;
+  } catch {
+    return null;
+  }
+}
+
+/** The key that signs forwarded identities: IDENTITY_SECRET, or one derived from
+ *  the session secret so a deployment with only AUTH_SECRET still works. Backends
+ *  that verify need the same value, so a deployment should set IDENTITY_SECRET. */
+export function identitySecret(env: Record<string, string | undefined>, sessionSecret: string): string {
+  return env.IDENTITY_SECRET?.trim() || createHmac("sha256", sessionSecret).update("identity-v1").digest("hex");
+}
+
+export const MIN_SECRET_LENGTH = 32;
+
 /** The signing secret: AUTH_SECRET, or a fresh one each start (sessions then
  *  end when the shell restarts, which is the safe direction). */
 export function authSecret(env: Record<string, string | undefined> = process.env): string {

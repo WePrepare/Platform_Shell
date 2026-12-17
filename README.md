@@ -129,7 +129,17 @@ npm start
 changing them. Where it differs from the dev server:
 
 - sign-in is always by emailed code. There is no demo mode, whatever `AUTH_MODE` says;
-- it will not start without `AUTH_DOMAINS`;
+- it will not start without `AUTH_DOMAINS`, or without `AUTH_SECRET` (at least 32 characters, the same on every
+  shell instance). `AUTH_ALLOW_EPHEMERAL_SECRET=1` allows a throwaway secret for a local run: sessions then end on restart;
+- every proxied request carries `X-Identity`, the cookie's identity signed with `IDENTITY_SECRET` and good for
+  60 seconds (`v1.<payload>.<mac>`, HMAC-SHA256). A module that verifies it need not trust `X-Role`. Unset,
+  `IDENTITY_SECRET` is derived from `AUTH_SECRET`; set it explicitly where backends verify, so they hold the same value;
+- a module that does not answer gets **503** with `Retry-After: 5`, so "deploying" is distinguishable from "crashed";
+- one JSON line per `/auth`, `/v1` and `/sys` request goes to stdout (time, method, path without its query, status,
+  milliseconds, module), with no cookie, identity or query string;
+- every response carries `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN` and a `Permissions-Policy` that
+  allows the microphone and camera to this site and the embedded apps only; `Strict-Transport-Security` is added
+  when the proxy in front sends `X-Forwarded-Proto: https`;
 - `/v1` and `/sys` answer 401 without a session;
 - the session cookie is `Secure`, so put TLS in front (plain http works only on localhost);
 - the audit service token is added only for a signed-in member of staff;
@@ -142,7 +152,10 @@ changing them. Where it differs from the dev server:
 | `SHELL_HOST` | default `127.0.0.1` |
 | `SHELL_DIST` | default `dist` |
 | `AUTH_DOMAINS` | required; as above |
-| `AUTH_SECRET`, `AUTH_STAFF`, `AUDIT_SERVICE_TOKEN` | as above |
+| `AUTH_SECRET` | required, 32+ characters |
+| `IDENTITY_SECRET` | signs `X-Identity`; default derived from `AUTH_SECRET` |
+| `AUTH_ALLOW_EPHEMERAL_SECRET` | `1` to start without `AUTH_SECRET` (local runs only) |
+| `AUTH_STAFF`, `AUDIT_SERVICE_TOKEN` | as above |
 | `VITE_GD_WEB_URL` | at **build** time: where `/gd` frames Group Discussion from |
 
 ---
