@@ -37,6 +37,8 @@ import { dailyReminderIcs, downloadIcs } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
 import { CoursePicker } from "../ui/CoursePicker";
 import { PhotoSettings } from "../ui/PhotoSettings";
+import { AiKeySettings } from "../ui/AiKeySettings";
+import { useAiKey } from "../lib/aiKey";
 import { DrivePicker } from "../ui/DrivePicker";
 import { RovixSettings } from "@ai/m21";
 
@@ -77,6 +79,7 @@ const field =
 const STUDENT_SECTIONS: [string, string][] = [
   ["photo", "Picture"],
   ["profile", "Profile"],
+  ["ai-key", "AI key"],
   ["courses", "Courses"],
   ["drives", "Drives"],
   ["rhythm", "Goal and reminder"],
@@ -152,6 +155,8 @@ export function Settings() {
   const [wiping, setWiping] = useState(false);
   const [wiped, setWiped] = useState<EraseOutcome[] | null>(null);
   const curricula = useCurricula();
+  // `null` is an M04 without the route yet: no panel and no way in to one.
+  const keysHere = useAiKey(candidate).data !== null;
 
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -250,7 +255,7 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Settings" subtitle="Your profile, your goals, and your data." />
-      <SectionIndex sections={STUDENT_SECTIONS} />
+      <SectionIndex sections={keysHere ? STUDENT_SECTIONS : STUDENT_SECTIONS.filter(([id]) => id !== "ai-key")} />
 
       {profile.isLoading ? (
         <SkeletonRows label="Loading your settings" rows={4} className="mt-8" />
@@ -343,6 +348,16 @@ export function Settings() {
               {email && <p className="text-xs text-ink-faint">Signed in with {email}.</p>}
             </form>
           </Section>
+
+          {keysHere && (
+            <Section
+              id="ai-key"
+              title="Your AI key"
+              sub="Your interviews, marks and vivas can run on your own free Groq key."
+            >
+              <AiKeySettings candidate={candidate} />
+            </Section>
+          )}
 
           <Section
             id="courses"

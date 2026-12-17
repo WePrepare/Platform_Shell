@@ -87,6 +87,8 @@ import { GoalsTodayCard } from "@ai/m22";
 import { ReportsTodayCard } from "@ai/m24";
 
 import { firstName } from "../lib/account";
+import { useAiKey } from "../lib/aiKey";
+import { keyNotice } from "../lib/aiKeyState";
 import { useTrackTitles } from "../lib/tracks";
 import { coversLine, practisable, practiseCourseLink } from "../lib/courses";
 import { countdownLabel, daysUntil, downloadIcs, driveIcs, milestones, nextDrive } from "../lib/goals";
@@ -103,6 +105,7 @@ import {
   thisWeek,
   writeGoal,
 } from "../lib/practice";
+import { AiKeyNotice } from "../ui/AiKeyNotice";
 import { Flame } from "../ui/Frame";
 import { dayKey, instant } from "../lib/practice";
 
@@ -1397,6 +1400,7 @@ export function Home() {
   const candidate = candidateIdOf(session);
   const profile = useProfile(candidate);
   const history = useHistory(120, Boolean(candidate));
+  const aiKey = useAiKey(candidate);
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   if (!candidate) {
@@ -1445,7 +1449,12 @@ export function Home() {
           comes first; nothing at all when there is none. */}
       <CounselNudge className="mt-5" />
 
-      <Nudges candidate={candidate} profile={profile.data} />
+      {/* One line at a time. An interview that will not run comes first; the others wait for it. */}
+      {keyNotice(aiKey.data) ? (
+        <AiKeyNotice candidate={candidate} className="mt-6" />
+      ) : (
+        <Nudges candidate={candidate} profile={profile.data} />
+      )}
 
       {history.isLoading ? (
         <SkeletonCards label="Loading your day" cards={3} className="mt-7" />
