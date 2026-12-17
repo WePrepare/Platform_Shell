@@ -30,10 +30,10 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: ["?"], label: "Show these shortcuts" },
 ];
 
-function typing(target: EventTarget | null): boolean {
+export function isTypingTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
-    (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+    (target.isContentEditable || !!target.closest('input, textarea, select, [role="textbox"], .monaco-editor'))
   );
 }
 
@@ -45,7 +45,7 @@ export function useShortcuts(onHelp: () => void, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) return;
       const key = event.key.toLowerCase();
       if (pendingG.current !== null) {
         window.clearTimeout(pendingG.current);
