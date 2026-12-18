@@ -2,8 +2,9 @@
  * `/system-design`: the System Design IRL series (M08's story track).
  *
  * One concept per episode, told through how a real company met a real problem.
- * Only what exists is shown as out: the pilot video is S1E05. Every season
- * without an episode out says "Coming soon". Counts come from
+ * Only what exists is shown as out: the pilot video S1E05, and S4E05 (a draft
+ * until a person re-checks its source). Every season without an episode out
+ * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
  * 18 waiting on a source).
  *
@@ -27,7 +28,7 @@ const SEASONS: { n: number; title: string; topics: string; episodes: number; out
   { n: 1, title: "How the internet serves you", topics: "Request journey, DNS, API styles, back-of-envelope estimation, the nines.", episodes: 7, out: 1 },
   { n: 2, title: "Your first scale-up", topics: "Scaling out, load balancing, SQL vs NoSQL, caching, CDN.", episodes: 7, out: 0 },
   { n: 3, title: "Handling real traffic", topics: "Eviction, blob storage, queues, rate limiting, real-time, replication.", episodes: 6, out: 0 },
-  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9, out: 0 },
+  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9, out: 1 },
   { n: 5, title: "When things break", topics: "Failover, retries, circuit breakers, idempotency, chaos, postmortems.", episodes: 9, out: 0 },
   { n: 6, title: "Distributed systems internals", topics: "Consensus, quorums, conflict resolution, LSM trees, global consistency.", episodes: 5, out: 0 },
   { n: 7, title: "Interview mastery", topics: "The five-phase framework and full walkthroughs: chat, streaming, ride-hailing.", episodes: 4, out: 0 },
@@ -35,27 +36,68 @@ const SEASONS: { n: number; title: string; topics: string; episodes: number; out
 
 const TOTAL = SEASONS.reduce((sum, s) => sum + s.episodes, 0);
 
-/** Season 1's verified episodes (plan_in_depth/Series_System_Design_IRL.md). Only S1E05 is a finished video. */
-const EPISODES: { code: string; title: string; concept: string; video?: { src: string; poster: string; blurb: string } }[] = [
+type Video = { src: string; poster: string; blurb: string; seconds: number };
+type Episode = { code: string; title: string; concept: string; video?: Video; draft?: boolean };
+
+/**
+ * The verified episodes of each season that has one out (plan_in_depth/Series_System_Design_IRL.md).
+ * `draft` marks a finished video whose source a person has not yet re-checked.
+ */
+const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
   {
-    code: "S1E05",
-    title: "How many messages is a lot?",
-    concept: "Back-of-envelope estimation",
-    video: {
-      src: "/media/S1E05.mp4",
-      poster: "/media/S1E05_poster.jpg",
-      blurb: "Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures). 89 seconds, one idea.",
-    },
+    season: 1,
+    title: "How the internet serves you",
+    episodes: [
+      {
+        code: "S1E05",
+        title: "How many messages is a lot?",
+        concept: "Back-of-envelope estimation",
+        video: {
+          src: "/media/S1E05.mp4",
+          poster: "/media/S1E05_poster.jpg",
+          blurb: "Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures). 89 seconds, one idea.",
+          seconds: 89,
+        },
+      },
+      { code: "S1E01", title: "You tap Order. What actually happens?", concept: "The request journey" },
+      { code: "S1E02", title: "How does a name become a machine?", concept: "DNS, TCP/UDP, HTTP" },
+      { code: "S1E03", title: "Why three ways to ask for the same data?", concept: "REST, gRPC, GraphQL" },
+      { code: "S1E06", title: "What does 99.9% really cost you?", concept: "Latency, throughput, the nines" },
+      { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
+      { code: "S1E08", title: "Capstone: draw version 0", concept: "Redraw it on the canvas" },
+    ],
   },
-  { code: "S1E01", title: "You tap Order. What actually happens?", concept: "The request journey" },
-  { code: "S1E02", title: "How does a name become a machine?", concept: "DNS, TCP/UDP, HTTP" },
-  { code: "S1E03", title: "Why three ways to ask for the same data?", concept: "REST, gRPC, GraphQL" },
-  { code: "S1E06", title: "What does 99.9% really cost you?", concept: "Latency, throughput, the nines" },
-  { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
-  { code: "S1E08", title: "Capstone: draw version 0", concept: "Redraw it on the canvas" },
+  {
+    season: 4,
+    title: "Scaling data",
+    episodes: [
+      {
+        code: "S4E05",
+        title: "How does Uber find the nearest driver?",
+        concept: "Geospatial indexing",
+        draft: true,
+        video: {
+          src: "/media/S4E05.mp4",
+          poster: "/media/S4E05_poster.jpg",
+          blurb:
+            "Geospatial indexing with H3, told through Uber Engineering's H3 post (27 Jun 2018). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 50 seconds.",
+          seconds: 50,
+        },
+      },
+      { code: "S4E01", title: "When one database isn't enough", concept: "Sharding" },
+      { code: "S4E02", title: "Add a server without moving everything", concept: "Consistent hashing" },
+      { code: "S4E03", title: "Never lose an item in the cart", concept: "Consistency models" },
+      { code: "S4E04", title: "How do you number a billion tweets?", concept: "Unique IDs" },
+      { code: "S4E07", title: "When one key gets all the traffic", concept: "Hot keys and hot partitions" },
+      { code: "S4E08", title: "Counting without touching the disk", concept: "Bloom filters" },
+      { code: "S4E09", title: "Design the data first", concept: "Data modelling" },
+      { code: "S4E10", title: "Capstone: match riders and drivers", concept: "Redraw it on the canvas" },
+    ],
+  },
 ];
 
-type Episode = (typeof EPISODES)[number];
+const OUT_TOTAL = SHELVES.reduce((n, sh) => n + sh.episodes.filter((e) => e.video).length, 0);
+
 
 /** A vertical player over the page, the way a short opens: big, centred, one thing to watch. */
 function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: () => void; onPractice: () => void }) {
@@ -94,7 +136,10 @@ function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: (
         </video>
         <div className="hidden w-64 pb-2 text-white lg:block">
           {/* The code in the code face: in the text face a small "1" read as "I" ("SIE01"). */}
-          <span className="text-xs text-white/60"><span className="font-mono">{episode.code}</span> · Season 1</span>
+          <span className="text-xs text-white/60">
+            <span className="font-mono">{episode.code}</span> · Season {Number(episode.code.slice(1, 2))}
+            {episode.draft ? " · Draft" : ""}
+          </span>
           <h2 className="mt-2 text-2xl font-light leading-tight tracking-[-0.01em]">{episode.title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-white/70">{v.blurb}</p>
           <button
@@ -177,51 +222,53 @@ export function SystemDesign() {
         <Practice />
       ) : (
         <div className="mt-8 space-y-10">
-          <section aria-label="Episodes">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="text-sm font-semibold text-ink">Season 1 · How the internet serves you</h2>
-              <span className="text-xs tabular-nums text-ink-faint">1 of {EPISODES.length} out</span>
-            </div>
-            <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-3">
-              {EPISODES.map((e) => {
-                const out = Boolean(e.video);
-                const face = "relative block aspect-[9/16] w-[9.5rem] shrink-0 snap-start overflow-hidden rounded-xl border border-line text-left sm:w-44";
-                return (
-                  <li key={e.code} className="shrink-0">
-                    {out ? (
-                      <button
-                        type="button"
-                        onClick={() => setWatching(e)}
-                        aria-label={`Watch ${e.code}: ${e.title}`}
-                        className={`${face} bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
-                      >
-                        <img src={e.video!.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                        <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                        <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">New</span>
-                        <span className="absolute inset-0 flex items-center justify-center">
-                          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black shadow">
-                            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                              <path d="M8 5v14l11-7z" fill="currentColor" />
-                            </svg>
+          {SHELVES.map((shelf) => (
+            <section key={shelf.season} aria-label={`Season ${shelf.season} episodes`}>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-sm font-semibold text-ink">Season {shelf.season} · {shelf.title}</h2>
+                <span className="font-mono text-xs text-ink-faint">{shelf.episodes.filter((e) => e.video).length} of {shelf.episodes.length} out</span>
+              </div>
+              <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-3">
+                {shelf.episodes.map((e) => {
+                  const out = Boolean(e.video);
+                  const face = "relative block aspect-[9/16] w-[9.5rem] shrink-0 snap-start overflow-hidden rounded-xl border border-line text-left sm:w-44";
+                  return (
+                    <li key={e.code} className="shrink-0">
+                      {out ? (
+                        <button
+                          type="button"
+                          onClick={() => setWatching(e)}
+                          aria-label={`Watch ${e.code}: ${e.title}`}
+                          className={`${face} bg-black shadow-md transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+                        >
+                          <img src={e.video!.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                          <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                          <span className="absolute left-2 top-2 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[0.625rem] text-white">{e.draft ? "Draft" : "New"}</span>
+                          <span className="absolute inset-0 flex items-center justify-center">
+                            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black shadow">
+                              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M8 5v14l11-7z" fill="currentColor" />
+                              </svg>
+                            </span>
                           </span>
-                        </span>
-                      </button>
-                    ) : (
-                      <div className={`${face} flex flex-col justify-between bg-surface-sunken p-3`} aria-label={`${e.code}: ${e.title}, coming soon`}>
-                        <span className="font-mono text-xs text-ink-faint">{e.code}</span>
-                        <span className="text-sm font-semibold leading-snug text-ink-soft">{e.concept}</span>
-                        <span className="self-start rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft">Coming soon</span>
+                        </button>
+                      ) : (
+                        <div className={`${face} flex flex-col justify-between bg-surface-sunken p-3`} aria-label={`${e.code}: ${e.title}, coming soon`}>
+                          <span className="font-mono text-[0.625rem] text-ink-faint">{e.code}</span>
+                          <span className="text-sm font-semibold leading-snug text-ink-soft">{e.concept}</span>
+                          <span className="self-start rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft">Coming soon</span>
+                        </div>
+                      )}
+                      <div className="mt-2 w-[9.5rem] sm:w-44">
+                        <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink" : "text-ink-soft"}`}>{e.title}</div>
+                        <div className="mt-0.5 font-mono text-xs text-ink-faint">{out ? `${e.code} · ${e.video!.seconds} s` : e.code}</div>
                       </div>
-                    )}
-                    <div className="mt-2 w-[9.5rem] sm:w-44">
-                      <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink" : "text-ink-soft"}`}>{e.title}</div>
-                      <div className="mt-0.5 text-xs tabular-nums text-ink-faint"><span className="font-mono">{e.code}</span>{out ? " · 89 s" : ""}</div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
 
           <section aria-label="Seasons">
             <div className="flex items-baseline justify-between gap-4">
@@ -266,8 +313,9 @@ export function SystemDesign() {
           )}
 
           <p className="max-w-xl text-xs leading-relaxed text-ink-soft">
-            Each episode is simplified, based on public sources only, and lists its sources and an as-of date. Only the
-            pilot is a finished video so far; the rest are coming soon.
+            Each episode is simplified, based on public sources only, and lists its sources and an as-of date. {OUT_TOTAL}{" "}
+            videos are finished so far: the S1E05 pilot, and S4E05, a draft until its source is re-checked. The rest are
+            coming soon.
           </p>
         </div>
       )}

@@ -58,6 +58,7 @@ import {
   type IconName,
   type MasteryState,
 } from "@ai/core";
+import { m09Paths, useEdition } from "@ai/m09";
 import { useCandidateResumes } from "@ai/m01";
 import {
   useBottlenecks,
@@ -1395,6 +1396,29 @@ function Platform({ staff = false }: { staff?: boolean }) {
 
 /* ─────────────────────────────── the page ─────────────────────────────── */
 
+function TodayInAiCard() {
+  const edition = useEdition(null);
+  const latest = edition.data;
+  const lead = latest?.cards.find((card) => !card.withdrawn);
+  const date = latest && new Intl.DateTimeFormat(undefined, {
+    day: "numeric", month: "short", timeZone: "UTC",
+  }).format(new Date(latest.date));
+
+  return (
+    <section aria-labelledby="today-in-ai" className="panel mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+      <div className="min-w-0">
+        <h2 id="today-in-ai" className="text-sm font-semibold text-ink">Today in AI</h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          {lead ? <>{date} edition · {lead.headline}</> : edition.isPending ? "Loading the latest briefing…" : "Browse the AI research briefings."}
+        </p>
+      </div>
+      <Link to={m09Paths.today()} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand hover:underline">
+        Open briefing <span className="sr-only"> for Today in AI</span>
+      </Link>
+    </section>
+  );
+}
+
 export function Home() {
   const session = useSession();
   const candidate = candidateIdOf(session);
@@ -1455,6 +1479,7 @@ export function Home() {
       ) : (
         <Nudges candidate={candidate} profile={profile.data} />
       )}
+      <TodayInAiCard />
 
       {history.isLoading ? (
         <SkeletonCards label="Loading your day" cards={3} className="mt-7" />

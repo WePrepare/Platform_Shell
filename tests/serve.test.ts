@@ -58,13 +58,16 @@ for (const [name, value] of [["unset", ""], ["badly typed", "*.college.edu"]] as
   closed.stop();
 }
 
-const up = await start({ SHELL_DIST: dist, PORT: "0", AUTH_MODE: "demo", AUTH_DOMAINS: "college.edu" });
+const noSecret = await start({ SHELL_DIST: dist, PORT: "0", AUTH_DOMAINS: "college.edu" });
+check("without AUTH_SECRET it will not start", [noSecret.code, noSecret.output().includes("AUTH_SECRET")], [1, true]);
+noSecret.stop();
+
+const up = await start({ SHELL_DIST: dist, PORT: "0", AUTH_MODE: "demo", AUTH_DOMAINS: "college.edu", AUTH_SECRET: "s".repeat(32) });
 check("it listens, on this machine only", up.url?.startsWith("http://127.0.0.1:"), true);
 if (up.url) {
   check("it serves the build", (await (await fetch(up.url)).text()).includes("<title>shell</title>"), true);
   check("AUTH_MODE=demo does not open it", await (await fetch(`${up.url}/auth/me`)).json(), { mode: "email", session: null });
 }
-check("it says an unset secret ends sessions on restart", up.output().includes("AUTH_SECRET"), true);
 check("it says where the codes go", up.output().includes("auth_outbox.log"), true);
 up.stop();
 
@@ -74,7 +77,7 @@ if (externalAddresses().length) {
   await new Promise<void>((done) => exposed.listen(0, "0.0.0.0", done));
   const api = { m01: (exposed.address() as AddressInfo).port };
   writeFileSync(join(dist, ".routes.json"), JSON.stringify({ api, owner: {}, screenOwner: {} }));
-  const warned = await start({ SHELL_DIST: dist, PORT: "0", AUTH_DOMAINS: "college.edu" });
+  const warned = await start({ SHELL_DIST: dist, PORT: "0", AUTH_DOMAINS: "college.edu", AUTH_SECRET: "s".repeat(32) });
   for (let i = 0; i < 30 && !warned.output().includes("WARNING: m01"); i++) await new Promise((done) => setTimeout(done, 100));
   check("an exposed module port is named", warned.output().includes("WARNING: m01"), true);
   warned.stop();
@@ -82,5 +85,12 @@ if (externalAddresses().length) {
 } else {
   console.log("SKIP an exposed module port is named: this machine has no network address");
 }
+
+const ephemeral = await start({ SHELL_DIST: dist, PORT: "0", AUTH_DOMAINS: "college.edu", AUTH_ALLOW_EPHEMERAL_SECRET: "1" });
+check("a throwaway secret needs asking for", [ephemeral.url?.startsWith("http://127.0.0.1:"), ephemeral.output().includes("end when the shell restarts")], [true, true]);
+ephemeral.stop();
+const short = await start({ SHELL_DIST: dist, PORT: "0", AUTH_DOMAINS: "college.edu", AUTH_SECRET: "short" });
+check("a short secret is refused", [short.code, short.output().includes("at least 32")], [1, true]);
+short.stop();
 
 rmSync(dist, { recursive: true, force: true });

@@ -49,6 +49,7 @@ import { m02Routes } from "@ai/m02";
 import { m03Routes } from "@ai/m03";
 import { m04Routes, usePracticeConsent, useProfile } from "@ai/m04";
 import { MockTargetsContext, m06Routes, type MockTarget } from "@ai/m06";
+import { isM09Room, m09Paths, m09Routes } from "@ai/m09";
 import { m10Routes } from "@ai/m10";
 import { m11Routes } from "@ai/m11";
 import { m13Routes } from "@ai/m13";
@@ -161,6 +162,7 @@ const STUDENT_NAV: FrameNavGroup[] = [
     items: [
       COMPANIES,
       JD,
+      { to: m09Paths.today(), label: "Today in AI", icon: "document", match: m09Paths.home },
       { to: "/oa", label: "Aptitude practice", icon: "listChecks", match: "/oa" },
       { to: "/resume", label: "Resume", icon: "document", match: "/resumes" },
       LIBRARY,
@@ -232,6 +234,7 @@ const STUDENT_ONLY = [
   "/resumes",
   "/me",
   "/skipped",
+  m09Paths.home,
 ];
 const STAFF_TOO = new Set(["/mock/system", "/integrity/review"]);
 
@@ -368,7 +371,7 @@ function AppCrashed() {
  * Derived by subtraction from core's registry, because the registry's own
  * `live` flags are stale — it still marks M01, M02 and M13 as unbuilt.
  */
-const BUILT = new Set(["M01", "M02", "M03", "M04", "M05", "M06", "M10", "M11", "M13", "M14", "M15", "M16", "M17", "M18", "M20"]);
+const BUILT = new Set(["M01", "M02", "M03", "M04", "M05", "M06", "M09", "M10", "M11", "M13", "M14", "M15", "M16", "M17", "M18", "M20"]);
 const PLACEHOLDERS = MODULES.filter((m) => !BUILT.has(m.id));
 
 /*
@@ -410,7 +413,7 @@ function useInRoom(): boolean {
   const { sid, notes, status } = useInterviewOnPage();
   if (sid) return !notes && status !== "ended";
   if (/^\/viva\/[^/]+$/.test(location.pathname)) return !/^\/viva\/(new|progress)$/.test(location.pathname);
-  return location.pathname === "/gd";
+  return isM09Room(location.pathname) || location.pathname === "/gd";
 }
 
 /*
@@ -561,6 +564,7 @@ function App() {
         {m03Routes}
         {m04Routes}
         {m06Routes}
+        {m09Routes}
         {m10Routes}
         {m11Routes}
         {m13Routes}
@@ -572,6 +576,7 @@ function App() {
         <Route path="/m18" element={<Navigate to="/integrity" replace />} />
         {m20Routes}
         {m22Routes}
+        <Route path="/m09" element={<Navigate to={m09Paths.today()} replace />} />
         {m24Routes}
 
         {PLACEHOLDERS.map((m) => (

@@ -36,6 +36,12 @@ check(
   [8101, 8190, "m03", "m13", "m02"],
 );
 
+check(
+  "M09 owns the briefing and viva API prefixes in the production routing table",
+  [routes.api?.m09, routes.owner?.["ai-daily"], routes.owner?.["ai-research"], routes.screenOwner?.["ai-research"]],
+  [8109, "m09", "m09", "m09"],
+);
+
 check("and the origins /gd and the system design canvas frame", routes.frames, ["http://localhost:5214", "http://127.0.0.1:8787"]);
 
 /* The dev server's door: demo by default, and a cookie plain http can carry. */

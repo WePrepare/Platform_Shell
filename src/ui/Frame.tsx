@@ -51,7 +51,7 @@ import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolde
 import { toggleTheme, useTheme } from "../lib/theme";
 import { AccentButton } from "./AccentPicker";
 import { CommandPalette, type PaletteItem } from "./CommandPalette";
-import { ShortcutsDialog, useShortcuts } from "./Shortcuts";
+import { isTypingTarget, ShortcutsDialog, useShortcuts } from "./Shortcuts";
 import { TopProgress } from "./TopProgress";
 
 export interface FrameNavItem {
@@ -419,9 +419,7 @@ export function Frame({
   const [palette, setPalette] = useState(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const typing =
-        event.target instanceof HTMLElement &&
-        (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
+      const typing = isTypingTarget(event.target);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPalette((open) => !open);
