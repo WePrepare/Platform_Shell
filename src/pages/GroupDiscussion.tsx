@@ -20,10 +20,12 @@ import { useProfile } from "@ai/m04";
 /** GD's web app. Read from env, like every other address here. */
 const GD_WEB = (import.meta.env.VITE_GD_WEB_URL as string | undefined) ?? "http://localhost:5214";
 
-export function GroupDiscussion() {
-  const session = useSession();
-  const candidate = candidateIdOf(session);
-  const profile = useProfile(candidate);
+/**
+ * Whether GD is answering: its backend and its web app. The page asks it to choose between the offline notice and
+ * the frame; the shell's frame asks it to decide whether `/gd` is a room (no menu) or a page that needs its menu.
+ * One cache entry each, so both asking costs one request. `enabled` is false anywhere but `/gd`.
+ */
+export function useGroupDiscussionStatus(enabled = true) {
   // Any answer means it is running; `degraded` is GD's word for "no Redis",
   // which its no-Docker mode runs without.
   const health = useQuery({
@@ -35,6 +37,7 @@ export function GroupDiscussion() {
     },
     retry: false,
     staleTime: 10_000,
+    enabled,
   });
   // GD's backend can be up while its web app is not (2026-12-10: the frame then showed a loading cloud for
   // good). A cross-origin request without CORS still tells us whether anything answers on that port.
@@ -43,7 +46,16 @@ export function GroupDiscussion() {
     queryFn: () => fetch(GD_WEB, { mode: "no-cors", signal: AbortSignal.timeout(6000) }).then(() => true),
     retry: false,
     staleTime: 10_000,
+    enabled,
   });
+  return { health, web, offline: health.isError || web.isError };
+}
+
+export function GroupDiscussion() {
+  const session = useSession();
+  const candidate = candidateIdOf(session);
+  const profile = useProfile(candidate);
+  const { health, web } = useGroupDiscussionStatus();
 
   if (!candidate) return null; // staff are routed to the student-only notice
   if (health.isLoading || web.isLoading || profile.isLoading) {
