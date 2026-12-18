@@ -35,7 +35,6 @@ import {
   Icon,
   ROLE_LABEL,
   candidateIdOf,
-  signOut,
   useSession,
   type IconName,
   type Session,
@@ -45,7 +44,8 @@ import { SelfPhotoContext, useHistory } from "@ai/m06";
 import { HostShellContext, type HostShell, type RailPayload } from "@ai/m15";
 import { openRovix, startTour } from "@ai/m21";
 
-import { readEmail, writeEmail } from "../lib/account";
+import { readEmail } from "../lib/account";
+import { useSignOut } from "./useSignOut";
 import { currentStreak, practiceDays } from "../lib/practice";
 import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
 import { toggleTheme, useTheme } from "../lib/theme";
@@ -229,7 +229,7 @@ function Logo() {
  */
 function AccountCard() {
   const session = useSession();
-  const navigate = useNavigate();
+  const logout = useSignOut();
   const location = useLocation();
   const name = useDisplayName(session);
   const photo = useSelfPhoto(session);
@@ -261,17 +261,15 @@ function AccountCard() {
         </Link>
         <button
           type="button"
-          onClick={() => {
-            writeEmail(null);
-            signOut();
-            navigate("/signin");
-          }}
+          disabled={logout.busy}
+          onClick={logout.leave}
           className={linkClass}
           title="Sign out"
         >
           <Icon name="arrowLeft" size={14} />
           Out
         </button>
+        {logout.error && <p role="alert">{logout.error}</p>}
       </div>
     </div>
   );

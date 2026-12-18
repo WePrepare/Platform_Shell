@@ -17,7 +17,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ErrorNote, Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
+import { ErrorNote, Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, useSession } from "@ai/core";
 import {
   downloadMyData,
   useCurricula,
@@ -29,7 +29,8 @@ import {
   type ProfileDrive,
 } from "@ai/m04";
 
-import { readEmail, writeEmail } from "../lib/account";
+import { readEmail } from "../lib/account";
+import { useSignOut } from "../ui/useSignOut";
 import { DELETE_LABEL_SAYS_EVERYTHING, eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
 import { failureLines, worthRetrying } from "../lib/eraseOutcome";
 import { SEMESTERS, defaultCourses, programmeLabel, semesterOf, yearForSemester } from "../lib/courses";
@@ -146,6 +147,7 @@ export function Settings() {
   const session = useSession();
   const candidate = candidateIdOf(session);
   const navigate = useNavigate();
+  const logout = useSignOut();
   const { hash } = useLocation();
   const profile = useProfile(candidate);
   const save = useSaveProfile(candidate);
@@ -214,14 +216,13 @@ export function Settings() {
         <Section id="account" title="Account">
           <button
             type="button"
-            onClick={() => {
-              signOut();
-              navigate("/signin");
-            }}
+            disabled={logout.busy}
+            onClick={logout.leave}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm text-ink hover:border-line-strong"
           >
             <Icon name="arrowLeft" size={15} /> Sign out
           </button>
+          {logout.error && <p role="alert">{logout.error}</p>}
         </Section>
       </div>
     );
@@ -622,15 +623,13 @@ export function Settings() {
           <Section id="account" title="Account">
             <button
               type="button"
-              onClick={() => {
-                writeEmail(null);
-                signOut();
-                navigate("/signin");
-              }}
+              disabled={logout.busy}
+              onClick={logout.leave}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3.5 text-sm text-ink hover:border-line-strong"
             >
               <Icon name="arrowLeft" size={15} /> Sign out
             </button>
+            {logout.error && <p role="alert">{logout.error}</p>}
           </Section>
         </>
       )}
