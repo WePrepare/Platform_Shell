@@ -25,7 +25,16 @@ export function createCodeDelivery(options: CodeDeliveryOptions): (email: string
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("SMTP_PORT must be a valid port number.");
   if (!user || !pass || !mailFrom) throw new Error("SMTP_USER, SMTP_PASS, and MAIL_FROM are required when SMTP_HOST is set.");
 
-  const transport = options.transport ?? nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
+  const transport = options.transport ?? nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    requireTLS: port !== 465,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+    auth: { user, pass },
+  });
   const fallback = deliverToOutbox(options.file);
   return async (email, code) => {
     const recipient = normaliseEmail(email);

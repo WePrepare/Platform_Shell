@@ -21,7 +21,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.0",
-    "nodemailer": "^7.0.3"
+    "nodemailer": "^7.0.13"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

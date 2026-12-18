@@ -1,6 +1,9 @@
+import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mock } from "node:test";
+import nodemailer from "nodemailer";
 
 import { createCodeDelivery } from "../server/mail.ts";
 
@@ -9,6 +12,21 @@ const outbox = join(dir, "auth_outbox.log");
 try {
   let sent: unknown;
   const env = { SMTP_HOST: "smtp.example.test", SMTP_PORT: "587", SMTP_USER: "sender", SMTP_PASS: "secret", MAIL_FROM: "sender@example.test" };
+  const factory = mock.method(nodemailer, "createTransport");
+  try {
+    for (const port of [587, 465, 2525]) {
+      createCodeDelivery({ file: outbox, env: { ...env, SMTP_PORT: String(port) } });
+      const config = factory.mock.calls.at(-1)!.arguments[0];
+      assert.equal(config.secure, port === 465);
+      assert.equal(config.requireTLS, port !== 465);
+      assert.equal(config.connectionTimeout, 10000);
+      assert.equal(config.greetingTimeout, 10000);
+      assert.equal(config.socketTimeout, 20000);
+    }
+    console.log("✓ SMTP enforces TLS and limits connection, greeting and socket waits");
+  } finally {
+    factory.mock.restore();
+  }
   const delivery = createCodeDelivery({ file: outbox, env, transport: { sendMail: async (message) => { sent = message; } } });
   await delivery("  Person@Gmail.com ", "123456");
   const message = sent as { from: string; to: string; subject: string; text: string };
