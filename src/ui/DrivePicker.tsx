@@ -113,7 +113,7 @@ export function DrivePicker({
         </ul>
       )}
 
-      <div className="rounded-xl border border-dashed border-line p-4">
+      <div className="rounded-xl border border-line p-4">
         <div className="relative">
           {companyName ? (
             // Not a <label>: a label hands every click inside it to its first

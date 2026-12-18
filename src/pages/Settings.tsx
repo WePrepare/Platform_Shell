@@ -8,18 +8,20 @@
  * profile and consent tables, so it is the same on every device.
  *
  * Delete is the one place a confirmation asks for typing: it is the hard
- * delete (M04 removes the rows, and the numbers cannot come back), and a
- * button that does that on one click is how somebody loses a semester.
+ * delete (every module removes its rows, and the numbers cannot come back), and a
+ * button that does that on one click is how somebody loses a semester. Until
+ * 2026-12-10 it asked M04 alone, and every answer, mark and resume stayed
+ * where it was; `lib/erase.ts` asks every module that keeps something.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
+import { ErrorNote, Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
 import {
   downloadMyData,
   useCurricula,
   useCurriculum,
-  useDeleteMyData,
   useGrantConsent,
   usePracticeConsent,
   useProfile,
@@ -28,6 +30,8 @@ import {
 } from "@ai/m04";
 
 import { readEmail, writeEmail } from "../lib/account";
+import { DELETE_LABEL_SAYS_EVERYTHING, eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
+import { failureLines, worthRetrying } from "../lib/eraseOutcome";
 import { SEMESTERS, defaultCourses, programmeLabel, semesterOf, yearForSemester } from "../lib/courses";
 import { dailyReminderIcs, downloadIcs } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
@@ -53,7 +57,7 @@ function Section({
 }) {
   return (
     // scroll-mt: opened at "#rovix", a section starts below the sticky top bar, not under it.
-    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-20 gap-4 border-b border-line py-8 last:border-0 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-32 gap-4 border-b border-line py-8 last:border-0 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <div>
         <h2 id={`${id}-h`} className="text-sm font-semibold text-ink">
           {title}
@@ -69,6 +73,63 @@ function Section({
 // label's line instead of under it, which no other field on the page did.
 const field =
   "mt-1.5 block h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand";
+
+/** The page's sections, for the index under the title (2026-12-10): ten
+ *  sections over 4,300 px, with "Your data" last, had no way to jump. */
+const STUDENT_SECTIONS: [string, string][] = [
+  ["photo", "Picture"],
+  ["profile", "Profile"],
+  ["ai-key", "AI key"],
+  ["courses", "Courses"],
+  ["drives", "Drives"],
+  ["rhythm", "Goal and reminder"],
+  ["appearance", "Appearance"],
+  ["rovix", "Rovix"],
+  ["voice", "Voice"],
+  ["privacy", "Your data"],
+  ["account", "Account"],
+];
+
+function SectionIndex({ sections }: { sections: [string, string][] }) {
+  // The section you are reading, lit in the index (round 3): on a 3,700 px page the index said where you
+  // could go, not where you were. The last section whose top has passed under the bars wins.
+  const [here, setHere] = useState(sections[0]?.[0] ?? "");
+  useEffect(() => {
+    const onScroll = () => {
+      let current = sections[0]?.[0] ?? "";
+      for (const [id] of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 150) current = id;
+      }
+      setHere(current);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [sections]);
+  return (
+    <nav
+      aria-label="Settings sections"
+      className="sticky top-14 z-10 -mx-4 mt-4 border-b border-line bg-canvas px-4 py-2 md:-mx-2 md:px-2"
+    >
+      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+        {sections.map(([id, label]) => (
+          <li key={id} className="shrink-0">
+            <a
+              href={`#${id}`}
+              aria-current={here === id ? "location" : undefined}
+              className={`inline-flex h-8 items-center rounded-full px-3 text-sm transition-colors hover:bg-surface-sunken hover:text-ink ${
+                here === id ? "bg-brand-soft font-medium text-ink" : "text-ink-soft"
+              }`}
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 const OTHER = "other";
 const GRADUATED = "graduated";
@@ -90,8 +151,11 @@ export function Settings() {
   const save = useSaveProfile(candidate);
   const consent = usePracticeConsent(candidate);
   const grant = useGrantConsent(candidate);
-  const wipe = useDeleteMyData(candidate);
+  const queries = useQueryClient();
+  const [wiping, setWiping] = useState(false);
+  const [wiped, setWiped] = useState<EraseOutcome[] | null>(null);
   const curricula = useCurricula();
+  // `null` is an M04 without the route yet: no panel and no way in to one.
   const keysHere = useAiKey(candidate).data !== null;
 
   const [name, setName] = useState("");
@@ -191,9 +255,24 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Settings" subtitle="Your profile, your goals, and your data." />
+      <SectionIndex sections={keysHere ? STUDENT_SECTIONS : STUDENT_SECTIONS.filter(([id]) => id !== "ai-key")} />
 
       {profile.isLoading ? (
         <SkeletonRows label="Loading your settings" rows={4} className="mt-8" />
+      ) : profile.isError && !profile.data ? (
+        /*
+          The sections below each read the profile themselves (PhotoSettings, DrivePicker, ...). With
+          the profile service down they used to mount, restart the failed query, flip it back to
+          loading, and unmount again: a skeleton forever and about four requests a second, with no
+          message. While the profile has failed, none of them mount.
+        */
+        <div className="mt-8">
+          <ErrorNote
+            message="Your settings could not be loaded."
+            detail="The profile service did not answer. Nothing was changed."
+            onRetry={() => void profile.refetch()}
+          />
+        </div>
       ) : (
         <>
           <Section
@@ -286,7 +365,7 @@ export function Settings() {
             sub="This semester's, from your programme's curriculum. Each one that teaches something an interview asks gets a practice on Today."
           >
             {!p?.curriculum_id || p.semester === null ? (
-              <p className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-soft">
+              <p className="rounded-xl border border-line p-4 text-sm text-ink-soft">
                 Pick your programme and current semester under Profile, and save — this semester's courses
                 appear here.
               </p>
@@ -447,15 +526,25 @@ export function Settings() {
                 <Icon name="document" size={15} />
                 {exporting ? "Preparing…" : "Download my data"}
               </button>
-              <span className="text-xs text-ink-faint">Every row kept about you, as a JSON file.</span>
+              <span className="text-xs text-ink-faint">
+                Your skill graph and the evidence behind it, as a file. Each interview's notes are on its own page.
+              </span>
             </div>
 
             <div className="mt-6 rounded-xl border border-contested-line bg-contested-soft p-4">
-              <p className="text-sm font-semibold text-contested">Delete my data</p>
+              <p className="text-sm font-semibold text-contested">{DELETE_LABEL_SAYS_EVERYTHING ? "Delete everything" : "Delete your skill graph and profile"}</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                Removes your skill graph, every mark and answer it was built from, and your profile.
-                It can't be undone. Your consent record stays, marked withdrawn, as the record of
-                when you left.
+                Asks every part of WePrepare that keeps something about you to delete it: interviews
+                and your answers, marks, resumes, saved jobs, kept recordings, talks with your mentor,
+                vivas and what you uploaded for yourself, goals, reports, your skill graph and your
+                profile. Some parts may not be ready yet; afterwards this page lists what was deleted
+                and what wasn't. It can't be undone. Your consent record stays, marked withdrawn, as the record of when you left,
+                and material you shared with everyone stays for other students, without your name.
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-ink-soft">
+                Not included yet: coding practice, aptitude tests, communication-coach drills, group
+                discussions, a linked GitHub profile, integrity checks and company reports you wrote.
+                To have those removed, write to us from Help.
               </p>
               <label className="mt-3 block text-xs font-medium text-ink-soft">
                 Type DELETE to confirm
@@ -463,24 +552,69 @@ export function Settings() {
               </label>
               <button
                 type="button"
-                disabled={confirm !== "DELETE" || wipe.isPending}
-                onClick={() =>
-                  wipe.mutate(undefined, {
-                    onSuccess: () => {
-                      setConfirm("");
-                      setSavedAt("deleted");
-                    },
-                  })
-                }
+                disabled={confirm !== "DELETE" || wiping || !candidate}
+                onClick={async () => {
+                  if (!candidate) return;
+                  setWiping(true);
+                  try {
+                    const outcomes = await eraseEverywhere(candidate);
+                    setWiped(outcomes);
+                    if (outcomes.every((o) => o.ok)) setConfirm("");
+                    await queries.invalidateQueries();
+                  } finally {
+                    setWiping(false);
+                  }
+                }}
                 className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-contested px-3.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 <Icon name="trash" size={15} />
-                {wipe.isPending ? "Deleting…" : "Delete everything"}
+                {wiping ? "Deleting…" : DELETE_LABEL_SAYS_EVERYTHING ? "Delete everything" : "Delete my skill graph and profile"}
               </button>
-              {savedAt === "deleted" && (
+              {wiped && wiped.every((o) => o.ok) && (
                 <p className="mt-2 text-sm text-ink" role="status">
-                  Deleted. Your interviews' notes stay with the interview engine; your skill graph is empty.
+                  Deleted from all {wiped.length} places WePrepare keeps it.
                 </p>
+              )}
+              {wiped && !wiped.every((o) => o.ok) && (
+                <div className="mt-2 text-sm text-ink" role="alert">
+                  <p>
+                    Deleted from {wiped.filter((o) => o.ok).length} of {wiped.length} places. These
+                    may not have been deleted:
+                  </p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {failureLines(wiped.map((o) => ({ label: o.part.label, state: o.state }))).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-ink-soft">
+                    What is already gone stays gone.
+                    {wiped.some((o) => o.state === "unsupported" || o.state === "refused") &&
+                      " For the ones that are not ready or refused, write to us from Help and we will remove them."}
+                  </p>
+                  {wiped.some((o) => worthRetrying(o.state)) && (
+                    <button
+                      type="button"
+                      disabled={wiping || !candidate}
+                      onClick={async () => {
+                        if (!candidate) return;
+                        const again = wiped.filter((o) => worthRetrying(o.state)).map((o) => o.part);
+                        setWiping(true);
+                        try {
+                          const retried = await eraseParts(candidate, again);
+                          const merged = wiped.map((o) => retried.find((r) => r.part === o.part) ?? o);
+                          setWiped(merged);
+                          if (merged.every((o) => o.ok)) setConfirm("");
+                          await queries.invalidateQueries();
+                        } finally {
+                          setWiping(false);
+                        }
+                      }}
+                      className="mt-2 inline-flex h-8 items-center rounded-lg border border-line-strong px-3 text-sm font-medium text-ink disabled:opacity-40"
+                    >
+                      {wiping ? "Trying…" : `Try the ${wiped.filter((o) => worthRetrying(o.state)).length} that could not be reached again`}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </Section>
