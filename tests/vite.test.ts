@@ -30,6 +30,7 @@ plugins
   ?.generateBundle.call({ emitFile: (file: { fileName: string; source: string }) => emitted.push(file) });
 check("the build writes .routes.json", emitted.map((f) => f.fileName), [".routes.json"]);
 const routes = JSON.parse(emitted[0]?.source ?? "{}");
+check("M01 advertises the accepted upload formats", routes.owner?.capabilities, "m01");
 check(
   "with the tables from vite.config.ts",
   [routes.api?.m01, routes.api?.audit, routes.owner?.["coding-profiles"], routes.owner?.deps, routes.screenOwner?.jd],

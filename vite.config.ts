@@ -105,6 +105,7 @@ for (const [name, stub] of Object.entries(STUB_FOR_MISSING)) {
  */
 const OWNER: Record<string, Mod> = {
   resumes: "m01",
+  capabilities: "m01",
   /*
     M02 owns five nouns, and until 2026-10-02 this table knew one. `doors`,
     `archetypes` and `performance` were served by M02 and routed by nobody;
