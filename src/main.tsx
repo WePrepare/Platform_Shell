@@ -66,7 +66,7 @@ import { AiKeyNotice } from "./ui/AiKeyNotice";
 import { Frame, type FrameNavGroup, type FrameNavItem } from "./ui/Frame";
 import { Answers } from "./pages/Answers";
 import { QuestionReview } from "./pages/QuestionReview";
-import { GroupDiscussion } from "./pages/GroupDiscussion";
+import { GroupDiscussion, useGroupDiscussionStatus } from "./pages/GroupDiscussion";
 import { Help } from "./pages/Help";
 import { History } from "./pages/History";
 import { Home } from "./pages/Home";
@@ -411,9 +411,12 @@ function AfterInterviewNudge() {
 function useInRoom(): boolean {
   const location = useLocation();
   const { sid, notes, status } = useInterviewOnPage();
+  // `/gd` frames GD's own full-screen app, so it is a room - unless GD is not answering: the offline notice is an
+  // ordinary page, and a student on it needs the menu to go anywhere else.
+  const gd = useGroupDiscussionStatus(location.pathname === "/gd");
   if (sid) return !notes && status !== "ended";
   if (/^\/viva\/[^/]+$/.test(location.pathname)) return !/^\/viva\/(new|progress)$/.test(location.pathname);
-  return isM09Room(location.pathname) || location.pathname === "/gd";
+  return isM09Room(location.pathname) || (location.pathname === "/gd" && !gd.offline);
 }
 
 /*
