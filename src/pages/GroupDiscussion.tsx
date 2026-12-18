@@ -18,7 +18,7 @@ import { EmptyState, PageHeader, SkeletonRows, candidateIdOf, useSession } from 
 import { useProfile } from "@ai/m04";
 
 /** GD's web app. Read from env, like every other address here. */
-const GD_WEB = (import.meta.env.VITE_GD_WEB_URL as string | undefined) ?? "http://localhost:5214";
+const GD_WEB = import.meta.env.VITE_GD_WEB_URL?.trim() || (import.meta.env.DEV ? "http://localhost:5214" : "");
 
 /**
  * Whether GD is answering: its backend and its web app. The page asks it to choose between the offline notice and
@@ -37,7 +37,7 @@ export function useGroupDiscussionStatus(enabled = true) {
     },
     retry: false,
     staleTime: 10_000,
-    enabled,
+    enabled: enabled && Boolean(GD_WEB),
   });
   // GD's backend can be up while its web app is not (2026-12-10: the frame then showed a loading cloud for
   // good). A cross-origin request without CORS still tells us whether anything answers on that port.
@@ -46,22 +46,22 @@ export function useGroupDiscussionStatus(enabled = true) {
     queryFn: () => fetch(GD_WEB, { mode: "no-cors", signal: AbortSignal.timeout(6000) }).then(() => true),
     retry: false,
     staleTime: 10_000,
-    enabled,
+    enabled: enabled && Boolean(GD_WEB),
   });
-  return { health, web, offline: health.isError || web.isError };
+  return { health, web, offline: !GD_WEB || health.isError || web.isError };
 }
 
 export function GroupDiscussion() {
   const session = useSession();
   const candidate = candidateIdOf(session);
   const profile = useProfile(candidate);
-  const { health, web } = useGroupDiscussionStatus();
+  const { health, web, offline } = useGroupDiscussionStatus();
 
   if (!candidate) return null; // staff are routed to the student-only notice
   if (health.isLoading || web.isLoading || profile.isLoading) {
     return <SkeletonRows label="Opening group discussion" rows={2} className="mx-auto mt-10 max-w-xl" />;
   }
-  if (health.isError || web.isError) {
+  if (offline) {
     return (
       <div className="mx-auto w-full max-w-3xl">
         <PageHeader
@@ -80,7 +80,7 @@ export function GroupDiscussion() {
             </Link>
           }
         >
-          <p>It runs as its own service, and that service isn't answering. Everything else works as usual; try again later.</p>
+          <p>{GD_WEB ? "The discussion service isn't answering. Try again later." : "Group discussion isn't open on this site."}</p>
         </EmptyState>
       </div>
     );
