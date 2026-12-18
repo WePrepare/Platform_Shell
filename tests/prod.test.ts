@@ -172,10 +172,11 @@ const refused = await post("/auth/code", { email: "someone@gmail.com" });
 check(
   "another domain gets no code",
   [refused.status, refused.json?.detail, sent["someone@gmail.com"] ?? null],
-  [403, "Sign in with your college email address.", null],
+  [403, "Use an email address ending in @x.edu to sign in.", null],
 );
 check("a code is sent", (await post("/auth/code", { email: "riya@x.edu" })).status, 202);
-check("a wrong code is refused", (await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] === "000000" ? "111111" : "000000" })).status, 401);
+const wrong = await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] === "000000" ? "111111" : "000000" });
+check("a wrong code is refused with a next step", [wrong.status, wrong.json?.detail], [401, "That code isn't right. Check the six digits and try again."]);
 const verified = await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] });
 const setCookie = String(verified.headers["set-cookie"]);
 check("the right code signs in", [verified.status, verified.json?.session?.role], [200, "student"]);

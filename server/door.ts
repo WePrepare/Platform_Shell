@@ -81,7 +81,9 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
     const email = String(body.email ?? "");
     if (req.method === "POST" && path === "/auth/code") {
       if (looksLikeEmail(email) && !mayAskForCode(email, domains, staff)) {
-        return sendJson(res, 403, { detail: "Sign in with your college email address." });
+        const endings = Array.from(domains ?? [], (domain) => `@${domain}`);
+        const allowed = new Intl.ListFormat("en", { type: "disjunction" }).format(endings);
+        return sendJson(res, 403, { detail: `Use an email address ending in ${allowed} to sign in.` });
       }
       const out = codes.issue(email);
       if ("code" in out) {

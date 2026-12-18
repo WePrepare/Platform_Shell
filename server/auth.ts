@@ -203,7 +203,7 @@ export class CodeBook {
     }
     const want = Buffer.from(entry.hash, "hex");
     const got = Buffer.from(this.hash(clean, (code ?? "").trim()), "hex");
-    if (!timingSafeEqual(want, got)) return { ok: false, status: 401, message: "That code isn't right." };
+    if (!timingSafeEqual(want, got)) return { ok: false, status: 401, message: "That code isn't right. Check the six digits and try again." };
     this.pending.delete(clean);
     return { ok: true };
   }

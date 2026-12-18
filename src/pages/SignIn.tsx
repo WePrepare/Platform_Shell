@@ -207,7 +207,7 @@ export function SignIn() {
       >
         <label className="block text-sm font-medium text-ink">
           Email
-          <span className="mt-0.5 block text-xs font-normal text-ink-faint">Any address you can open. If your college runs WePrepare, use your college email.</span>
+          <span className="mt-0.5 block text-xs font-normal text-ink-faint">Use an address you can open that your WePrepare site accepts.</span>
           <input
             id="signin-email"
             type="email"
