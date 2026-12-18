@@ -12,8 +12,9 @@ import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { MIN_SECRET_LENGTH, authSecret, deliverToOutbox, domainList, identitySecret } from "./auth.ts";
+import { MIN_SECRET_LENGTH, authSecret, domainList, identitySecret } from "./auth.ts";
 import { externalAddresses, openPorts } from "./exposure.ts";
+import { createCodeDelivery } from "./mail.ts";
 import { createShell, type Routes } from "./prod.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -54,7 +55,8 @@ if (given && given.length < MIN_SECRET_LENGTH) {
 }
 if (!given) console.warn("[shell] AUTH_SECRET is not set: sessions end when the shell restarts.");
 const secret = authSecret(env);
-console.warn(`[shell] no mail transport yet: sign-in codes are written to this console and ${outbox}`);
+const deliver = createCodeDelivery({ file: outbox, env });
+console.warn(env.SMTP_HOST ? `[shell] sign-in codes are emailed; delivery failures go to ${outbox}` : `[shell] no mail transport: sign-in codes are written to this console and ${outbox}`);
 
 const server = createShell({
   dist,
@@ -64,7 +66,7 @@ const server = createShell({
   log: (line) => console.log(JSON.stringify(line)),
   staff: env.AUTH_STAFF,
   domains: env.AUTH_DOMAINS,
-  deliver: deliverToOutbox(outbox),
+  deliver,
   auditToken: env.AUDIT_SERVICE_TOKEN?.trim() || undefined,
 });
 server.listen(Number(env.PORT ?? 4173), env.SHELL_HOST || "127.0.0.1", () => {

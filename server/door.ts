@@ -27,7 +27,7 @@ export interface DoorOptions {
   staff: string | undefined;
   /** `AUTH_DOMAINS`. */
   domains: string | undefined;
-  deliver: (email: string, code: string) => void;
+  deliver: (email: string, code: string) => void | Promise<void>;
   /** Mark the session cookie `Secure`: the browser then sends it only over https (or to localhost). */
   secureCookie: boolean;
 }
@@ -85,7 +85,7 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       }
       const out = codes.issue(email);
       if ("code" in out) {
-        deliver(email, out.code);
+        await deliver(email, out.code);
         return sendJson(res, 202, { sent: true });
       }
       return sendJson(res, out.status, { detail: out.message });

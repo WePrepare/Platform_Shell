@@ -235,6 +235,16 @@ export function deliverToOutbox(file: string): (email: string, code: string) => 
   };
 }
 
+/** Record successful email delivery without leaving the one-time code in logs. */
+export function recordSentToOutbox(file: string, email: string): void {
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    appendFileSync(file, `${new Date().toISOString()}  ${normaliseEmail(email)}  sent to ${normaliseEmail(email)}\n`, "utf8");
+  } catch (error) {
+    console.warn(`[auth] email sent to ${normaliseEmail(email)}, but the outbox could not be updated: ${(error as Error).message}`);
+  }
+}
+
 /* ── the identity a module can check ──────────────────────────────────── */
 
 /** How long a forwarded identity is good for. One request, with room for a slow one. */
