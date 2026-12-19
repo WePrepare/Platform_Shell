@@ -31,8 +31,8 @@ import {
 
 import { readEmail } from "../lib/account";
 import { useSignOut } from "../ui/useSignOut";
-import { DELETE_LABEL_SAYS_EVERYTHING, eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
-import { failureLines, worthRetrying } from "../lib/eraseOutcome";
+import { ERASE_REQUEST, eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
+import { confirmedDeletion, failureLines, worthRetrying } from "../lib/eraseOutcome";
 import { SEMESTERS, defaultCourses, programmeLabel, semesterOf, yearForSemester } from "../lib/courses";
 import { dailyReminderIcs, downloadIcs } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
@@ -533,13 +533,16 @@ export function Settings() {
             </div>
 
             <div className="mt-6 rounded-xl border border-contested-line bg-contested-soft p-4">
-              <p className="text-sm font-semibold text-contested">{DELETE_LABEL_SAYS_EVERYTHING ? "Delete everything" : "Delete your skill graph and profile"}</p>
+              <p className="text-sm font-semibold text-contested">Request deletion of your data</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                Asks every part of WePrepare that keeps something about you to delete it: interviews
-                and your answers, marks, resumes, saved jobs, kept recordings, talks with your mentor,
-                vivas and what you uploaded for yourself, goals, reports, your skill graph and your
-                profile. Some parts may not be ready yet; afterwards this page lists what was deleted
-                and what wasn't. It can't be undone. Your consent record stays, marked withdrawn, as the record of when you left,
+                We'll ask to delete the following data. Some services may be unavailable.
+                You'll see which ones confirm deletion. Deletion can't be undone.
+              </p>
+              <ul className="mt-2 list-disc pl-5 text-sm text-ink-soft">
+                {ERASE_REQUEST.map((part) => <li key={part.module}>{part.label}</li>)}
+              </ul>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Your consent record stays, marked withdrawn, as the record of when you left,
                 and material you shared with everyone stays for other students, without your name.
               </p>
               <p className="mt-2 text-xs leading-relaxed text-ink-soft">
@@ -569,19 +572,16 @@ export function Settings() {
                 className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-contested px-3.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 <Icon name="trash" size={15} />
-                {wiping ? "Deleting…" : DELETE_LABEL_SAYS_EVERYTHING ? "Delete everything" : "Delete my skill graph and profile"}
+                {wiping ? "Deleting…" : "Request deletion of the listed data"}
               </button>
-              {wiped && wiped.every((o) => o.ok) && (
+              {wiped && (
                 <p className="mt-2 text-sm text-ink" role="status">
-                  Deleted from all {wiped.length} places WePrepare keeps it.
+                  {confirmedDeletion(wiped.map((o) => ({ label: o.part.label, state: o.state })))}
                 </p>
               )}
               {wiped && !wiped.every((o) => o.ok) && (
                 <div className="mt-2 text-sm text-ink" role="alert">
-                  <p>
-                    Deleted from {wiped.filter((o) => o.ok).length} of {wiped.length} places. These
-                    may not have been deleted:
-                  </p>
+                  <p>Deletion is still unconfirmed for the following items.</p>
                   <ul className="mt-1 list-disc pl-5">
                     {failureLines(wiped.map((o) => ({ label: o.part.label, state: o.state }))).map((line) => (
                       <li key={line}>{line}</li>
@@ -590,7 +590,7 @@ export function Settings() {
                   <p className="mt-1 text-ink-soft">
                     What is already gone stays gone.
                     {wiped.some((o) => o.state === "unsupported" || o.state === "refused") &&
-                      " For the ones that are not ready or refused, write to us from Help and we will remove them."}
+                      " For the ones that are not ready or refused, contact us through Help."}
                   </p>
                   {wiped.some((o) => worthRetrying(o.state)) && (
                     <button
