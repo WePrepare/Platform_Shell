@@ -17,7 +17,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
+import { ErrorNote, Icon, PageHeader, SkeletonRows, candidateIdOf, instant, signIn, signOut, useSession } from "@ai/core";
 import {
   downloadMyData,
   useCurricula,
@@ -30,13 +30,15 @@ import {
 } from "@ai/m04";
 
 import { readEmail, writeEmail } from "../lib/account";
-import { eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
-import { failureLines, worthRetrying } from "../lib/eraseOutcome";
+import { ERASE_REQUEST, eraseEverywhere, eraseParts, type EraseOutcome } from "../lib/erase";
+import { confirmedDeletion, failureLines, worthRetrying } from "../lib/eraseOutcome";
 import { SEMESTERS, defaultCourses, programmeLabel, semesterOf, yearForSemester } from "../lib/courses";
 import { dailyReminderIcs, downloadIcs } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
 import { CoursePicker } from "../ui/CoursePicker";
 import { PhotoSettings } from "../ui/PhotoSettings";
+import { AiKeySettings } from "../ui/AiKeySettings";
+import { useAiKey } from "../lib/aiKey";
 import { DrivePicker } from "../ui/DrivePicker";
 import { RovixSettings } from "@ai/m21";
 
@@ -55,7 +57,7 @@ function Section({
 }) {
   return (
     // scroll-mt: opened at "#rovix", a section starts below the sticky top bar, not under it.
-    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-20 gap-4 border-b border-line py-8 last:border-0 lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <section id={id} aria-labelledby={`${id}-h`} className="grid scroll-mt-32 gap-4 border-b border-line py-8 last:border-0 lg:grid-cols-[16rem_minmax(0,1fr)]">
       <div>
         <h2 id={`${id}-h`} className="text-sm font-semibold text-ink">
           {title}
@@ -71,6 +73,63 @@ function Section({
 // label's line instead of under it, which no other field on the page did.
 const field =
   "mt-1.5 block h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand";
+
+/** The page's sections, for the index under the title (2026-12-10): ten
+ *  sections over 4,300 px, with "Your data" last, had no way to jump. */
+const STUDENT_SECTIONS: [string, string][] = [
+  ["photo", "Picture"],
+  ["profile", "Profile"],
+  ["ai-key", "AI key"],
+  ["courses", "Courses"],
+  ["drives", "Drives"],
+  ["rhythm", "Goal and reminder"],
+  ["appearance", "Appearance"],
+  ["rovix", "Rovix"],
+  ["voice", "Voice"],
+  ["privacy", "Your data"],
+  ["account", "Account"],
+];
+
+function SectionIndex({ sections }: { sections: [string, string][] }) {
+  // The section you are reading, lit in the index (round 3): on a 3,700 px page the index said where you
+  // could go, not where you were. The last section whose top has passed under the bars wins.
+  const [here, setHere] = useState(sections[0]?.[0] ?? "");
+  useEffect(() => {
+    const onScroll = () => {
+      let current = sections[0]?.[0] ?? "";
+      for (const [id] of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 150) current = id;
+      }
+      setHere(current);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [sections]);
+  return (
+    <nav
+      aria-label="Settings sections"
+      className="sticky top-14 z-10 -mx-4 mt-4 border-b border-line bg-canvas px-4 py-2 md:-mx-2 md:px-2"
+    >
+      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+        {sections.map(([id, label]) => (
+          <li key={id} className="shrink-0">
+            <a
+              href={`#${id}`}
+              aria-current={here === id ? "location" : undefined}
+              className={`inline-flex h-8 items-center rounded-full px-3 text-sm transition-colors hover:bg-surface-sunken hover:text-ink ${
+                here === id ? "bg-brand-soft font-medium text-ink" : "text-ink-soft"
+              }`}
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 const OTHER = "other";
 const GRADUATED = "graduated";
@@ -96,6 +155,8 @@ export function Settings() {
   const [wiping, setWiping] = useState(false);
   const [wiped, setWiped] = useState<EraseOutcome[] | null>(null);
   const curricula = useCurricula();
+  // `null` is an M04 without the route yet: no panel and no way in to one.
+  const keysHere = useAiKey(candidate).data !== null;
 
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -194,9 +255,24 @@ export function Settings() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader title="Settings" subtitle="Your profile, your goals, and your data." />
+      <SectionIndex sections={keysHere ? STUDENT_SECTIONS : STUDENT_SECTIONS.filter(([id]) => id !== "ai-key")} />
 
       {profile.isLoading ? (
         <SkeletonRows label="Loading your settings" rows={4} className="mt-8" />
+      ) : profile.isError && !profile.data ? (
+        /*
+          The sections below each read the profile themselves (PhotoSettings, DrivePicker, ...). With
+          the profile service down they used to mount, restart the failed query, flip it back to
+          loading, and unmount again: a skeleton forever and about four requests a second, with no
+          message. While the profile has failed, none of them mount.
+        */
+        <div className="mt-8">
+          <ErrorNote
+            message="Your settings could not be loaded."
+            detail="The profile service did not answer. Nothing was changed."
+            onRetry={() => void profile.refetch()}
+          />
+        </div>
       ) : (
         <>
           <Section
@@ -273,13 +349,23 @@ export function Settings() {
             </form>
           </Section>
 
+          {keysHere && (
+            <Section
+              id="ai-key"
+              title="Your AI key"
+              sub="Your interviews, marks and vivas can run on your own free Groq key."
+            >
+              <AiKeySettings candidate={candidate} />
+            </Section>
+          )}
+
           <Section
             id="courses"
             title="Courses"
             sub="This semester's, from your programme's curriculum. Each one that teaches something an interview asks gets a practice on Today."
           >
             {!p?.curriculum_id || p.semester === null ? (
-              <p className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-soft">
+              <p className="rounded-xl border border-line p-4 text-sm text-ink-soft">
                 Pick your programme and current semester under Profile, and save — this semester's courses
                 appear here.
               </p>
@@ -440,16 +526,22 @@ export function Settings() {
                 <Icon name="document" size={15} />
                 {exporting ? "Preparing…" : "Download my data"}
               </button>
-              <span className="text-xs text-ink-faint">Every row kept about you, as a JSON file.</span>
+              <span className="text-xs text-ink-faint">
+                Your skill graph and the evidence behind it, as a file. Each interview's notes are on its own page.
+              </span>
             </div>
 
             <div className="mt-6 rounded-xl border border-contested-line bg-contested-soft p-4">
-              <p className="text-sm font-semibold text-contested">Delete my data</p>
+              <p className="text-sm font-semibold text-contested">Request deletion of your data</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                Removes everything WePrepare keeps about you: interviews and your answers, marks,
-                resumes, saved jobs, kept recordings, talks with your mentor, vivas and what you
-                uploaded for yourself, goals, reports, your skill graph and your profile. It can't be
-                undone. Your consent record stays, marked withdrawn, as the record of when you left,
+                We'll ask to delete the following data. Some services may be unavailable.
+                You'll see which ones confirm deletion. Deletion can't be undone.
+              </p>
+              <ul className="mt-2 list-disc pl-5 text-sm text-ink-soft">
+                {ERASE_REQUEST.map((part) => <li key={part.module}>{part.label}</li>)}
+              </ul>
+              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+                Your consent record stays, marked withdrawn, as the record of when you left,
                 and material you shared with everyone stays for other students, without your name.
               </p>
               <p className="mt-2 text-xs leading-relaxed text-ink-soft">
@@ -479,19 +571,16 @@ export function Settings() {
                 className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-contested px-3.5 text-sm font-semibold text-white disabled:opacity-40"
               >
                 <Icon name="trash" size={15} />
-                {wiping ? "Deleting…" : "Delete everything"}
+                {wiping ? "Deleting…" : "Request deletion of the listed data"}
               </button>
-              {wiped && wiped.every((o) => o.ok) && (
+              {wiped && (
                 <p className="mt-2 text-sm text-ink" role="status">
-                  Deleted from all {wiped.length} places WePrepare keeps it.
+                  {confirmedDeletion(wiped.map((o) => ({ label: o.part.label, state: o.state })))}
                 </p>
               )}
               {wiped && !wiped.every((o) => o.ok) && (
                 <div className="mt-2 text-sm text-ink" role="alert">
-                  <p>
-                    Deleted from {wiped.filter((o) => o.ok).length} of {wiped.length} places. These
-                    may not have been deleted:
-                  </p>
+                  <p>Deletion is still unconfirmed for the following items.</p>
                   <ul className="mt-1 list-disc pl-5">
                     {failureLines(wiped.map((o) => ({ label: o.part.label, state: o.state }))).map((line) => (
                       <li key={line}>{line}</li>
@@ -500,7 +589,7 @@ export function Settings() {
                   <p className="mt-1 text-ink-soft">
                     What is already gone stays gone.
                     {wiped.some((o) => o.state === "unsupported" || o.state === "refused") &&
-                      " For the ones that are not ready or refused, write to us from Help and we will remove them."}
+                      " For the ones that are not ready or refused, contact us through Help."}
                   </p>
                   {wiped.some((o) => worthRetrying(o.state)) && (
                     <button

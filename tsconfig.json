@@ -22,6 +22,7 @@
       "@ai/m04": ["../Memory/Frontend/frontend_M04_Skill_Graph_Memory/src/index.ts"],
       "@ai/m06": ["../Mock_Interview_Engine/Frontend/frontend_M06_Mock_Interview_Engine/src/index.ts"],
       "@ai/m07": ["../Live_Coding/ui/src/index.ts"],
+      "@ai/m09": ["../AI_Research_Viva/Frontend/frontend_M09_AI_Research_Viva/src/index.ts"],
       "@ai/m10": ["../Aptitude_OA_Engine/Frontend/frontend_M10_Aptitude_OA_Engine/src/index.ts"],
       "@ai/m11": ["../Voice_Engine/Frontend/frontend_M11_Voice_Engine/src/index.ts"],
       "@ai/m13": ["../Evaluation_Engine/Frontend/frontend_M13_Evaluation_Engine/src/index.ts"],
@@ -36,5 +37,5 @@
       "@ai/m23-immersiveness": ["../Immersiveness/src/index.ts", "./src/stubs/m23.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "../AI_Research_Viva/Frontend/frontend_M09_AI_Research_Viva/src/vite-env.d.ts"]
 }

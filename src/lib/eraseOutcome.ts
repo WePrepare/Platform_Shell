@@ -41,5 +41,10 @@ export function failureLines(items: ReadonlyArray<{ label: string; state: EraseS
   });
 }
 
+export function confirmedDeletion(items: ReadonlyArray<{ label: string; state: EraseState }>): string {
+  const labels = items.filter((item) => item.state === "done").map((item) => item.label.toLowerCase());
+  return labels.length ? `Deletion confirmed for ${labels.join(", ")}.` : "No deletion was confirmed.";
+}
+
 /** Only an `unreachable` module is worth asking again straight away. */
 export const worthRetrying = (state: EraseState): boolean => state === "unreachable";

@@ -33,7 +33,7 @@ export function CoursePicker({
   const sem = semesterOf(curriculum, semester);
   if (!sem) {
     return (
-      <p className="rounded-xl border border-dashed border-line p-4 text-sm text-ink-faint">
+      <p className="rounded-xl border border-line p-4 text-sm text-ink-faint">
         The curriculum has no courses listed for semester {semester}.
       </p>
     );

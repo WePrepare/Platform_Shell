@@ -170,7 +170,7 @@ export function QuestionReview() {
             type="button"
             key={name}
             aria-pressed={track === name}
-            className={`rounded-full border px-3 py-1 text-xs ${track === name ? "border-brand bg-brand-soft text-ink" : "border-line text-ink-soft hover:border-line-strong"}`}
+            className={`max-w-full rounded-full border px-3 py-1 text-left text-xs ${track === name ? "border-brand bg-brand-soft text-ink" : "border-line text-ink-soft hover:border-line-strong"}`}
             onClick={() => {
               setTrack(name);
               setOffset(0);

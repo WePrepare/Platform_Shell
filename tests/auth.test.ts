@@ -18,8 +18,10 @@ import {
   mayAskForCode,
   sign,
   staffList,
+  signIdentity,
   subjectForEmail,
   verify,
+  verifyIdentity,
 } from "../server/auth.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -92,3 +94,13 @@ check("nor an expired one", verify(token, SECRET, now + 13 * 3600_000), null);
 check("signed in", identityFor(`theme=dark; ai_session=${token}`, SECRET, now), { "X-Role": "student", "X-Candidate-Id": riya.subject });
 check("no cookie, nobody", identityFor("theme=dark", SECRET, now), {});
 check("a forged cookie, nobody", identityFor(`ai_session=${sign({ ...riya, role: "admin" }, "guess")}`, SECRET, now), {});
+
+// The signed identity a module can check without the cookie secret.
+const ID_SECRET = "identity-secret";
+const claim = signIdentity(riya, ID_SECRET, now);
+check("a signed identity verifies", [verifyIdentity(claim, ID_SECRET, now)?.sub, verifyIdentity(claim, ID_SECRET, now)?.role], [riya.subject, "student"]);
+check("it is v1.payload.mac", claim.split(".").length === 3 && claim.startsWith("v1."), true);
+check("a different secret does not", verifyIdentity(claim, "other", now), null);
+check("a changed role does not", verifyIdentity(claim.replace(/^v1\.[^.]+/, "v1." + Buffer.from(JSON.stringify({ role: "admin", sub: riya.subject, exp: Math.floor(now / 1000) + 30 })).toString("base64url")), ID_SECRET, now), null);
+check("it expires within a minute", verifyIdentity(claim, ID_SECRET, now + 61_000), null);
+check("garbage is nobody", [verifyIdentity("", ID_SECRET, now), verifyIdentity(undefined, ID_SECRET, now), verifyIdentity("v1.x", ID_SECRET, now), verifyIdentity("v2.a.b", ID_SECRET, now)], [null, null, null, null]);

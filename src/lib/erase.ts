@@ -71,6 +71,8 @@ export async function eraseParts(candidateId: string, parts: ErasePart[]): Promi
   return outcomes;
 }
 
-/** Ask every module to erase the student. */
+/** Keep the visible confirmation and the actual requests in sync. */
+export const ERASE_REQUEST = [...ERASE_PARTS, SKILL_GRAPH];
+
 export const eraseEverywhere = (candidateId: string): Promise<EraseOutcome[]> =>
-  eraseParts(candidateId, [...ERASE_PARTS, SKILL_GRAPH]);
+  eraseParts(candidateId, ERASE_REQUEST);

@@ -12,7 +12,7 @@ import type { AddressInfo } from "node:net";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { authSecret, deliverToOutbox, domainList } from "./auth.ts";
+import { MIN_SECRET_LENGTH, authSecret, deliverToOutbox, domainList, identitySecret } from "./auth.ts";
 import { externalAddresses, openPorts } from "./exposure.ts";
 import { createShell, type Routes } from "./prod.ts";
 
@@ -41,15 +41,27 @@ if (problem) {
   process.exit(1);
 }
 
-if (!env.AUTH_SECRET?.trim()) {
-  console.warn("[shell] AUTH_SECRET is not set: everyone signs in again after a restart.");
+/* A secret made up at start would sign everyone out on every restart, and two shells
+ * would reject each other's cookies. So it is set, and long, unless asked otherwise. */
+const given = env.AUTH_SECRET?.trim();
+if (!given && env.AUTH_ALLOW_EPHEMERAL_SECRET !== "1") {
+  console.error("[shell] AUTH_SECRET is not set. Set it to a long random value (shared by every shell instance), or set AUTH_ALLOW_EPHEMERAL_SECRET=1 for a throwaway run.");
+  process.exit(1);
 }
+if (given && given.length < MIN_SECRET_LENGTH) {
+  console.error(`[shell] AUTH_SECRET must be at least ${MIN_SECRET_LENGTH} characters.`);
+  process.exit(1);
+}
+if (!given) console.warn("[shell] AUTH_SECRET is not set: sessions end when the shell restarts.");
+const secret = authSecret(env);
 console.warn(`[shell] no mail transport yet: sign-in codes are written to this console and ${outbox}`);
 
 const server = createShell({
   dist,
   routes,
-  secret: authSecret(env),
+  secret,
+  identitySecret: identitySecret(env, secret),
+  log: (line) => console.log(JSON.stringify(line)),
   staff: env.AUTH_STAFF,
   domains: env.AUTH_DOMAINS,
   deliver: deliverToOutbox(outbox),

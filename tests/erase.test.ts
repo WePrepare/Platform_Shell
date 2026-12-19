@@ -43,3 +43,9 @@ for (const part of parts) {
   if (got !== part.module) wrong.push(`${part.path} -> ${got} (wanted ${part.module})`);
 }
 check("each erase reaches its own module", wrong, []);
+
+const settings = readFileSync(new URL("../src/pages/Settings.tsx", import.meta.url), "utf8");
+check("the confirmation lists the same parts that are requested", settings.includes("ERASE_REQUEST.map("), true);
+check("the request uses that same scope", erase.includes("eraseParts(candidateId, ERASE_REQUEST)"), true);
+check("the button describes a request for the listed data", settings.includes("Request deletion of the listed data"), true);
+check("no blanket success or narrower profile-only button", /Deleted from all|Delete my skill graph and profile|Delete everything/.test(settings), false);

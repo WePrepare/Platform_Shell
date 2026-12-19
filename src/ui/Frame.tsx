@@ -51,7 +51,7 @@ import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolde
 import { toggleTheme, useTheme } from "../lib/theme";
 import { AccentButton } from "./AccentPicker";
 import { CommandPalette, type PaletteItem } from "./CommandPalette";
-import { ShortcutsDialog, useShortcuts } from "./Shortcuts";
+import { isTypingTarget, ShortcutsDialog, useShortcuts } from "./Shortcuts";
 import { TopProgress } from "./TopProgress";
 
 export interface FrameNavItem {
@@ -83,6 +83,8 @@ const OFF_MENU: FrameNavItem[] = [
   { to: "/settings", label: "Settings", icon: "settings" },
   { to: "/help", label: "Help & feedback", icon: "help" },
   { to: "/signin", label: "Switch account", icon: "users" },
+  // Pages reached from inside others, named in the top bar and the tab like every other page (round 3).
+  { to: "/me", label: "Your contributions", icon: "send" },
 ];
 
 function isActive(item: FrameNavItem, pathname: string): boolean {
@@ -417,9 +419,7 @@ export function Frame({
   const [palette, setPalette] = useState(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const typing =
-        event.target instanceof HTMLElement &&
-        (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
+      const typing = isTypingTarget(event.target);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPalette((open) => !open);
@@ -662,7 +662,7 @@ export function Frame({
                   <div className="px-3">
                     <p className="truncate text-sm font-semibold text-rail-ink">{rail.context.title}</p>
                     {rail.context.sub && (
-                      <p className="mt-0.5 truncate font-mono text-[0.6875rem] text-rail-ink-soft">
+                      <p className="mt-0.5 truncate text-xs text-rail-ink-soft">
                         {rail.context.sub}
                       </p>
                     )}
@@ -699,7 +699,7 @@ export function Frame({
                         >
                           <span className="flex-1 truncate">{item.label}</span>
                           {item.badge !== undefined && (
-                            <span className="font-mono text-[10px] opacity-70" data-numeric>
+                            <span className="text-xs tabular-nums opacity-70" data-numeric>
                               {item.badge}
                             </span>
                           )}
@@ -718,7 +718,7 @@ export function Frame({
 
         {/* ---------- content ---------- */}
         <div className="flex min-w-0 flex-col">
-          <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/75 backdrop-blur-xl">
+          <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas">
             <div className="flex h-14 items-center gap-3 px-4 md:px-8">
               <Link to="/" className={`flex items-center gap-2 ${focus ? "" : "lg:hidden"}`} aria-label="Home">
                 <span className="bg-brand-gradient grid h-8 w-8 place-items-center rounded-lg text-white">
@@ -800,7 +800,7 @@ export function Frame({
       {!focus && (
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5">
           {tabs.map((tab) => {
@@ -834,7 +834,7 @@ export function Frame({
       </nav>
       )}
       {more && (
-        <div className="scrim-in fixed inset-0 z-50 bg-black/40 backdrop-blur-sm lg:hidden" onClick={() => setMore(false)}>
+        <div className="scrim-in fixed inset-0 z-50 bg-black/50 lg:hidden" onClick={() => setMore(false)}>
           <div
             role="dialog"
             aria-modal="true"

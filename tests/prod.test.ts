@@ -12,7 +12,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { identityOf, sign } from "../server/auth.ts";
+import { identityOf, sign, verifyIdentity } from "../server/auth.ts";
 import { createShell } from "../server/prod.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -80,6 +80,7 @@ writeFileSync(join(dist, ".routes.json"), JSON.stringify(routes));
 writeFileSync(join(root, "secret.txt"), "TOP-SECRET");
 
 const sent: Record<string, string> = {};
+const logged: Record<string, unknown>[] = [];
 const shell = createShell({
   dist,
   routes,
@@ -88,6 +89,8 @@ const shell = createShell({
   domains: "x.edu",
   deliver: (email, code) => void (sent[email] = code),
   auditToken: "audit-token",
+  identitySecret: "identity-secret",
+  log: (line) => void logged.push(line),
 });
 const port = await listen(shell);
 
@@ -198,8 +201,11 @@ const forged = {
   "X-Service-Token": "guess",
   "X-Candidate-Scope": "someone-else",
 };
+/** What a module sees. The signed X-Identity is shown as "signed" when it verifies. */
 const identity = (r: Reply) =>
-  ["x-role", "x-candidate-id", "x-service-secret", "x-identity", "x-service-token", "x-candidate-scope"].map((h) => r.json.headers[h] ?? null);
+  ["x-role", "x-candidate-id", "x-service-secret", "x-identity", "x-service-token", "x-candidate-scope"].map((h) =>
+    h === "x-identity" ? (verifyIdentity(r.json.headers[h], "identity-secret") ? "signed" : (r.json.headers[h] ?? null)) : (r.json.headers[h] ?? null),
+  );
 
 /* No session, no module: nothing is forwarded. */
 const before = reached;
@@ -220,7 +226,7 @@ const signedIn = { Cookie: student };
 const resumes = await call("/v1/resumes/42?full=1", { headers: { ...forged, ...signedIn } });
 check("routed by noun, path unchanged", [resumes.json.mod, resumes.json.url], ["m01", "/v1/resumes/42?full=1"]);
 check("the backend sees its own host", resumes.json.headers.host, `127.0.0.1:${api.m01}`);
-check("the cookie's identity replaces the browser's", identity(resumes), ["student", subject, null, null, null, null]);
+check("the cookie's identity replaces the browser's", identity(resumes), ["student", subject, null, "signed", null, null]);
 check("coding-profiles is not coding", (await call("/v1/coding-profiles/refresh", { headers: signedIn })).json.mod, "m03");
 check("coding is", (await call("/v1/coding?x", { headers: signedIn })).json.mod, "m07");
 
@@ -234,7 +240,7 @@ for (const path of ["/v1/nothing", "/v1/codingx", "/v1/constructor", "/v1", "/sy
 
 const health = await call("/sys/m01/health?deep=1", { headers: { ...forged, ...signedIn } });
 check("/sys/<mod> drops the prefix", [health.json.mod, health.json.url], ["m01", "/health?deep=1"]);
-check("and replaces identity too", identity(health), ["student", subject, null, null, null, null]);
+check("and replaces identity too", identity(health), ["student", subject, null, "signed", null, null]);
 
 check("deps: the screen asking decides", (await call("/v1/deps", { headers: { ...signedIn, Referer: "https://prep.example/jd/9" } })).json.mod, "m02");
 check("deps: otherwise the table", (await call("/v1/deps", { headers: { ...signedIn, Referer: "not a url" } })).json.mod, "m13");
@@ -246,7 +252,31 @@ check("a student does not", (await call("/sys/audit/v1/traces", { headers: signe
 check("nor a stranger with a guess", (await call("/sys/audit/v1/traces", { headers: forged })).status, 401);
 
 const down = await call("/v1/bank/health", { headers: signedIn });
-check("a backend that is down", [down.status, typeof down.json?.detail], [502, "string"]);
+check("a backend that is down", [down.status, typeof down.json?.detail, down.headers["retry-after"]], [503, "string", "5"]);
+
+/* The signed identity is the cookie's, with a short life, and says who and what role. */
+const claim = verifyIdentity(resumes.json.headers["x-identity"], "identity-secret");
+check("the signed identity names the student", [claim?.role, claim?.sub], ["student", subject]);
+check("it lasts a minute, not a session", (claim?.exp ?? 0) - Math.floor(Date.now() / 1000) <= 60, true);
+check("another secret does not verify it", verifyIdentity(resumes.json.headers["x-identity"], "other"), null);
+const staffClaim = verifyIdentity((await call("/sys/m01/health", { headers: { Cookie: staffCookie } })).json.headers["x-identity"], "identity-secret");
+check("staff are signed as staff", staffClaim?.role, "admin");
+check("a browser's own X-Identity is not passed on", (await call("/v1/resumes", { headers: { ...forged } })).status, 401);
+
+/* Headers every response carries; HSTS only when the proxy in front says it is HTTPS. */
+check("frames only from this site", home.headers["x-frame-options"], "SAMEORIGIN");
+check("the microphone is this site's and the embedded app's, the rest are off", home.headers["permissions-policy"], `microphone=(self "https://gd.college.test"), camera=(self "https://gd.college.test"), geolocation=(), payment=(), usb=()`);
+check("no HSTS over plain HTTP", home.headers["strict-transport-security"] ?? null, null);
+const behindTls = await call("/", { headers: { "X-Forwarded-Proto": "https" } });
+check("HSTS behind TLS", behindTls.headers["strict-transport-security"], "max-age=31536000; includeSubDomains");
+check("API answers carry the headers too", (await call("/v1/resumes", { headers: signedIn })).headers["x-content-type-options"], "nosniff");
+
+/* One structured line per proxied request, with no query string, cookie or identity in it. */
+const line = logged.find((l) => l.path === "/v1/resumes/42");
+check("a request is logged", [line?.mod, line?.status, line?.method, typeof line?.ms], ["m01", 200, "GET", "number"]);
+check("without its query or any secret", JSON.stringify(logged).match(/full=1|test-secret|ai_session|someone-else/), null);
+check("a refusal is logged too", logged.some((l) => l.status === 401 && l.mod === null), true);
+check("a down backend is logged as 503", logged.some((l) => l.status === 503 && l.mod === "m05"), true);
 
 const first = await new Promise<string>((done) => {
   const timer = setTimeout(() => done("nothing within 1s"), 1000);
