@@ -119,13 +119,19 @@ export function Help() {
               answers are still being marked — that takes about a minute after the interview ends.
             </p>
           </Q>
+          <Q q="Where do I add my Groq key?">
+            <p>
+              Open <Link to="/settings#ai-key" className="font-medium text-brand">AI key settings</Link>
+              {" "}to add or replace your key. A key alone cannot unlock a viva that still needs
+              course material or approved questions.
+            </p>
+          </Q>
           <Q q="Can I speak my answers?">
             <p>
-              Yes — press the mic in the answer box, and you can edit the text before sending. While
-              you talk, your browser shows a live caption (Chrome and Edge do this on Google's and
-              Microsoft's servers). When the voice service is on, your recorded answer is also
-              sent to Groq, an AI provider, to be written out, and the recording is dropped after
-              that. If the mic button is missing, your browser doesn't support it yet.
+              If the mic is available, allow microphone access and check the transcript before
+              sending. Chrome and Edge may send audio to Google or Microsoft for captions.
+              When platform voice processing is enabled, recordings may also go to Groq
+              for transcription. If speech recognition is unavailable, type your answer instead.
             </p>
           </Q>
           <Q q="What does the placement cell see?">
