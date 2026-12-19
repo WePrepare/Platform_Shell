@@ -9,7 +9,9 @@
  *
  *   npm test
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { firstMatch, proxyRoute } from "../src/lib/proxyRoute.ts";
 
@@ -34,7 +36,37 @@ const parts = [...erase.matchAll(/module: "(M\d\d)",[^}]*?path: \(id\) => `([^`]
   path: m[2]!.replace("${id}", "00000000-0000-4000-8000-000000000001"),
 }));
 
-check("every part was read", parts.length, 11);
+check("every part was read", parts.length, (erase.match(/module: "M\d\d"/g) ?? []).length);
+
+/*
+ * Every module checked out beside the shell that defines an erase route (FastAPI `tags=["rights"]`)
+ * must be asked. A module that keeps a student's rows and is missing here is a deletion the page
+ * never requests and never lists (2026-12-20: M09's route existed and was not asked; the count of
+ * parts was pinned at 11, so nothing noticed). Siblings that are not checked out are not checked.
+ */
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const SKIP = new Set([".venv", "venv", "node_modules", "__pycache__", "tests", ".git", "dist"]);
+const pyFiles = (dir: string, out: string[] = []): string[] => {
+  for (const name of readdirSync(dir)) {
+    if (SKIP.has(name)) continue;
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) pyFiles(path, out);
+    else if (name.endsWith(".py")) out.push(path);
+  }
+  return out;
+};
+const withEraseRoute = new Set<string>();
+for (const repo of readdirSync(root)) {
+  const manifest = join(root, repo, "module.json");
+  if (!existsSync(manifest)) continue;
+  const id = String(JSON.parse(readFileSync(manifest, "utf8")).module ?? "").toLowerCase();
+  const backends = ["Backend", "backend"].map((d) => join(root, repo, d)).filter((d) => existsSync(d));
+  if (id && backends.some((d) => pyFiles(d).some((f) => readFileSync(f, "utf8").includes('tags=["rights"]')))) {
+    withEraseRoute.add(id);
+  }
+}
+const asked = new Set(parts.map((p) => p.module));
+check("every module with an erase route is asked", [...withEraseRoute].filter((m) => !asked.has(m)).sort(), []);
 check("the skill graph is one of them", parts.some((p) => p.module === "m04"), true);
 const wrong: string[] = [];
 for (const part of parts) {
