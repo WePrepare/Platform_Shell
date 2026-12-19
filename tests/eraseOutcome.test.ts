@@ -7,7 +7,7 @@
  *
  *   npm test
  */
-import { failureLines, stateOfError, worthRetrying } from "../src/lib/eraseOutcome.ts";
+import { confirmedDeletion, failureLines, stateOfError, worthRetrying } from "../src/lib/eraseOutcome.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -34,6 +34,12 @@ check("only unreachable is retried", ["done", "refused", "unsupported", "unreach
 ]);
 
 check("nothing failed, nothing said", failureLines([{ label: "Marks", state: "done" }]), []);
+check("only confirmed data is named", confirmedDeletion([
+  { label: "Reports", state: "done" },
+  { label: "Resumes", state: "unreachable" },
+  { label: "Skill graph and profile", state: "done" },
+]), "Deletion confirmed for reports, skill graph and profile.");
+check("no false success", confirmedDeletion([{ label: "Marks", state: "unsupported" }]), "No deletion was confirmed.");
 check(
   "failures grouped by kind, unreachable first, labels lower-cased",
   failureLines([
