@@ -207,7 +207,7 @@ export function SignIn() {
       >
         <label className="block text-sm font-medium text-ink">
           Email
-          <span className="mt-0.5 block text-xs font-normal text-ink-faint">Any address you can open. If your college runs WePrepare, use your college email.</span>
+          <span className="mt-0.5 block text-xs font-normal text-ink-faint">Use an address you can open that your WePrepare site accepts.</span>
           <input
             id="signin-email"
             type="email"
@@ -231,7 +231,7 @@ export function SignIn() {
         </label>
         {proving && codeSent && (
           <label className="block text-sm font-medium text-ink">
-            The code we emailed you
+            Six-digit sign-in code
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -259,12 +259,12 @@ export function SignIn() {
           disabled={busy || !email.trim() || (!proving && !demo) || (proving && codeSent && code.length !== 6)}
           className="bg-brand-gradient flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white shadow-glow disabled:opacity-50"
         >
-          {busy ? "Signing in…" : proving && !codeSent ? "Email me a code" : "Continue"}
+          {busy ? "Signing in…" : proving && !codeSent ? "Request a code" : "Continue"}
           <Icon name="arrowRight" size={16} />
         </button>
         <p className="text-xs leading-relaxed text-ink-faint">
           {proving
-            ? "We email a six-digit code to prove it's you. It works once, for ten minutes."
+            ? "Each code works once for ten minutes. Email delivery requires a configured mail service."
             : "The same email brings back your interviews and skill graph on any device."}
         </p>
       </form>

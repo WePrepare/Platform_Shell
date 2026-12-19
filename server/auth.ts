@@ -182,7 +182,7 @@ export class CodeBook {
     if (!looksLikeEmail(clean)) return { ok: false, status: 422, message: "That doesn't look like an email address." };
     const was = this.pending.get(clean);
     if (was && now - was.sentAt < RESEND_AFTER_MS) {
-      return { ok: false, status: 429, message: "A code was just sent. Wait a moment before asking for another." };
+      return { ok: false, status: 429, message: "A code was just requested. Wait a moment before asking for another." };
     }
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     this.pending.set(clean, { hash: this.hash(clean, code), expires: now + CODE_TTL_MS, tries: 0, sentAt: now });
@@ -203,7 +203,7 @@ export class CodeBook {
     }
     const want = Buffer.from(entry.hash, "hex");
     const got = Buffer.from(this.hash(clean, (code ?? "").trim()), "hex");
-    if (!timingSafeEqual(want, got)) return { ok: false, status: 401, message: "That code isn't right." };
+    if (!timingSafeEqual(want, got)) return { ok: false, status: 401, message: "That code isn't right. Check the six digits and try again." };
     this.pending.delete(clean);
     return { ok: true };
   }
