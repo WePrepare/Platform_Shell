@@ -217,9 +217,6 @@ const PLATFORM_NAV: FrameNavItem[] = [
 /** Screens a brand-new student may reach before the welcome step is done. */
 const BEFORE_WELCOME = new Set(["/welcome", "/signin", "/settings", "/help"]);
 
-/** Where a student starts something that asks a model: a key that will not work is said here first. */
-const STARTS_AI_WORK = new Set(["/mock", "/viva", "/viva/new"]);
-
 /*
   A student's own pages: the student menu less what staff browse too, and the
   student screens no menu lists. Staff are nobody's candidate, so these had
@@ -530,7 +527,11 @@ function App() {
     <>
     <Frame groups={nav} tabs={staffRole ? STAFF_TABS : STUDENT_TABS} focus={inRoom}>
       <MockTargetsContext.Provider value={targets}>
-      {STARTS_AI_WORK.has(location.pathname) && <AiKeyNotice candidate={candidate} className="mb-6" />}
+      {/* Students can start model work from nested pages and deep links.
+          Today places its own notice under the greeting. Keep rooms clear. */}
+      {candidate && !inRoom && location.pathname !== "/" && !BEFORE_WELCOME.has(location.pathname) && (
+        <AiKeyNotice candidate={candidate} className="mb-6" />
+      )}
       <ScreenBoundary key={`${who}${location.pathname}`}>
       {staffRole && isStudentOnly(location.pathname) ? (
         <StudentOnlyNotice />

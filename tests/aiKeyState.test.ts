@@ -6,7 +6,7 @@
  *
  *   npm test
  */
-import { cleanKey, keyNotice, type AiKeyState } from "../src/lib/aiKeyState.ts";
+import { cleanKey, keyNotice, roomKeyLabel, type AiKeyState } from "../src/lib/aiKeyState.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -29,9 +29,14 @@ check("not known yet, nothing said", keyNotice(undefined), null);
 check("no such route, nothing said", keyNotice(null), null);
 check("a working key, nothing said", keyNotice(state({})), null);
 check("no key, and it is needed", keyNotice(state({ saved: false }))?.tone, "stop");
+check("a keyless student knows where to go", keyNotice(state({ saved: false }))?.body.includes("Settings"), true);
 check("no key, and the platform has its own", keyNotice(state({ saved: false, required: false })), null);
 check("a refused key stops, even where the platform has its own", keyNotice(state({ problem: "invalid", required: false }))?.tone, "stop");
 check("a used-up day only waits", keyNotice(state({ problem: "day_limit" }))?.tone, "wait");
+check("live room names the missing key and destination", roomKeyLabel(state({ saved: false })),
+  "AI features need your free Groq key · Settings");
+check("no room reminder for a working key", roomKeyLabel(state({})), null);
+check("no room reminder when optional", roomKeyLabel(state({ saved: false, required: false })), null);
 
 check("spaces and line breaks go", cleanKey("  gsk_ab\ncd \t"), "gsk_abcd");
 check("quotes around it go", cleanKey('"gsk_abcd"'), "gsk_abcd");

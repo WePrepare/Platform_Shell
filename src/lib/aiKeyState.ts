@@ -34,8 +34,8 @@ export function keyNotice(state: AiKeyState | null | undefined): AiKeyNotice | n
     return state.required
       ? {
           tone: "stop",
-          title: "Add your Groq key to start",
-          body: "Interviews, marks and vivas run on your own free key. It takes about two minutes.",
+          title: "AI features need your free Groq key",
+          body: "Open Settings to add it for interviews, reviews, vivas and mentor feedback.",
         }
       : null;
   }
@@ -54,6 +54,11 @@ export function keyNotice(state: AiKeyState | null | undefined): AiKeyNotice | n
     };
   }
   return null;
+}
+
+export function roomKeyLabel(state: AiKeyState | null | undefined): string | null {
+  const notice = keyNotice(state);
+  return notice ? `${notice.title} · Settings` : null;
 }
 
 /** What was pasted, without the spaces, line breaks and quotes a copy often brings with it. */

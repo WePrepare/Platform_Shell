@@ -7,7 +7,24 @@ import { Link } from "react-router-dom";
 import { Icon } from "@ai/core";
 
 import { useAiKey } from "../lib/aiKey";
-import { keyNotice } from "../lib/aiKeyState";
+import { keyNotice, roomKeyLabel } from "../lib/aiKeyState";
+
+/** Keep the interview open and the answer controls in place. */
+export function RoomKeyLink({ candidate }: { candidate: string | null }) {
+  const key = useAiKey(candidate);
+  const label = roomKeyLabel(key.data);
+  if (!label) return null;
+  return (
+    <Link
+      to="/settings#ai-key"
+      target="_blank"
+      rel="noopener"
+      className="hidden rounded-lg border border-reported-line bg-reported-soft px-3 py-1.5 text-sm text-ink lg:flex"
+    >
+      {label}<span className="sr-only"> (opens in a new tab)</span>
+    </Link>
+  );
+}
 
 export function AiKeyNotice({ candidate, className = "" }: { candidate: string | null; className?: string }) {
   const key = useAiKey(candidate);
