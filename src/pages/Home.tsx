@@ -58,6 +58,7 @@ import {
   type IconName,
   type MasteryState,
 } from "@ai/core";
+import { m09Paths, useEdition } from "@ai/m09";
 import { useCandidateResumes } from "@ai/m01";
 import {
   useBottlenecks,
@@ -87,6 +88,8 @@ import { GoalsTodayCard } from "@ai/m22";
 import { ReportsTodayCard } from "@ai/m24";
 
 import { firstName } from "../lib/account";
+import { useAiKey } from "../lib/aiKey";
+import { keyNotice } from "../lib/aiKeyState";
 import { useTrackTitles } from "../lib/tracks";
 import { coversLine, practisable, practiseCourseLink } from "../lib/courses";
 import { countdownLabel, daysUntil, downloadIcs, driveIcs, milestones, nextDrive } from "../lib/goals";
@@ -103,6 +106,7 @@ import {
   thisWeek,
   writeGoal,
 } from "../lib/practice";
+import { AiKeyNotice } from "../ui/AiKeyNotice";
 import { Flame } from "../ui/Frame";
 import { dayKey, instant } from "../lib/practice";
 
@@ -595,136 +599,6 @@ function HabitCard({
  * things the platform really knows: interview counts and the student's own
  * drives. No score and no percentage; see Ring above.
  */
-function PulseRow({ profile, sessions, className = "" }: { profile?: StudentProfile; sessions: SessionSummary[]; className?: string }) {
-  const goal = profile?.weekly_goal ?? readGoal();
-  const week = thisWeek(sessions);
-  const days = useMemo(() => practiceDays(sessions), [sessions]);
-  const streak = currentStreak(days);
-  const best = bestStreak(days);
-
-  const now = new Date();
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-  const perDay = Array.from({ length: 7 }, (_, i) => {
-    const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-    const key = dayKey(date);
-    const n = sessions.filter((s) => s.started_at && dayKey(instant(s.started_at)) === key).length;
-    return { key, n, letter: "MTWTFSS"[i]!, today: key === dayKey(now), future: date > now && key !== dayKey(now) };
-  });
-  const tallest = Math.max(...perDay.map((d) => d.n), 1);
-  const activeDays = perDay.filter((d) => d.n > 0).length;
-
-  const upcoming = (profile?.drives ?? [])
-    .filter((d) => daysUntil(d.date) >= 0)
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 3);
-
-  const headline = week >= goal ? "Goal met" : week === 0 ? "Not started yet" : week >= goal - 1 ? "Almost there" : "Building up";
-
-  return (
-    <div className={`grid gap-5 lg:grid-cols-3 ${className}`}>
-      <Card>
-        <CardLabel icon="target">This week</CardLabel>
-        <div className="mt-4 flex items-center gap-5">
-          <div className="relative grid shrink-0 place-items-center">
-            <Ring value={week} of={goal} size={112} />
-            <span className="absolute text-center leading-tight">
-              <span className="block text-3xl font-semibold text-ink" data-numeric>{week}</span>
-              <span className="block text-[0.6875rem] text-ink-faint">of {goal}</span>
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="text-lg leading-snug font-semibold text-ink">{headline}</p>
-            <p className="mt-1 text-sm text-ink-soft">
-              {week >= goal
-                ? "You have reached the goal you set."
-                : `${goal - week} more interview${goal - week === 1 ? "" : "s"} gets you to your goal.`}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-              <span className="rounded-full bg-brand-soft px-2.5 py-1 font-medium text-brand" data-numeric>
-                Streak {streak} day{streak === 1 ? "" : "s"}
-              </span>
-              {best > streak && (
-                <span className="rounded-full bg-surface-sunken px-2.5 py-1 text-ink-soft" data-numeric>Best {best}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-start justify-between gap-3">
-          <CardLabel icon="calendar">Coming up</CardLabel>
-          {upcoming.length > 0 && (
-            <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">
-              {upcoming.length} drive{upcoming.length === 1 ? "" : "s"}
-            </span>
-          )}
-        </div>
-        {upcoming.length === 0 ? (
-          <div className="mt-4">
-            <p className="text-lg leading-snug font-semibold text-ink">Nothing on the calendar</p>
-            <p className="mt-1 text-sm text-ink-soft">Add a drive and it shows here with a countdown.</p>
-            <Link to="/settings#drives" className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand">
-              <Icon name="plus" size={15} /> Add a drive
-            </Link>
-          </div>
-        ) : (
-          <ul className="mt-3 divide-y divide-line">
-            {upcoming.map((d) => {
-              const left = daysUntil(d.date);
-              return (
-                <li key={`${d.label}-${d.date}`} className="flex items-center gap-3 py-3 first:pt-1 last:pb-0">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
-                    <Icon name="calendar" size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">{d.label}</span>
-                    <span className="block text-xs text-ink-faint">
-                      {new Date(`${d.date}T00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
-                    </span>
-                  </span>
-                  <span className={`shrink-0 text-sm font-medium ${left <= 7 ? "text-reported" : "text-ink-soft"}`} data-numeric>
-                    {countdownLabel(left)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
-
-      <Card>
-        <div className="flex items-start justify-between gap-3">
-          <CardLabel icon="chart">Weekly progress</CardLabel>
-          <span className="text-xs text-ink-faint" data-numeric>
-            {week} interview{week === 1 ? "" : "s"}
-          </span>
-        </div>
-        <div className="mt-4 flex h-24 items-end gap-2" role="img" aria-label={`Interviews each day this week: ${perDay.map((d) => d.n).join(", ")}`}>
-          {perDay.map((d) => (
-            <div key={d.key} className="flex h-full flex-1 items-end">
-              <span
-                title={`${d.n} interview${d.n === 1 ? "" : "s"}`}
-                className={`w-full rounded-md ${
-                  d.n > 0 ? (d.today ? "bg-brand" : "bg-brand/55") : d.future ? "bg-transparent" : "bg-surface-sunken"
-                }`}
-                style={{ height: d.n > 0 ? `${Math.max((d.n / tallest) * 100, 18)}%` : "8%" }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-2 flex gap-2 text-center text-[0.6875rem] text-ink-faint">
-          {perDay.map((d) => (
-            <span key={d.key} className={`flex-1 ${d.today ? "font-semibold text-ink" : ""}`}>{d.letter}</span>
-          ))}
-        </div>
-        <p className="mt-3 border-t border-line pt-3 text-xs text-ink-faint">
-          Practised on {activeDays} day{activeDays === 1 ? "" : "s"} this week.
-        </p>
-      </Card>
-    </div>
-  );
-}
 
 const MODE_LABEL: Record<string, string> = {
   practice: "Practice",
@@ -949,7 +823,7 @@ function GrowthCard({ candidate, className = "" }: { candidate: string; classNam
         </div>
       )}
       {total === 0 && (
-        <p className="mt-6 rounded-lg border border-dashed border-line p-6 text-center text-sm text-ink-faint">
+        <p className="mt-6 rounded-lg border border-line p-6 text-center text-sm text-ink-faint">
           It fills in as your answers are marked — every topic here has one of your answers behind it.
         </p>
       )}
@@ -1235,6 +1109,7 @@ function QueueCard({
   icon,
   count,
   label,
+  one,
   sub,
   to,
   loading,
@@ -1242,6 +1117,8 @@ function QueueCard({
   icon: IconName;
   count: number | null;
   label: string;
+  /** The label when the count is exactly one ("disputed mark"). */
+  one?: string;
   sub: string;
   to: string;
   loading: boolean;
@@ -1261,7 +1138,7 @@ function QueueCard({
           <span className="text-3xl font-semibold tracking-tight text-ink" data-numeric>
             {loading ? "—" : count ?? "—"}
           </span>
-          <span className="text-sm font-medium text-ink">{label}</span>
+          <span className="text-sm font-medium text-ink">{count === 1 && one ? one : label}</span>
         </span>
         <span className="mt-0.5 block text-xs text-ink-faint">{waiting ? sub : "Nothing waiting."}</span>
       </span>
@@ -1281,6 +1158,7 @@ function AdminQueues() {
         icon="scales"
         count={disputes.data?.open ?? null}
         label="disputed marks"
+        one="disputed mark"
         sub="Students asked for a mark to be looked at again."
         to="/disputes"
         loading={disputes.isLoading}
@@ -1335,6 +1213,7 @@ function ReviewerHome() {
           icon="listChecks"
           count={progress.data?.totals.pending ?? null}
           label="drafted questions to review"
+          one="drafted question to review"
           sub="Read the question and its answer key, then approve, edit or reject it."
           to="/questions/review"
           loading={progress.isLoading}
@@ -1380,6 +1259,7 @@ function StaffHome({ admin }: { admin: boolean }) {
           icon="document"
           count={reports.data?.length ?? null}
           label="experience reports to review"
+          one="experience report to review"
           sub="Students' post-drive reports waiting before they reach company pages."
           to="/review"
           loading={reports.isLoading}
@@ -1388,6 +1268,7 @@ function StaffHome({ admin }: { admin: boolean }) {
           icon="alert"
           count={claims.data?.length ?? null}
           label="reported claims"
+          one="reported claim"
           sub="Facts on company pages that students say are wrong."
           to="/review"
           loading={claims.isLoading}
@@ -1396,6 +1277,7 @@ function StaffHome({ admin }: { admin: boolean }) {
           icon="listChecks"
           count={questions.data?.totals.pending ?? null}
           label="drafted questions to review"
+          one="drafted question to review"
           sub="A question counts for scoring only after a person approves it."
           to="/questions/review"
           loading={questions.isLoading}
@@ -1514,11 +1396,35 @@ function Platform({ staff = false }: { staff?: boolean }) {
 
 /* ─────────────────────────────── the page ─────────────────────────────── */
 
+function TodayInAiCard() {
+  const edition = useEdition(null);
+  const latest = edition.data;
+  const lead = latest?.cards.find((card) => !card.withdrawn);
+  const date = latest && new Intl.DateTimeFormat(undefined, {
+    day: "numeric", month: "short", timeZone: "UTC",
+  }).format(new Date(latest.date));
+
+  return (
+    <section aria-labelledby="today-in-ai" className="panel mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+      <div className="min-w-0">
+        <h2 id="today-in-ai" className="text-sm font-semibold text-ink">Today in AI</h2>
+        <p className="mt-1 text-sm text-ink-soft">
+          {lead ? <>{date} edition · {lead.headline}</> : edition.isPending ? "Loading the latest briefing…" : "Browse the AI research briefings."}
+        </p>
+      </div>
+      <Link to={m09Paths.today()} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand hover:underline">
+        Open briefing <span className="sr-only"> for Today in AI</span>
+      </Link>
+    </section>
+  );
+}
+
 export function Home() {
   const session = useSession();
   const candidate = candidateIdOf(session);
   const profile = useProfile(candidate);
   const history = useHistory(120, Boolean(candidate));
+  const aiKey = useAiKey(candidate);
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   if (!candidate) {
@@ -1567,7 +1473,13 @@ export function Home() {
           comes first; nothing at all when there is none. */}
       <CounselNudge className="mt-5" />
 
-      <Nudges candidate={candidate} profile={profile.data} />
+      {/* One line at a time. An interview that will not run comes first; the others wait for it. */}
+      {keyNotice(aiKey.data) ? (
+        <AiKeyNotice candidate={candidate} className="mt-6" />
+      ) : (
+        <Nudges candidate={candidate} profile={profile.data} />
+      )}
+      <TodayInAiCard />
 
       {history.isLoading ? (
         <SkeletonCards label="Loading your day" cards={3} className="mt-7" />
@@ -1589,12 +1501,14 @@ export function Home() {
       ) : (
         // Returning: action · habit, then feedback · deadline, then progress ·
         // rewards, then the week's cohort. Same order down a phone.
-        <div className="stagger mt-7 grid gap-5 lg:grid-cols-3">
+        // Round 3 (2026-12-10): the week row ("This week", "Coming up", "Weekly progress") is gone -
+        // each fact was already on the page once, in the streak card and the drive card - and cards
+        // keep their own height (items-start) instead of stretching into empty boxes.
+        <div className="stagger mt-7 grid items-start gap-5 lg:grid-cols-3">
           <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
           <HabitCard candidate={candidate} profile={profile.data} sessions={sessions} />
           {/* 2026-12-10: the one thing to fix from the last interview, before the week's numbers. */}
           <OneThingCard sessions={sessions} className="lg:col-span-3" />
-          <PulseRow profile={profile.data} sessions={sessions} className="lg:col-span-3" />
           {/* 2026-12-03: the fortnight's report while it is under a week old (M24) — its headline and
               its one thing; nothing otherwise. */}
           <ReportsTodayCard className="lg:col-span-3" />

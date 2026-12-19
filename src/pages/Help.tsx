@@ -16,7 +16,12 @@ import { startTour } from "@ai/m21";
 
 import { SHORTCUTS } from "../ui/Shortcuts";
 
-const TRACKER = "https://github.com/WePrepare/Platform_Shell/issues/new";
+// 2026-12-10: the GitHub tracker this opened has been private since 2 December,
+// so a student's report went nowhere. With VITE_FEEDBACK_EMAIL set (the team's
+// address, set where the app is deployed), it opens an email to it; without it,
+// the report is copied and the website's contact page opens.
+const FEEDBACK_TO = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim() || "";
+const CONTACT_PAGE = "https://weprepare.onrender.com/contact/";
 
 function Q({ q, children }: { q: string; children: ReactNode }) {
   return (
@@ -35,17 +40,23 @@ export function Help() {
   const from = (location.state as { from?: string } | null)?.from ?? "";
   const [kind, setKind] = useState("Something is broken");
   const [what, setWhat] = useState("");
+  const [copied, setCopied] = useState(false);
 
   const report = () => {
     const body = [
-      `**What happened**\n${what || "(describe it here)"}`,
+      `What happened:\n${what || "(describe it here)"}`,
       "",
-      `**Where**: ${from || "(the page you were on)"}`,
-      `**Browser**: ${navigator.userAgent}`,
-      `**When**: ${new Date().toISOString()}`,
+      `Where: ${from || "(the page you were on)"}`,
+      `Browser: ${navigator.userAgent}`,
+      `When: ${new Date().toISOString()}`,
     ].join("\n");
-    const url = `${TRACKER}?${new URLSearchParams({ title: `${kind}: ${what.slice(0, 60)}`, body, labels: "feedback" })}`;
-    window.open(url, "_blank", "noopener");
+    const subject = `WePrepare · ${kind}${what ? `: ${what.slice(0, 60)}` : ""}`;
+    if (FEEDBACK_TO) {
+      window.location.href = `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return;
+    }
+    void navigator.clipboard?.writeText(`${subject}\n\n${body}`).then(() => setCopied(true), () => setCopied(false));
+    window.open(CONTACT_PAGE, "_blank", "noopener");
   };
 
   return (
@@ -69,7 +80,7 @@ export function Help() {
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section aria-label="Common questions" className="panel px-6 py-2">
+        <section aria-label="Common questions" className="panel self-start px-6 py-2">
           <Q q="How are my answers marked?">
             <p>
               A separate evaluator reads each answer against the key points a strong answer covers.
@@ -81,6 +92,26 @@ export function Help() {
               the sentences of yours it was based on.
             </p>
           </Q>
+          <Q q="What do Correct, Partly correct and the other labels mean?">
+            <p>Each is the interview's judgement of the whole conversation on one question, follow-ups included:</p>
+            <ul className="list-disc space-y-1 pl-5">
+              <li><span className="font-medium text-ink">Correct</span> — what you said held up to the follow-ups.</li>
+              <li><span className="font-medium text-ink">Partly correct</span> (or Mostly correct) — part of a strong answer was there; part was missing.</li>
+              <li><span className="font-medium text-ink">Too vague</span> — the right terms, without explaining how it works.</li>
+              <li><span className="font-medium text-ink">Incorrect</span> — an error stood after the interviewer pointed it out.</li>
+              <li><span className="font-medium text-ink">Not backed up</span> — you claimed something but didn't show how you know.</li>
+              <li><span className="font-medium text-ink">Not answered</span> — skipped, silence, or "I don't know".</li>
+              <li><span className="font-medium text-ink">Not reached</span> — the interview ended before this question.</li>
+              <li><span className="font-medium text-ink">Not judged</span> — the answer checker was unavailable at the time.</li>
+            </ul>
+          </Q>
+          <Q q="Why is an answer &quot;not on my skill graph&quot;?">
+            <p>
+              Only questions a person has reviewed count on your skill graph. A newly written question, or one asked
+              from the short backup list when nothing else fitted, is still judged in your notes, with what a strong
+              answer covers. It just doesn't move the graph.
+            </p>
+          </Q>
           <Q q="Why did my skill graph not change?">
             <p>
               Two usual reasons: you haven't agreed to let your progress be remembered (check{" "}
@@ -88,27 +119,35 @@ export function Help() {
               answers are still being marked — that takes about a minute after the interview ends.
             </p>
           </Q>
+          <Q q="Where do I add my Groq key?">
+            <p>
+              Open <Link to="/settings#ai-key" className="font-medium text-brand">AI key settings</Link>
+              {" "}to add or replace your key. A key alone cannot unlock a viva that still needs
+              course material or approved questions.
+            </p>
+          </Q>
           <Q q="Can I speak my answers?">
             <p>
-              Yes — press the mic in the answer box. While you speak, your browser shows what it
-              hears. When you finish, the recording is sent to Groq, a speech-recognition service,
-              to be written down more accurately; we don't keep the audio unless you chose to keep
-              recordings for your notes. Without that service your browser's own recognition is
-              used. You can edit the text before sending. It works in Chrome, Edge and Safari; if
-              the mic button is missing, your browser doesn't support it yet.
+              If the mic is available, allow microphone access and check the transcript before
+              sending. Chrome and Edge may send audio to Google or Microsoft for captions.
+              When platform voice processing is enabled, recordings may also go to Groq
+              for transcription. If speech recognition is unavailable, type your answer instead.
             </p>
           </Q>
           <Q q="What does the placement cell see?">
             <p>
-              Counts across students — how many practised, which topics are weak across a batch —
-              never one student's answers or skill graph.
+              Two totals for the week across everyone on this installation — how many students
+              practised and how many interviews there were. Never one student's answers or skill
+              graph. They see one of your reports only if you share it.
             </p>
           </Q>
           <Q q="How do I delete my data?">
             <p>
               <Link to="/settings#privacy" className="font-medium text-brand">Settings → Your data</Link>.
-              You can download everything first. Deleting removes your skill graph and every mark
-              behind it, and can't be undone.
+              You can download your skill graph first. Deleting removes your skill graph and your
+              profile, and can't be undone. Your interviews and their marks are kept by the
+              interview and marking services; deleting those from the app isn't built yet, so
+              send us a note below and we'll remove them.
             </p>
           </Q>
           <Q q="I paused and now there's no pause button.">
@@ -123,8 +162,9 @@ export function Help() {
           <section className="panel p-5">
             <h2 className="text-sm font-semibold text-ink">Report a problem</h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-faint">
-              Opens a pre-filled report on the platform's public tracker. Don't include anything
-              you wouldn't post publicly.
+              {FEEDBACK_TO
+                ? "Opens an email to the WePrepare team, filled in with what you write here and the page you were on. You can change it before sending."
+                : "Copies what you write here, with the page you were on, and opens the WePrepare contact page to send it."}
             </p>
             <label className="mt-4 block text-xs font-medium text-ink-soft">
               What kind
@@ -153,8 +193,13 @@ export function Help() {
               onClick={report}
               className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white hover:bg-brand-hover"
             >
-              <Icon name="externalLink" size={14} /> Open the report
+              <Icon name="externalLink" size={14} /> {FEEDBACK_TO ? "Write the email" : "Copy it and open the contact page"}
             </button>
+            {copied && (
+              <p role="status" className="mt-2 text-xs text-ink-soft">
+                Copied. Paste it into the contact page's message.
+              </p>
+            )}
             <p className="mt-3 text-xs text-ink-faint">
               A wrong mark? Open it from your notes — "How this answer was marked" has a dispute
               button that goes straight to the people who review marks.

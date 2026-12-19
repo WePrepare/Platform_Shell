@@ -231,7 +231,7 @@ export function CommandPalette({
           <span className="flex items-center gap-1.5">
             <span className="kbd">↵</span> open
           </span>
-          <span className="ml-auto">Companies from M15 · skills from M04</span>
+          <span className="ml-auto">Includes companies and skills</span>
         </div>
       </div>
     </div>

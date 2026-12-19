@@ -65,6 +65,7 @@
 @source "../../Memory/Frontend/frontend_M04_Skill_Graph_Memory/src";
 @source "../../Mock_Interview_Engine/Frontend/frontend_M06_Mock_Interview_Engine/src";
 @source "../../Live_Coding/ui/src";
+@source "../../AI_Research_Viva/Frontend/frontend_M09_AI_Research_Viva/src";
 @source "../../Aptitude_OA_Engine/Frontend/frontend_M10_Aptitude_OA_Engine/src";
 @source "../../Voice_Engine/Frontend/frontend_M11_Voice_Engine/src";
 @source "../../Evaluation_Engine/Frontend/frontend_M13_Evaluation_Engine/src";
@@ -117,9 +118,15 @@
   --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.045em;
 
-  --text-title: 2rem;
-  --text-title--line-height: 1.12;
-  --text-title--letter-spacing: -0.03em;
+  /* 2026-12-10 (round 3): every page title the same size and weight, the website's light heading
+     sized for an app. Titles ran from 24 to 52 px and were all semibold. */
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.02em;
+
+  /* Semibold eased from 600: card titles, buttons and labels read firm without feeling heavy. */
+  --font-weight-semibold: 550;
+  --font-weight-bold: 640;
 
   --text-section: 1.0625rem;
   --text-section--line-height: 1.35;
@@ -143,8 +150,29 @@
   --color-ink: #192d28;
   --color-ink-soft: #55645c;
   /* 0.56 → 0.52 (2026-10-04, axe): 4.2:1 on the brand-soft and green
-     tints; 4.6:1+ everywhere now. */
-  --color-ink-faint: #68766e;
+     tints; 4.6:1+ everywhere now.
+     #68766e → #5f6d65 (2026-12-10): it measured 4.27:1 on surface-sunken (episode
+     codes) and 4.47:1 on the page background; 4.87:1 on the sunken surface now. */
+  --color-ink-faint: #5f6d65;
+
+  /* ── the landing page's own palette ─────────────────────────────────────
+     Fixed colours: the hero is a deep-green card in both themes. Only the deep
+     trio below is redefined for night, where those panels take the theme's own
+     surfaces. Avatar tints are the three the panel uses for its interviewers. */
+  --color-mint: #c9f4c8;
+  --color-sage: #adc4b8;
+  --color-mist: #dcebe3;
+  --color-moss: #6fae94;
+  --color-pine: #176b55;
+  --color-pine-hover: #115240;
+  --color-pine-lift: #145a48;
+  --color-night: #192d28;
+  --color-deep: #142d27;
+  --color-deep-raised: #203e35;
+  --color-deep-hi: #2c473d;
+  --color-deep-edge: #3c574b;
+  --color-lilac: #eae5f6;
+  --color-sand: #f0ecdd;
 
   /* ── brand ──────────────────────────────────────────────────────────────
      Enough chroma to survive being a 32px filled square in a dark rail, and
@@ -233,6 +261,11 @@
     --color-ink: #eceee8;
     --color-ink-soft: #b4beb8;
     --color-ink-faint: #929d97;
+
+    /* The landing's deep panels are the night surfaces, edged in the brand (see .bg-deep). */
+    --color-deep: var(--color-surface);
+    --color-deep-raised: var(--color-surface-sunken);
+    --color-deep-edge: var(--color-line);
 
     /* The brand as a fill is the mint, with dark text on it; as text it is the same mint. */
     --color-brand: #a3d3b8;
@@ -420,16 +453,17 @@
   */
   .provenance {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere; /* a long id or address wraps instead of widening the page */
     letter-spacing: -0.01em;
     color: var(--color-ink-faint);
     font-variant-numeric: tabular-nums;
   }
 
   .rule-label {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--color-ink-faint);
   }
@@ -462,7 +496,7 @@
     background: var(--color-surface);
     color: var(--color-ink-soft);
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     line-height: 1;
   }
 
@@ -855,13 +889,13 @@
 
   /* The one deep panel on a screen. */
   .slip {
-    background: #142d27;
+    background: var(--color-deep);
     border-radius: 1.25rem;
     color: #fff;
     padding: 1.625rem;
     box-shadow: 0 16px 48px rgb(22 59 39 / 0.07);
   }
-  .slip-head { color: #c9f4c8; font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; }
+  .slip-head { color: var(--color-mint); font-size: 0.6875rem; letter-spacing: 0.1em; text-transform: uppercase; }
 
   /* The start button on that panel: mint. */
   .start-plan {
@@ -961,14 +995,6 @@
 }
 :root[data-theme="dark"] .bg-brand-gradient { background-color: var(--color-brand); color: var(--color-on-brand); }
 
-/* Black dark mode: the deep-green panels the modules draw inline become near-black with a green edge. */
-:root[data-theme="dark"] [class*="bg-[#142d27]"] {
-  background-color: #0a100b !important;
-  box-shadow: inset 0 0 0 1px rgb(155 232 168 / 0.22);
-}
-:root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: #0f1d12 !important; }
-:root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: rgb(155 232 168 / 0.22) !important; }
-:root[data-theme="dark"] .slip { background: #0a100b; box-shadow: inset 0 0 0 1px rgb(155 232 168 / 0.22); }
 
 /*
   ── M06's conversation ──────────────────────────────────────────────────────
@@ -1012,17 +1038,12 @@
   --shadow-raised: 0 12px 32px -16px rgb(0 0 0 / 0.8);
 }
 
-/* Absolute black: the deep panels the modules draw inline are black too, edged in green. */
-:root[data-theme="dark"] [class*="bg-[#142d27]"],
-:root[data-theme="dark"] .slip { background-color: #000000 !important; box-shadow: inset 0 0 0 1px rgb(74 222 128 / 0.3); }
-:root[data-theme="dark"] [class*="bg-[#203e35]"] { background-color: #030a05 !important; }
-:root[data-theme="dark"] [class*="border-[#3c574b]"] { border-color: rgb(74 222 128 / 0.3) !important; }
 :root[data-theme="dark"] { color-scheme: dark; }
-:root[data-theme="dark"] body { background: #000000; }
+:root[data-theme="dark"] body { background: var(--color-canvas); }
 
 /* The name beside the logo: bold, and a deeper green than the text around it. */
 .brand-name { font-weight: 700; letter-spacing: -0.01em; }
-:root[data-theme="dark"] .brand-name { color: #22c55e; }
+:root[data-theme="dark"] .brand-name { color: var(--color-brand); }
 
 /* A slight hover: things that can be pressed lift a hair and brighten, nothing jumps. */
 @media (hover: hover) {
@@ -1385,10 +1406,6 @@
 :root[data-palette="solarized"]:not([data-accent]) .start-plan { color: var(--accent-on, #ffffff); }
 :root[data-palette="solarized"][data-theme="dark"]:not([data-accent]) .start-plan { color: var(--accent-dark-on); }
 
-/* The deep panels some modules draw inline take the theme's own surface in dark mode. */
-:root[data-palette][data-theme="dark"] [class*="bg-[#142d27]"], :root[data-palette][data-theme="dark"] .slip { background-color: var(--color-surface) !important; box-shadow: inset 0 0 0 1px var(--color-line); }
-:root[data-palette][data-theme="dark"] [class*="bg-[#203e35]"] { background-color: var(--color-surface-sunken) !important; }
-:root[data-palette][data-theme="dark"] [class*="border-[#3c574b]"] { border-color: var(--color-line) !important; }
 
 /* The logo follows the colour (lib/logoTint.ts). */
 .logo-themed { filter: var(--logo-filter, none); transition: filter 240ms; }
@@ -1423,7 +1440,7 @@ aside.rail-shell nav > .rail-group + .rail-group { border-top: 1px solid var(--c
 aside.rail-shell .rail-group-label { text-transform: none; letter-spacing: 0; font-size: 0.75rem; font-weight: 500; opacity: 0.8; }
 
 /* the streak cue on Today */
-.rail-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.4rem; height: 1.25rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-brand-ink); background: var(--color-brand-soft); position: relative; }
+.rail-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.4rem; height: 1.25rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-brand-ink); background: var(--color-brand-soft); position: relative; }
 
 .rail-toggle { color: var(--color-rail-ink-soft); background: transparent; border: 1px solid var(--color-rail-line); cursor: pointer; }
 .rail-toggle:hover { color: var(--color-rail-ink); background: var(--color-rail-hover); }
@@ -1476,8 +1493,37 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
 .text-\[13px\], .text-\[0\.8125rem\] { font-size: 0.875rem; }
 .text-\[0\.9375rem\] { font-size: 1rem; }
 
+/*
+  Touch targets on a phone (2026-12-10). The audit found about 120 standalone links and buttons
+  18-22 px tall ("Full notes", "How this works", "+ Paste a job description"). min-height does
+  nothing to a link inside a sentence (an inline box), so only the standalone ones grow, to the
+  24 px WCAG 2.2 minimum; checkboxes and radios get a 20 px box with their label beside them.
+*/
+@media (pointer: coarse) {
+  main a, main button, main summary, main [role="button"], main [role="tab"] { min-height: 24px; }
+  main input[type="checkbox"], main input[type="radio"] { width: 1.25rem; height: 1.25rem; }
+}
+
+/*
+  A grid with no columns of its own (on a phone, most of them: "lg:grid-cols-..." only starts at
+  1024 px) had one auto column, sized to its widest unbreakable content. A truncated line or a row
+  of chips then pushed the page past the screen: Goals, Explore, a goal's page and History were
+  394-722 px wide on a 390 px phone (2026-12-10, measured against clientWidth). One column that can
+  shrink, in the base layer, so every grid-cols-* utility still wins.
+*/
+@layer base {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* What somebody said out loud is set in the voice face, as on the website. */
 .font-voice { font-family: var(--font-voice); }
+
+/*
+  A raised surface (the mentor's card, pop-overs) took Platform_Core's dark value, a blue-grey at hue 264
+  that matched no other panel on the night palette. It is now the page's own surface, lifted a little,
+  so it follows every palette (2026-12-10).
+*/
+:root[data-theme="dark"] { --color-surface-raised: color-mix(in srgb, var(--color-surface) 93%, white); } /* srgb: in oklch the mix with white lost its hue ("none") and drew faintly red */
 
 /* A student's own words, quoted back: the voice face on a mint highlight — the website's `.said`.
    Only ever for what the student said, so the colour keeps one meaning. */
@@ -1489,3 +1535,121 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 
+/* ── Round 3 (2026-12-10): calm and consistent ─────────────────────────────────────────────────────
+   The user: "I don't want transitions in the application" - comfort and visibility instead. Pages arrive
+   at once: no rise on entry, no cross-fade between pages or themes, nothing lifts on hover. Colour still
+   answers the pointer, briefly. Loading indicators keep moving, because they say something is happening. */
+main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacing: -0.02em; font-weight: 380; }
+.page-in, .stagger > *, .landing-in, .landing-swap { animation: none !important; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+.choice:hover, a.panel:hover, button.panel:hover, button.bg-brand:hover, a.bg-brand:hover,
+.start-plan:hover, aside nav a:hover, aside.rail-shell a.rail-link:hover svg { transform: none !important; }
+.hover\:-translate-y-0\.5:hover, .hover\:-translate-y-1:hover,
+.group:hover .group-hover\:translate-x-0\.5, .group:hover .group-hover\:translate-x-1 { translate: none !important; }
+.hover\:scale-105:hover, .hover\:scale-110:hover { scale: none !important; }
+.rail-marker[data-ready] { transition: none !important; }
+
+/* Every page starts at the same place (round 3). Narrow pages centred themselves and modules added their
+   own outer padding, so a title started anywhere from 296 to 497 px across and 101 to 163 px down, and
+   jumped as you moved between pages. A page keeps its own width (comfortable line lengths); it just starts
+   at the column's left edge, under the same top margin. */
+main.vt-page > div > * { margin-inline-start: 0; }
+/* Only a plain wrapper loses its own padding (round 4): a page drawn as a fragment puts its cards here too,
+   and a card with an edge or a fill keeps its inside space (Tara's note on Today touched its own border). */
+main.vt-page > div > :not([class*="border"], [class*="bg-"], [class*="rounded"], [class*="ring"]) { padding-inline: 0; padding-top: 0; }
+
+/* Small labels in sentence case, as on the website (round 3). About 60 labels across the modules were set
+   in tracked capitals ("YOUR SESSION, PLANNED") beside others in sentence case; the words were already
+   written in sentence case, so they now read as written. */
+main .uppercase, main .rule-label, main .eyebrow { text-transform: none; letter-spacing: 0.01em; }
+
+/* The deep panels (the session plan, slips) are a surface with the brand's edge in the night theme.
+   Their fill and border come from --color-deep / --color-deep-raised / --color-deep-edge, redefined for
+   dark above, so only the edge ring is drawn here. */
+:root[data-theme="dark"] .bg-deep, :root[data-theme="dark"] .slip { box-shadow: inset 0 0 0 1px var(--color-brand-line); }
+:root[data-theme="dark"] aside nav a:hover { background-color: var(--color-rail-hover); }
+
+/* One fold marker (round 3). Folds that draw their own chevron are marked list-none; the rest showed the
+   browser's own triangle beside the app's chevrons. They get the same chevron, turned when open. */
+main summary:not([class*="list-none"]) { list-style: none; cursor: pointer; }
+main summary:not([class*="list-none"])::-webkit-details-marker { display: none; }
+main summary:not([class*="list-none"])::before {
+  content: ""; display: inline-block; width: 0.42em; height: 0.42em; margin: 0 0.6em 0.14em 0.1em;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); vertical-align: middle; opacity: 0.75;
+}
+main details[open] > summary:not([class*="list-none"])::before { transform: rotate(45deg); margin-bottom: 0.3em; }
+
+/* Source lines in the text face (round 3). The code face made whole sentences ("A careers page is
+   authoritative...") tiring to read; small, faint and with even digits, they stay distinct. Keys (.kbd)
+   and real code keep the code face. */
+.provenance { font-family: var(--font-sans); letter-spacing: 0; }
+
+/* ── Round 4 (2026-12-10, evening): what the website does that the app still didn't ──────────────────────── */
+
+/* Buttons are pills, as on the website. Action buttons had 10 px corners beside the website's pills; the
+   rounded shape stays one choice away (Settings, Buttons). A button is matched by what it is in the markup:
+   a filled or edged control at a button's height. Cards, rows, segmented choices and icon squares keep
+   their corners. */
+:root:not([data-buttons]) :is(main, [role="dialog"]) :is(a, button):is([class*="bg-brand"], .border, .start-plan):is(.rounded-md, .rounded-lg, .rounded-xl):is(.inline-flex, .h-8, .h-9, .h-10, .h-11, .h-12, .start-plan):not(.w-8, .w-9, .w-10, .w-11, .w-12, .size-8, .size-9, .size-10, .size-11, .panel, .choice) {
+  border-radius: 999px;
+}
+
+/* Fields you can see. The website draws a field's edge at 3:1 against the page, WCAG's minimum for a
+   control's boundary; the app drew it in the hairline colour, 1.6:1, so an empty field was barely there.
+   Focus keeps the brand edge and ring. */
+:root { --color-field-line: color-mix(in srgb, var(--color-ink-faint) 80%, var(--color-surface)); }
+:root[data-theme="dark"] { --color-field-line: color-mix(in srgb, var(--color-ink-faint) 60%, var(--color-surface)); }
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea, select):is(.border-line, .border-line-strong):not(:focus, :disabled, [aria-invalid="true"]) {
+  border-color: var(--color-field-line);
+}
+
+/* No frosted glass; the website has none. Blur behind a bar or a dialog repaints on every scrolled frame
+   and makes the text behind it shimmer. Bars are solid, and a dialog's shade is plain. */
+[class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Dialogs, drawers and sheets open in place, at once, like the pages. */
+.scrim-in, .dialog-in, .drawer-up, .sheet-in { animation: none !important; }
+.hover\:scale-\[1\.02\]:hover { scale: none !important; }
+
+/* The folded rail opens at once. */
+aside.rail-shell[data-folded] { transition: none !important; }
+
+/* The signed-out page holds still: the card no longer floats, glows or tilts, so it can be read as it is. */
+.landing-float, .landing-stage::before, .landing-sheen { animation: none !important; }
+.landing-sheen { display: none; }
+.landing-tilt { transform: none !important; transition: none !important; }
+
+/* M07's topic card (its roadmap.css) opens in place too. */
+.rm-card { animation: none !important; }
+
+/* Sentence case everywhere, not only inside the page (round 3 did main). The search's group labels, the
+   phone's menu, dialogs and the slips still set their labels in tracked capitals. */
+.uppercase, .rule-label, .eyebrow, .slip-head { text-transform: none; letter-spacing: 0.01em; }
+
+/* A link inside a sentence looks like a link, as on the website: underlined, the line a little below the
+   letters and fainter than them. Links that are buttons, chips or whole rows keep their own look. */
+main :is(p, li, dd, figcaption) > a:not([class*="bg-"], [class*="border"], .inline-flex, .flex, .grid, .block) {
+  text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.28em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+main :is(p, li, dd, figcaption) > a:not([class*="bg-"], [class*="border"], .inline-flex, .flex, .grid, .block):hover {
+  text-decoration-color: currentColor;
+}
+
+/* Buttons sit flat on the page, as on the website: no coloured glow under the main ones. (:root:not(#_) is
+   only there to outrank the accent and theme rules that set the glow.) Small steps under the streak's goal
+   are pills like every other choice. */
+:root:not(#_) { --shadow-glow: 0 0 0 0 transparent; }
+:root:not([data-buttons]) main button.h-7:is([class*="bg-brand"], .border, .rounded-md):not(.w-7) { border-radius: 999px; }
+
+/* Paragraphs wrap as on the website (text-wrap: pretty): the browser evens the last lines, so a paragraph
+   does not end on one stranded word. */
+main :is(p, li, dd) { text-wrap: pretty; }
+
+/* The line under a page's title is its lead, as on the website: a step above body text, so the title and
+   what the page is for read as one, and comfortably short. Only a plain line takes it; a line that sets a
+   small size of its own (a date, a count) keeps it. */
+main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*="text-"])) {
+  font-size: 1.0625rem; line-height: 1.6; max-width: 44rem;
+}
