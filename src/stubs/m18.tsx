@@ -6,6 +6,8 @@ import { Route } from "react-router-dom";
 
 import { NotBuilt } from "../pages/NotBuilt";
 
+export const IntegritySession = undefined;
+
 export const m18Routes = (
   <Route
     path="/integrity/*"

@@ -48,13 +48,13 @@ import { m01Routes } from "@ai/m01";
 import { m02Routes } from "@ai/m02";
 import { m03Routes } from "@ai/m03";
 import { m04Routes, usePracticeConsent, useProfile } from "@ai/m04";
-import { MockTargetsContext, m06Routes, type MockTarget } from "@ai/m06";
+import { MockTargetsContext, createM06Routes, type MockTarget } from "@ai/m06";
 import { isM09Room, m09Paths, m09Routes } from "@ai/m09";
 import { m10Routes } from "@ai/m10";
 import { m11Routes } from "@ai/m11";
 import { m13Routes } from "@ai/m13";
 import { m17Routes } from "@ai/m17";
-import { m18Routes } from "@ai/m18";
+import { IntegritySession, m18Routes } from "@ai/m18";
 import { m15Routes } from "@ai/m15";
 import { NotesCounsel, m16Routes } from "@ai/m16";
 import { m20Routes } from "@ai/m20";
@@ -567,7 +567,7 @@ function App() {
         {m02Routes}
         {m03Routes}
         {m04Routes}
-        {m06Routes}
+        {createM06Routes(IntegritySession)}
         {m09Routes}
         {m10Routes}
         {m11Routes}
