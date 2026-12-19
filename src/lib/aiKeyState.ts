@@ -56,6 +56,11 @@ export function keyNotice(state: AiKeyState | null | undefined): AiKeyNotice | n
   return null;
 }
 
+export function roomKeyLabel(state: AiKeyState | null | undefined): string | null {
+  const notice = keyNotice(state);
+  return notice ? `${notice.title} · Settings` : null;
+}
+
 /** What was pasted, without the spaces, line breaks and quotes a copy often brings with it. */
 export function cleanKey(pasted: string): string {
   return pasted.replace(/\s+/g, "").replace(/^["'`]+|["'`]+$/g, "");

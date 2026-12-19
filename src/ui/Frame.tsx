@@ -50,6 +50,7 @@ import { currentStreak, practiceDays } from "../lib/practice";
 import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
 import { toggleTheme, useTheme } from "../lib/theme";
 import { AccentButton } from "./AccentPicker";
+import { RoomKeyLink } from "./AiKeyNotice";
 import { CommandPalette, type PaletteItem } from "./CommandPalette";
 import { isTypingTarget, ShortcutsDialog, useShortcuts } from "./Shortcuts";
 import { TopProgress } from "./TopProgress";
@@ -731,6 +732,7 @@ export function Frame({
                   <span className="truncate font-medium text-ink">{current.label}</span>
                 </div>
               )}
+              {focus && candidateIdOf(session) && <RoomKeyLink candidate={candidateIdOf(session)} />}
               <button
                 type="button"
                 data-tour="search"
