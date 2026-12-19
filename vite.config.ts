@@ -369,20 +369,20 @@ const depsByScreen: Plugin = {
   The production server (server/prod.ts) routes by the same tables. The build
   carries them to it, so they are edited here and nowhere else.
 */
-// The same defaults as src/pages/GroupDiscussion.tsx and src/pages/SystemDesign.tsx.
-let gdWeb = "http://localhost:5214";
-let sdcWeb = "http://127.0.0.1:8787";
+// Development ports belong to the developer's machine, never a visitor's.
+let frames: string[] = [];
 const shellRoutes: Plugin = {
   name: "shell-routes",
   configResolved(config) {
-    gdWeb = config.env.VITE_GD_WEB_URL ?? gdWeb;
-    sdcWeb = config.env.VITE_SDC_URL ?? sdcWeb;
+    frames = [config.env.VITE_GD_WEB_URL, config.env.VITE_SDC_URL]
+      .filter((url) => url?.trim())
+      .map((url) => new URL(url).origin);
   },
   generateBundle() {
     this.emitFile({
       type: "asset",
       fileName: ".routes.json",
-      source: JSON.stringify({ api: API, owner: OWNER, screenOwner: SCREEN_OWNER, frames: [new URL(gdWeb).origin, new URL(sdcWeb).origin] }),
+      source: JSON.stringify({ api: API, owner: OWNER, screenOwner: SCREEN_OWNER, frames }),
     });
   },
 };

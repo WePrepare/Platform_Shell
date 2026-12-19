@@ -43,7 +43,11 @@ check(
   [8109, "m09", "m09", "m09"],
 );
 
-check("and the origins /gd and the system design canvas frame", routes.frames, ["http://localhost:5214", "http://127.0.0.1:8787"]);
+check("production never defaults to apps on the student's computer", routes.frames, []);
+const shellRoutes = plugins.find((p) => p?.name === "shell-routes");
+shellRoutes.configResolved({ env: { VITE_GD_WEB_URL: "https://gd.college.test/app", VITE_SDC_URL: "" } });
+shellRoutes.generateBundle.call({ emitFile: (file: { fileName: string; source: string }) => emitted.push(file) });
+check("only configured frame origins are trusted", JSON.parse(emitted[1]!.source).frames, ["https://gd.college.test"]);
 
 /* The dev server's door: demo by default, and a cookie plain http can carry. */
 let door: RequestListener | undefined;

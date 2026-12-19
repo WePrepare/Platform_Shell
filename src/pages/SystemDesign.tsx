@@ -21,7 +21,7 @@ import { useSearchParams } from "react-router-dom";
 import { EmptyState, Icon, PageHeader, SkeletonRows } from "@ai/core";
 
 /** The canvas app. Read from env, like every other address here. */
-const SDC_WEB = (import.meta.env.VITE_SDC_URL as string | undefined) ?? "http://127.0.0.1:8787";
+const SDC_WEB = import.meta.env.VITE_SDC_URL?.trim() || (import.meta.env.DEV ? "http://127.0.0.1:8787" : "");
 
 /** `out` is how many episodes of the season can be watched today. */
 const SEASONS: { n: number; title: string; topics: string; episodes: number; out: number }[] = [
@@ -169,16 +169,17 @@ function Practice() {
   // A cross-origin request without CORS still tells us whether anything answers on that port.
   const up = useQuery({
     queryKey: ["shell", "m08", "canvas"],
+    enabled: Boolean(SDC_WEB),
     queryFn: () => fetch(SDC_WEB, { mode: "no-cors", signal: AbortSignal.timeout(6000) }).then(() => true),
     retry: false,
     staleTime: 10_000,
   });
   if (up.isLoading) return <SkeletonRows label="Opening the canvas" rows={2} className="mx-auto mt-10 max-w-xl" />;
-  if (up.isError) {
+  if (!SDC_WEB || up.isError) {
     return (
       <div className="mx-auto max-w-3xl py-12">
         <EmptyState icon="layers" title="The canvas isn't available right now">
-          <p>Try again in a little while. The series is still here.</p>
+          <p>{SDC_WEB ? "Try again in a little while." : "The practice canvas isn't open on this site."} The series is still here.</p>
         </EmptyState>
       </div>
     );
