@@ -62,10 +62,11 @@ import { Rovix } from "@ai/m21";
 import { m22Routes } from "@ai/m22";
 import { m24Routes } from "@ai/m24";
 
+import { AiKeyNotice } from "./ui/AiKeyNotice";
 import { Frame, type FrameNavGroup, type FrameNavItem } from "./ui/Frame";
 import { Answers } from "./pages/Answers";
 import { QuestionReview } from "./pages/QuestionReview";
-import { GroupDiscussion } from "./pages/GroupDiscussion";
+import { GroupDiscussion, useGroupDiscussionStatus } from "./pages/GroupDiscussion";
 import { Help } from "./pages/Help";
 import { History } from "./pages/History";
 import { Home } from "./pages/Home";
@@ -215,6 +216,9 @@ const PLATFORM_NAV: FrameNavItem[] = [
 
 /** Screens a brand-new student may reach before the welcome step is done. */
 const BEFORE_WELCOME = new Set(["/welcome", "/signin", "/settings", "/help"]);
+
+/** Where a student starts something that asks a model: a key that will not work is said here first. */
+const STARTS_AI_WORK = new Set(["/mock", "/viva", "/viva/new"]);
 
 /*
   A student's own pages: the student menu less what staff browse too, and the
@@ -407,9 +411,12 @@ function AfterInterviewNudge() {
 function useInRoom(): boolean {
   const location = useLocation();
   const { sid, notes, status } = useInterviewOnPage();
+  // `/gd` frames GD's own full-screen app, so it is a room - unless GD is not answering: the offline notice is an
+  // ordinary page, and a student on it needs the menu to go anywhere else.
+  const gd = useGroupDiscussionStatus(location.pathname === "/gd");
   if (sid) return !notes && status !== "ended";
   if (/^\/viva\/[^/]+$/.test(location.pathname)) return !/^\/viva\/(new|progress)$/.test(location.pathname);
-  return isM09Room(location.pathname) || location.pathname === "/gd";
+  return isM09Room(location.pathname) || (location.pathname === "/gd" && !gd.offline);
 }
 
 /*
@@ -523,6 +530,7 @@ function App() {
     <>
     <Frame groups={nav} tabs={staffRole ? STAFF_TABS : STUDENT_TABS} focus={inRoom}>
       <MockTargetsContext.Provider value={targets}>
+      {STARTS_AI_WORK.has(location.pathname) && <AiKeyNotice candidate={candidate} className="mb-6" />}
       <ScreenBoundary key={`${who}${location.pathname}`}>
       {staffRole && isStudentOnly(location.pathname) ? (
         <StudentOnlyNotice />
@@ -647,7 +655,8 @@ router.navigate = ((to: Parameters<typeof router.navigate>[0], opts?: NavigateOp
     ? navigateWithoutTransition(to)
     : navigateWithoutTransition(to, {
         ...opts,
-        viewTransition: opts?.viewTransition ?? true,
+        // Round 3: pages change at once; a caller can still ask for a transition.
+        viewTransition: opts?.viewTransition ?? false,
       })) as typeof router.navigate;
 
 createRoot(document.getElementById("root")!).render(

@@ -516,7 +516,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
       </div>
 
       <header className="cl-title">
-        <h1>DSA roadmap</h1>
+        <h1>DSA route map</h1>
         <p>
           <b>{STAGE_NAMES[focus + 1]}</b>
           <span>

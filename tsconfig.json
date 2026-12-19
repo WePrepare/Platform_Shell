@@ -13,6 +13,8 @@
     "isolatedModules": true,
     "types": ["vite/client"],
     "paths": {
+      "@tanstack/react-query": ["./node_modules/@tanstack/react-query"],
+      "react-router-dom": ["./node_modules/react-router-dom"],
       "react": ["./node_modules/@types/react"],
       "react/*": ["./node_modules/@types/react/*"],
       "@ai/core": ["../Platform_Core/src/index.ts"],

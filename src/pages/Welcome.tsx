@@ -583,7 +583,9 @@ export function Welcome() {
           <Icon name="document" size={18} className="mt-0.5 shrink-0 text-brand" />
           <span>
             <span className="font-medium text-ink">What we keep:</span> your answers, how each was
-            marked, and the skill graph built from them.
+            marked, and the skill graph built from them. To ask questions and mark answers, your
+            answers are sent to AI providers (Groq and NVIDIA); when the voice service is on, a spoken
+            answer's recording also goes to Groq to be written out, and is not kept after that.
           </span>
         </p>
         <p className="flex gap-3">
@@ -596,8 +598,8 @@ export function Welcome() {
         <p className="flex gap-3">
           <Icon name="trash" size={18} className="mt-0.5 shrink-0 text-brand" />
           <span>
-            <span className="font-medium text-ink">Your call:</span> download or delete all of it
-            from Settings, any time.
+            <span className="font-medium text-ink">Your call:</span> download or delete your skill
+            graph from Settings, any time. Your interviews are removed on request, from Help.
           </span>
         </p>
       </div>
