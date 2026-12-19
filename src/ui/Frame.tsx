@@ -593,7 +593,7 @@ export function Frame({
     <HostShellContext.Provider value={host}>
       <TopProgress />
       <div
-        className={focus ? "min-h-dvh" : "min-h-dvh lg:grid"}
+        className={focus ? "min-h-dvh [--shell-room-top:calc(3.5rem+1px)]" : "min-h-dvh lg:grid"}
         style={focus ? undefined : { gridTemplateColumns: `${folded ? "4.5rem" : "15rem"} minmax(0,1fr)`, transition: "grid-template-columns 250ms cubic-bezier(.2,.8,.2,1)" }}
       >
         {/* ---------- rail ---------- */}
