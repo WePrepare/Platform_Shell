@@ -38,6 +38,8 @@ export const ERASE_PARTS: ErasePart[] = [
   // 2026-12-20: M09 had its erase route since FR-9.19 and was never asked, so a student's saved
   // points, talks and AI research vivas stayed while the page listed nothing about them.
   { module: "M09", label: "AI research: saved points, talks and vivas", path: (id) => `/v1/ai-research/candidate/${id}` },
+  // 2026-12-20: M07 keeps live-coding progress and drafts with the account now (finding 25).
+  { module: "M07", label: "Live coding: progress and drafts", path: (id) => `/v1/coding/candidate/${id}` },
 ];
 
 /** Last, on its own: see the note above. */
