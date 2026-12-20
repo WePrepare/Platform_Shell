@@ -12,11 +12,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { Button, EmptyState, ErrorNote, PageHeader, SkeletonRows, sessionHeaders, useSession } from "@ai/core";
+import { Button, EmptyState, ErrorNote, PageHeader, SkeletonRows, api, sessionHeaders, useSession } from "@ai/core";
 import { LiveCoding, listProblems, openRemoteRound, type ProblemSummary, type RemoteRound, type SubmitResult } from "@ai/m07";
 
 import { CodingDashboard } from "./CodingDashboard";
 import { passed, readProgress, submission, type RecordEntry } from "../lib/codingProgress";
+import { createPracticeStore, type Backing, type Remote } from "../lib/practiceStore";
+
+/** M07 keeps a student's progress and drafts with their account (e2e 2026-12-20, finding 25). */
+const CODING_REMOTE: Remote = {
+  list: () => api.get<{ items?: Record<string, string> }>("/v1/coding/practice/state").then((r) => r.items ?? {}),
+  put: (key, value) => api.put(`/v1/coding/practice/state/${encodeURIComponent(key)}`, { value }),
+};
+
+/** How long the page waits for M07's copy before opening on this browser's own. */
+const PULL_WAIT_MS = 4000;
 
 type Report = {
   total?: number;
@@ -77,35 +87,55 @@ function Result({ result, onAgain }: { result: SubmitResult; onAgain: () => void
 export function LiveCodingPage() {
   const session = useSession();
   const scope = "m07:practice:v1:" + (session ? session.role + ":" + encodeURIComponent(session.subject) : "guest");
-  return <PracticePage key={scope} scope={scope} />;
+  return <PracticePage key={scope} scope={scope} student={session?.role === "student"} />;
 }
 
-function PracticePage({ scope }: { scope: string }) {
+function PracticePage({ scope, student }: { scope: string; student: boolean }) {
   const [params, setParams] = useSearchParams();
   const problemId = params.get("problem");
   const [problems, setProblems] = useState<ProblemSummary[] | null>(null);
   const [error, setError] = useState("");
   const [volatile, setVolatile] = useState(false);
+  const remote = student ? CODING_REMOTE : null;
   const storage = useMemo(() => {
     const fallback = new Map<string, string>();
     let unavailable = false;
-    function getItem(key: string) {
-      if (fallback.has(key)) return fallback.get(key)!;
-      try { return localStorage.getItem(scope + ":" + key); }
-      catch { unavailable = true; return null; }
-    }
-    function setItem(key: string, value: string) {
-      try {
-        localStorage.setItem(scope + ":" + key, value);
-        fallback.delete(key);
-      } catch {
-        fallback.set(key, value);
-        setVolatile(true);
-        if (key !== "progress") throw new Error("Draft storage unavailable");
-      }
-    }
-    return { getItem, setItem, blocked: () => unavailable };
+    const local: Backing = {
+      get(key) {
+        if (fallback.has(key)) return fallback.get(key)!;
+        try { return localStorage.getItem(scope + ":" + key); }
+        catch { unavailable = true; return null; }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(scope + ":" + key, value);
+          fallback.delete(key);
+        } catch {
+          fallback.set(key, value);
+          setVolatile(true);
+          // With the account to keep it, a draft is not lost when this browser cannot store it.
+          if (key !== "progress" && !remote) throw new Error("Draft storage unavailable");
+        }
+      },
+      keys() {
+        const found = new Set(fallback.keys());
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key?.startsWith(scope + ":")) found.add(key.slice(scope.length + 1));
+          }
+        } catch { unavailable = true; }
+        return [...found];
+      },
+    };
+    return { ...createPracticeStore(local, remote), blocked: () => unavailable };
+    // `remote` follows `student`, which is fixed for this page (it is keyed by scope).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope]);
+  // A student's page opens on their account's copy; without an answer in a few seconds it opens on this
+  // browser's and catches up when the answer comes.
+  const [ready, setReady] = useState(!remote);
+  const [away, setAway] = useState(false);
   const [progress, setProgress] = useState(() => readProgress(storage.getItem("progress")));
   const update = useCallback((id: string, patch: RecordEntry) => {
     const current = readProgress(storage.getItem("progress"));
@@ -121,6 +151,27 @@ function PracticePage({ scope }: { scope: string }) {
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, [scope, storage]);
+
+  useEffect(() => {
+    if (!remote) return;
+    let alive = true;
+    const finish = (ok: boolean) => {
+      if (!alive) return;
+      setAway(!ok);
+      setProgress(readProgress(storage.getItem("progress")));
+      setReady(true);
+    };
+    const slow = window.setTimeout(() => finish(false), PULL_WAIT_MS);
+    storage.pull().then((ok) => {
+      window.clearTimeout(slow);
+      finish(ok);
+    });
+    return () => {
+      alive = false;
+      window.clearTimeout(slow);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storage]);
 
   useEffect(() => {
     let alive = true;
@@ -142,12 +193,15 @@ function PracticePage({ scope }: { scope: string }) {
       <PageHeader
         eyebrow="Practise"
         title="Live coding"
-        subtitle={chosen?.title ?? "Your progress and drafts are saved for this profile in this browser."}
+        subtitle={chosen?.title ?? (remote
+          ? "Your progress and drafts are kept with your account, on any computer you sign in on."
+          : "Your progress and drafts are saved in this browser.")}
         actions={problemId ? <Button variant="secondary" onClick={() => choose()}>Problem bank</Button> : undefined}
       />
-      {(volatile || storage.blocked()) ? <p role="alert" className="mt-2 text-sm text-ink">Storage is unavailable. Progress and drafts may be lost when you leave.</p>
+      {(volatile || storage.blocked()) && !remote ? <p role="alert" className="mt-2 text-sm text-ink">Storage is unavailable. Progress and drafts may be lost when you leave.</p>
+        : away ? <p role="status" className="mt-2 text-sm text-ink-soft">Kept in this browser for now: your account's copy didn't answer. It catches up by itself.</p>
         : null}
-      {error ? <ErrorNote message={error} /> : !problems ? <SkeletonRows label="Loading problems" rows={4} className="mt-6" />
+      {error ? <ErrorNote message={error} /> : !problems || !ready ? <SkeletonRows label={ready ? "Loading problems" : "Loading your practice"} rows={4} className="mt-6" />
         : !problems.length ? <EmptyState title="No problems yet">The coding service has no problems to set.</EmptyState>
         : !problemId ? <CodingDashboard problems={problems} progress={progress} toggle={toggle} open={choose} />
         : !chosen ? <EmptyState title="Problem unavailable">Return to the problem bank to choose another exercise.</EmptyState>
