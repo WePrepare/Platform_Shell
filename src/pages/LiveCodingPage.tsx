@@ -201,6 +201,7 @@ function PracticeRound({ problem, entry, storage, update, back, toggle }: {
           <LiveCoding
             request={round.request}
             judge={round.judge}
+            onSay={round.say}
             storage={storage}
             onEvent={event => {
               if (event.kind === "language") update(id, { language: event.language });
