@@ -106,8 +106,12 @@ shell's proxy is the only way in:
 | `AUTH_SECRET` | signs the cookie; unset, a new one each start (everyone signs in again after a restart) |
 
 **Before a real pilot:** codes are delivered to the server's console and
-`.run/auth_outbox.log` until a mail transport is wired into `deliverToOutbox`
-(the college SMTP, or SSO in place of codes). Serve over https. Keep every
+`.run/auth_outbox.log` until a mail transport is set: SMTP (`SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`) or Amazon SES (`MAIL_TRANSPORT=ses`, `MAIL_FROM`,
+`AWS_REGION`, optional `MAIL_CONFIGURATION_SET`; credentials come from the server's AWS
+role, which needs `ses:SendEmail`, and the sender must be a verified SES identity, as must
+each recipient while SES is in sandbox mode). With either, a failed send is logged and the
+code goes to the outbox. Serve over https. Keep every
 backend bound to 127.0.0.1: a module port exposed on the network is a door
 around this one. `npm start` warns about module ports that answer on the
 network, for modules already running when it starts.

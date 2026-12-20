@@ -56,7 +56,8 @@ if (given && given.length < MIN_SECRET_LENGTH) {
 if (!given) console.warn("[shell] AUTH_SECRET is not set: sessions end when the shell restarts.");
 const secret = authSecret(env);
 const deliver = createCodeDelivery({ file: outbox, env });
-console.warn(env.SMTP_HOST ? `[shell] sign-in codes are emailed; delivery failures go to ${outbox}` : `[shell] no mail transport: sign-in codes are written to this console and ${outbox}`);
+const mailed = env.MAIL_TRANSPORT?.trim().toLowerCase() === "ses" ? "through SES" : env.SMTP_HOST ? "over SMTP" : "";
+console.warn(mailed ? `[shell] sign-in codes are emailed ${mailed}; delivery failures go to ${outbox}` : `[shell] no mail transport: sign-in codes are written to this console and ${outbox}`);
 
 const server = createShell({
   dist,
