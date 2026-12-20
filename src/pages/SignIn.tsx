@@ -264,7 +264,7 @@ export function SignIn() {
         </button>
         <p className="text-xs leading-relaxed text-ink-faint">
           {proving
-            ? "Each code works once for ten minutes. Email delivery requires a configured mail service."
+            ? "Each code works once, for ten minutes. If it doesn't arrive, check your spam folder."
             : "The same email brings back your interviews and skill graph on any device."}
         </p>
       </form>

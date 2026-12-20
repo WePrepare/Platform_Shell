@@ -64,38 +64,44 @@ import {
 } from "../lib/courses";
 import { countdownLabel, dailyReminderIcs, daysUntil, downloadIcs, nextDrive } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
+import { type WelcomeStep, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
 import { DrivePicker } from "../ui/DrivePicker";
 
 function Shell({
   step,
   steps,
+  settled = true,
   children,
 }: {
   step: number;
   steps: readonly string[];
+  /** False while the number of steps can still change: no total is quoted (`lib/welcomeSteps.ts`). */
+  settled?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="mx-auto w-full max-w-xl py-6">
-      <div
-        className="flex items-center gap-2"
-        role="progressbar"
-        aria-label="Getting started"
-        aria-valuemin={1}
-        aria-valuemax={steps.length}
-        aria-valuenow={step + 1}
-        aria-valuetext={`Step ${step + 1} of ${steps.length}`}
-      >
-        {steps.map((label, i) => (
-          <span
-            key={label}
-            className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? "bg-brand" : "bg-line"}`}
-          />
-        ))}
-      </div>
-      <p className="mt-3 text-xs font-medium text-ink-faint">
-        Step {step + 1} of {steps.length} · {steps[step]}
+      {settled && (
+        <div
+          className="flex items-center gap-2"
+          role="progressbar"
+          aria-label="Getting started"
+          aria-valuemin={1}
+          aria-valuemax={steps.length}
+          aria-valuenow={step + 1}
+          aria-valuetext={`Step ${step + 1} of ${steps.length}`}
+        >
+          {steps.map((label, i) => (
+            <span
+              key={label}
+              className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? "bg-brand" : "bg-line"}`}
+            />
+          ))}
+        </div>
+      )}
+      <p className={`${settled ? "mt-3" : "mt-0"} text-xs font-medium text-ink-faint`}>
+        {settled ? `Step ${step + 1} of ${steps.length}` : `Step ${step + 1}`} · {steps[step]}
       </p>
       <div key={step} className="page-in mt-6">
         {children}
@@ -142,7 +148,7 @@ const FIRST_INTERVIEW = { minutes: 15, mode: "practice" } as const;
 /** How long the last step waits for M22 to set the first goal before moving on without it. */
 const GOAL_WAIT_MS = 12_000;
 
-type StepKey = "you" | "courses" | "drives" | "rhythm" | "consent";
+type StepKey = WelcomeStep;
 
 const STEP_LABEL: Record<StepKey, string> = {
   you: "You",
@@ -232,17 +238,14 @@ export function Welcome() {
   const hadConsent = useRef<boolean | null>(null);
   if (consent.isSuccess && hadConsent.current === null) hadConsent.current = Boolean(consent.data);
   const askConsent = hadConsent.current !== true;
-  // The courses step follows choosing a programme on the first step, so the
-  // first step counts it: "Step 1 of 4" then "Step 2 of 5" read as a form
-  // growing under the student (walkthrough, 2026-10-29). Only a student who
-  // leaves step 1 without a programme sees the count drop, and theirs is true.
-  const steps: StepKey[] = [
-    "you",
-    ...(step === 0 || (curriculumId && semester !== null) ? (["courses"] as const) : []),
-    "drives",
-    "rhythm",
-    ...(askConsent ? (["consent"] as const) : []),
-  ];
+  // The courses step follows choosing a programme on the first step, so until one is chosen the first
+  // step quotes no total: "Step 1 of 5" then "Step 2 of 4" read as a form shrinking under the student
+  // (20 Dec live run, row 1; the reverse, "of 4" then "of 5", was the 2026-10-29 walkthrough).
+  const { keys: steps, settled } = welcomeSteps({
+    step,
+    hasProgramme: Boolean(curriculumId && semester !== null),
+    askConsent,
+  });
   const at = Math.min(step, steps.length - 1);
   const key = steps[at]!;
   const labels = steps.map((k) => STEP_LABEL[k]);
@@ -388,7 +391,7 @@ export function Welcome() {
   /* ── what you're preparing for, and where you are in your degree ───────── */
   if (key === "you") {
     return (
-      <Shell step={at} steps={labels}>
+      <Shell step={at} steps={labels} settled={settled}>
         <h1 className="text-title font-semibold text-ink">
           Welcome{shown ? `, ${shown}` : ""}. What are you preparing for?
         </h1>
@@ -460,7 +463,7 @@ export function Welcome() {
   /* ── this semester's courses ───────────────────────────────────────────── */
   if (key === "courses" && semester !== null) {
     return (
-      <Shell step={at} steps={labels}>
+      <Shell step={at} steps={labels} settled={settled}>
         <h1 className="text-title font-semibold text-ink">Which courses are you taking this semester?</h1>
         <p className="mt-2 text-ink-soft">
           Semester {semester}
@@ -489,7 +492,7 @@ export function Welcome() {
   /* ── drives ────────────────────────────────────────────────────────────── */
   if (key === "drives") {
     return (
-      <Shell step={at} steps={labels}>
+      <Shell step={at} steps={labels} settled={settled}>
         <h1 className="text-title font-semibold text-ink">Any drives coming up?</h1>
         <p className="mt-2 text-ink-soft">
           Add the companies you're sitting and the date, and Today counts down to the next one.
@@ -519,7 +522,7 @@ export function Welcome() {
   /* ── rhythm ────────────────────────────────────────────────────────────── */
   if (key === "rhythm") {
     return (
-      <Shell step={at} steps={labels}>
+      <Shell step={at} steps={labels} settled={settled}>
         <h1 className="text-title font-semibold text-ink">How often will you practise?</h1>
         <p className="mt-2 text-ink-soft">A goal you set yourself. Today shows how the week is going.</p>
         <div className="mt-6 grid grid-cols-4 gap-2">
@@ -573,7 +576,7 @@ export function Welcome() {
 
   /* ── save your progress — asked where it applies ───────────────────────── */
   return (
-    <Shell step={at} steps={labels}>
+    <Shell step={at} steps={labels} settled={settled}>
       <h1 className="text-title font-semibold text-ink">Save your progress?</h1>
       <p className="mt-2 text-ink-soft">
         So every interview builds your skill graph — and the next one knows what to ask.
