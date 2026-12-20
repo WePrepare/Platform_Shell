@@ -601,8 +601,8 @@ export function Welcome() {
         <p className="flex gap-3">
           <Icon name="trash" size={18} className="mt-0.5 shrink-0 text-brand" />
           <span>
-            <span className="font-medium text-ink">Your call:</span> download or delete your skill
-            graph from Settings, any time. Your interviews are removed on request, from Help.
+            <span className="font-medium text-ink">Your call:</span> download your skill graph, or delete
+            everything you've done here, from Settings › Your data, any time.
           </span>
         </p>
       </div>
