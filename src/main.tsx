@@ -76,6 +76,7 @@ import { Practice } from "./pages/Practice";
 import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
 import { Welcome } from "./pages/Welcome";
+import { readEmail } from "./lib/account";
 import { countdownLabel, daysUntil } from "./lib/goals";
 import { initAccent } from "./lib/accent";
 import { initButtons } from "./lib/buttons";
@@ -617,7 +618,10 @@ function App() {
         that moved to the next page forgot it was running (2026-11-03). He
         walks the menu this person has, and lifts himself above the mentor's
         card when it shares his corner. */}
-    <Rovix nav={nav} quiet={inRoom} name={profile.data?.display_name || session.name} />
+    {/* A person's name only: the demo desks are named "Placement cell" and "Operations", and Rovix
+        greeted the placement officer "Hi Placement!" (21 Dec live run, #140). A session signed in by
+        email carries a person's name; a demo desk has no email. */}
+    <Rovix nav={nav} quiet={inRoom} name={profile.data?.display_name || (readEmail() ? session.name : undefined)} />
     </>
   );
 }
