@@ -18,19 +18,19 @@ import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
-import { EmptyState, Icon, PageHeader, SkeletonRows } from "@ai/core";
+import { EmptyState, Icon, PageHeader, SkeletonRows, useSession } from "@ai/core";
 
 import { SDC_WEB } from "../lib/sdc";
 
 /** `out` is how many episodes of the season can be watched today. */
-const SEASONS: { n: number; title: string; topics: string; episodes: number; out: number }[] = [
-  { n: 1, title: "How the internet serves you", topics: "Request journey, DNS, API styles, back-of-envelope estimation, the nines.", episodes: 7, out: 1 },
-  { n: 2, title: "Your first scale-up", topics: "Scaling out, load balancing, SQL vs NoSQL, caching, CDN.", episodes: 7, out: 0 },
-  { n: 3, title: "Handling real traffic", topics: "Eviction, blob storage, queues, rate limiting, real-time, replication.", episodes: 6, out: 0 },
-  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9, out: 1 },
-  { n: 5, title: "When things break", topics: "Failover, retries, circuit breakers, idempotency, chaos, postmortems.", episodes: 9, out: 0 },
-  { n: 6, title: "Distributed systems internals", topics: "Consensus, quorums, conflict resolution, LSM trees, global consistency.", episodes: 5, out: 0 },
-  { n: 7, title: "Interview mastery", topics: "The five-phase framework and full walkthroughs: chat, streaming, ride-hailing.", episodes: 4, out: 0 },
+const SEASONS: { n: number; title: string; topics: string; episodes: number }[] = [
+  { n: 1, title: "How the internet serves you", topics: "Request journey, DNS, API styles, back-of-envelope estimation, the nines.", episodes: 7 },
+  { n: 2, title: "Your first scale-up", topics: "Scaling out, load balancing, SQL vs NoSQL, caching, CDN.", episodes: 7 },
+  { n: 3, title: "Handling real traffic", topics: "Eviction, blob storage, queues, rate limiting, real-time, replication.", episodes: 6 },
+  { n: 4, title: "Scaling data", topics: "Sharding, consistent hashing, IDs, geospatial, hot keys, consistency.", episodes: 9 },
+  { n: 5, title: "When things break", topics: "Failover, retries, circuit breakers, idempotency, chaos, postmortems.", episodes: 9 },
+  { n: 6, title: "Distributed systems internals", topics: "Consensus, quorums, conflict resolution, LSM trees, global consistency.", episodes: 5 },
+  { n: 7, title: "Interview mastery", topics: "The five-phase framework and full walkthroughs: chat, streaming, ride-hailing.", episodes: 4 },
 ];
 
 const TOTAL = SEASONS.reduce((sum, s) => sum + s.episodes, 0);
@@ -95,7 +95,16 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
   },
 ];
 
-const OUT_TOTAL = SHELVES.reduce((n, sh) => n + sh.episodes.filter((e) => e.video).length, 0);
+/**
+ * The shelves a viewer sees. A draft (its source not yet re-checked by a person) is for staff to review, not
+ * for students: Season 4 showed students a "Draft" tile (21 Dec live run, #89), where every other module keeps
+ * a draft back until it is approved. A season is on the shelf when it has an episode out for this viewer.
+ */
+function shelvesFor(staff: boolean) {
+  return SHELVES.map((sh) => ({ ...sh, episodes: sh.episodes.filter((e) => staff || !e.draft) })).filter((sh) =>
+    sh.episodes.some((e) => e.video),
+  );
+}
 
 
 /** A vertical player over the page, the way a short opens: big, centred, one thing to watch. */
@@ -197,6 +206,13 @@ export function SystemDesign() {
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "practice" ? "practice" : "series";
   const [watching, setWatching] = useState<Episode | null>(null);
+  const role = useSession()?.role;
+  const staff = Boolean(role && role !== "student");
+  const shelves = shelvesFor(staff);
+  // Counted from what is shown, not typed in: the season list said "1 of 9 out" for a draft students cannot open.
+  const outIn = (season: number) => shelves.find((sh) => sh.season === season)?.episodes.filter((e) => e.video).length ?? 0;
+  const outTotal = shelves.reduce((n, sh) => n + sh.episodes.filter((e) => e.video).length, 0);
+  const outCodes = shelves.flatMap((sh) => sh.episodes.filter((e) => e.video).map((e) => (e.draft ? `${e.code} (a draft until its source is re-checked)` : e.code)));
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
@@ -222,7 +238,7 @@ export function SystemDesign() {
         <Practice />
       ) : (
         <div className="mt-8 space-y-10">
-          {SHELVES.map((shelf) => (
+          {shelves.map((shelf) => (
             <section key={shelf.season} aria-label={`Season ${shelf.season} episodes`}>
               <div className="flex items-baseline justify-between gap-4">
                 <h2 className="text-sm font-semibold text-ink">Season {shelf.season} · {shelf.title}</h2>
@@ -259,8 +275,13 @@ export function SystemDesign() {
                           <span className="self-start rounded-full bg-surface px-2 py-0.5 text-[0.6875rem] font-medium text-ink-soft">Coming soon</span>
                         </div>
                       )}
-                      <div className="mt-2 w-[9.5rem] sm:w-44">
-                        <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink" : "text-ink-soft"}`}>{e.title}</div>
+                      {/* The title opens it too: only the poster did, and a click on the words did nothing (21 Dec
+                          live run, #90). The poster stays the one button a keyboard reaches. */}
+                      <div
+                        className={`mt-2 w-[9.5rem] sm:w-44 ${out ? "cursor-pointer" : ""}`}
+                        onClick={out ? () => setWatching(e) : undefined}
+                      >
+                        <div className={`line-clamp-2 text-[0.8125rem] font-medium leading-snug ${out ? "text-ink hover:text-brand" : "text-ink-soft"}`}>{e.title}</div>
                         <div className="mt-0.5 font-mono text-xs text-ink-faint">{out ? `${e.code} · ${e.video!.seconds} s` : e.code}</div>
                       </div>
                     </li>
@@ -282,16 +303,16 @@ export function SystemDesign() {
                   key={s.n}
                   className="flex gap-4 border-b border-line py-4"
                 >
-                  <span className={`w-5 shrink-0 text-[0.9375rem] tabular-nums ${s.out ? "text-brand" : "text-ink-faint"}`}>{s.n}</span>
+                  <span className={`w-5 shrink-0 text-[0.9375rem] tabular-nums ${outIn(s.n) ? "text-brand" : "text-ink-faint"}`}>{s.n}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                      <div className={`text-[0.9375rem] font-medium ${s.out ? "text-ink" : "text-ink-soft"}`}>{s.title}</div>
+                      <div className={`text-[0.9375rem] font-medium ${outIn(s.n) ? "text-ink" : "text-ink-soft"}`}>{s.title}</div>
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          s.out ? "bg-brand/10 text-brand" : "bg-surface-sunken text-ink-soft"
+                          outIn(s.n) ? "bg-brand/10 text-brand" : "bg-surface-sunken text-ink-soft"
                         }`}
                       >
-                        {s.out ? `${s.out} of ${s.episodes} out` : "Coming soon"}
+                        {outIn(s.n) ? `${outIn(s.n)} of ${s.episodes} out` : "Coming soon"}
                       </span>
                     </div>
                     <div className="mt-1 text-sm text-ink-soft">{s.topics}</div>
@@ -313,9 +334,8 @@ export function SystemDesign() {
           )}
 
           <p className="max-w-xl text-xs leading-relaxed text-ink-soft">
-            Each episode is simplified, based on public sources only, and lists its sources and an as-of date. {OUT_TOTAL}{" "}
-            videos are finished so far: the S1E05 pilot, and S4E05, a draft until its source is re-checked. The rest are
-            coming soon.
+            Each episode is simplified, based on public sources only, and lists its sources and an as-of date. {outTotal}{" "}
+            {outTotal === 1 ? "video is" : "videos are"} out so far: {outCodes.join(" and ")}. The rest are coming soon.
           </p>
         </div>
       )}
