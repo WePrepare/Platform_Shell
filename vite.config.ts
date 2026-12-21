@@ -214,6 +214,7 @@ if (unscanned.length) {
   );
 }
 
+type ProxyEntryBase = Record<string, unknown> & { target?: unknown; configure?: (proxy: any, options: unknown) => void };
 const proxy: Record<string, unknown> = {};
 // Anchored, not prefix keys (src/lib/proxyRoute.ts): `coding` once took `coding-profiles`.
 for (const [noun, mod] of Object.entries(OWNER)) {
@@ -224,6 +225,29 @@ for (const [mod, port] of Object.entries(API)) {
     target: `http://127.0.0.1:${port}`,
     changeOrigin: true,
     rewrite: (p: string) => p.replace(`/sys/${mod}`, ""),
+  };
+}
+
+/*
+  A module that is not running answers as it does behind the production server (server/prod.ts): 503 and a
+  sentence. Vite's own answer was a bare 500, and GitHub projects showed "Internal Server Error" when M03 was
+  down (21 Dec live run, #95). Registered first, so Vite's handler finds the answer already sent.
+*/
+type ErrorTarget = { headersSent?: boolean; writableEnded?: boolean; writeHead?: (code: number, headers: Record<string, string>) => unknown; end?: (body: string) => unknown };
+for (const [key, entry] of Object.entries(proxy) as [string, ProxyEntryBase][]) {
+  const target = String(entry.target ?? "");
+  const mod = Object.entries(API).find(([, port]) => target.endsWith(`:${port}`))?.[0] ?? "module";
+  const before = entry.configure;
+  proxy[key] = {
+    ...entry,
+    configure: (server: { on(event: string, fn: (...args: any[]) => void): void }, options: unknown) => {
+      server.on("error", (_error: unknown, _req: unknown, res: ErrorTarget) => {
+        if (!res || res.headersSent || res.writableEnded || typeof res.writeHead !== "function") return;
+        res.writeHead(503, { "content-type": "application/json", "retry-after": "5" });
+        res.end?.(JSON.stringify({ detail: `The ${mod} service is not answering.` }));
+      });
+      before?.(server, options);
+    },
   };
 }
 
