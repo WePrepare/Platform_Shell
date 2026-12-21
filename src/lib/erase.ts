@@ -40,6 +40,9 @@ export const ERASE_PARTS: ErasePart[] = [
   { module: "M09", label: "AI research: saved points, talks and vivas", path: (id) => `/v1/ai-research/candidate/${id}` },
   // 2026-12-20: M07 keeps live-coding progress and drafts with the account now (finding 25).
   { module: "M07", label: "Live coding: progress and drafts", path: (id) => `/v1/coding/candidate/${id}` },
+  // 2026-12-21: M17 had no erase route; with the communication round it keeps rounds and
+  // conversations too, so it has one now and is asked.
+  { module: "M17", label: "Communication coach: answers, drills and rounds", path: (id) => `/v1/coach/candidate/${id}` },
 ];
 
 /** Last, on its own: see the note above. */
