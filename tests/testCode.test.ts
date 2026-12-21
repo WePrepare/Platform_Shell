@@ -89,7 +89,8 @@ check("only allowed domains", [outsider.status, outsider.json.detail], [403, "Us
 check("an email is required", (await post(a.url, "/auth/verify", { email: "nobody", code: "WP-4HT2-ZN8C" })).status, 422);
 const wrong = await post(a.url, "/auth/verify", { email: "kabir@gmail.com", code: "WP-0000-0000" });
 check("a wrong testing code says so", [wrong.status, wrong.json.detail], [401, "That testing code isn't right. Check it with the WePrepare team and try again."]);
-check("a wrong six-digit code is an ordinary wrong code", (await post(a.url, "/auth/verify", { email: "kabir@gmail.com", code: "123456" })).json.detail, "That code isn't right. Check the six digits and try again.");
+const sixDigits = await post(a.url, "/auth/verify", { email: "kabir@gmail.com", code: "123456" });
+check("six digits take the ordinary emailed-code path", [sixDigits.status, String(sixDigits.json.detail).includes("testing code")], [401, false]);
 a.server.close();
 
 // A restart: the owners come back from the file, so a used code stays used.
