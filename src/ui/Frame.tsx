@@ -86,6 +86,8 @@ const OFF_MENU: FrameNavItem[] = [
   { to: "/signin", label: "Switch account", icon: "users" },
   // Pages reached from inside others, named in the top bar and the tab like every other page (round 3).
   { to: "/me", label: "Your contributions", icon: "send" },
+  // Reached from Settings; the top bar and the tab named nothing there (21 Dec live run, #118).
+  { to: "/voice", label: "Voice", icon: "mic" },
 ];
 
 function isActive(item: FrameNavItem, pathname: string): boolean {
