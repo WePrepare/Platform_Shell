@@ -87,7 +87,13 @@ export function chosenElectives(semester: Semester | undefined, selected: readon
 
 /** The baskets an elective slot is filled from, each kept to its courses. */
 export function electiveOptions(curriculum: Curriculum | undefined): ElectiveBasket[] {
-  return curriculum ? curriculum.electives.filter((b) => b.courses.length > 0) : [];
+  // Each basket by title: in the PDF's order, ~50 electives read as security, robotics, chemistry,
+  // physics, genomics, and a student scanned the whole list for theirs (21 Dec live run, #5).
+  return curriculum
+    ? curriculum.electives
+        .filter((b) => b.courses.length > 0)
+        .map((b) => ({ ...b, courses: [...b.courses].sort((x, y) => x.title.localeCompare(y.title)) }))
+    : [];
 }
 
 /** The selected courses an interview can practise, in the order selected. */
@@ -107,4 +113,37 @@ export function coversLine(course: Course, shown = 3): string {
   const names = course.concepts.map((c) => c.name);
   if (names.length <= shown) return names.join(", ");
   return `${names.slice(0, shown).join(", ")} and ${names.length - shown} more`;
+}
+
+/** "A, B and C". */
+function andList(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/**
+ * What the welcome's last screen says about the courses ticked (21 Dec live
+ * run, #8). It counted only the courses with an interview practice, so a
+ * student who ticked three read "a practice for each of your 1 course", and
+ * the two with none were never mentioned. Now the one is named, and the ones
+ * without a practice are said to have none, with where they can be practised.
+ */
+export function coursePracticeLine(curriculum: Curriculum | undefined, selected: readonly string[]): string | null {
+  const index = courseIndex(curriculum);
+  const chosen = selected.map((code) => index.get(code)).filter((c): c is Course => Boolean(c));
+  const practised = chosen.filter((c) => c.concepts.length > 0);
+  const without = chosen.filter((c) => c.concepts.length === 0);
+  const parts: string[] = [];
+  if (practised.length === 1) {
+    parts.push(`Today also has a practice for ${practised[0]!.title}, on what its syllabus teaches.`);
+  } else if (practised.length > 1) {
+    parts.push(`Today also has a practice for each of your ${practised.length} courses, on what their syllabi teach.`);
+  }
+  if (without.length > 0) {
+    const one = without.length === 1;
+    parts.push(
+      `${andList(without.map((c) => c.title))} ${one ? "has" : "have"} no interview practice yet; ` +
+        `Viva practice can examine you on your own notes for ${one ? "it" : "them"}.`,
+    );
+  }
+  return parts.length ? parts.join(" ") : null;
 }

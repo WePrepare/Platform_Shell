@@ -6,7 +6,7 @@
  *
  *   npm test
  */
-import { countdownLabel, daysUntil, driveIcs, dailyReminderIcs, milestones, nextDrive } from "../src/lib/goals.ts";
+import { countdownLabel, daysUntil, driveIcs, dailyReminderIcs, dueByLabel, milestones, nextDrive } from "../src/lib/goals.ts";
 import { firstName, looksLikeEmail, subjectForEmail } from "../src/lib/account.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -49,3 +49,6 @@ check("it is a UUID the backends accept", /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}
 check("a different email is a different student", a === (await subjectForEmail("ravi@college.edu")), false);
 check("emails", [looksLikeEmail("asha@college.edu"), looksLikeEmail("asha"), looksLikeEmail("a@b")], [true, false, false]);
 check("first name", [firstName("asha rao"), firstName(""), firstName(undefined)], ["Asha", null, null]);
+
+// "due by Zoho Corporation": a company where a date was promised (21 Dec live run, #9).
+check("due by names the day, then the drive", dueByLabel({ date: "2027-01-08", label: "Zoho Corporation" }), "8 Jan 2027, the Zoho Corporation drive");

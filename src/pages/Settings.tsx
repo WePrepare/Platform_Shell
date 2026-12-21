@@ -113,7 +113,9 @@ function SectionIndex({ sections }: { sections: [string, string][] }) {
       aria-label="Settings sections"
       className="sticky top-14 z-10 -mx-4 mt-4 border-b border-line bg-canvas px-4 py-2 md:-mx-2 md:px-2"
     >
-      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+      {/* Wraps on a desktop: eleven tabs ran past the column and "Account" read "Acc…" with no
+          scrollbar to say there was more (21 Dec live run, #116). A phone still scrolls the row. */}
+      <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-wrap lg:overflow-visible">
         {sections.map(([id, label]) => (
           <li key={id} className="shrink-0">
             <a

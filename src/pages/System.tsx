@@ -11,10 +11,11 @@
  * /v1/deps is the one path every backend serves, so it is the one path a
  * noun-routed proxy cannot disambiguate.
  */
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { DependencyTable, type DependencyStatus, useSession } from "@ai/core";
 
 import { BACKENDS } from "../lib/backends";
+import { SDC_WEB } from "../lib/sdc";
 
 interface Health {
   status: string;
@@ -51,6 +52,56 @@ function noteOf(payload: unknown): string | null {
     return typeof note === "string" ? note : null;
   }
   return null;
+}
+
+/**
+ * What runs outside module.json's list (21 Dec live run, #141). The System
+ * design canvas (M08) is its own app on its own port, framed by
+ * /system-design, so it was missing here while it was down and its page said
+ * "unavailable". Checked the way that page checks it: a request without CORS
+ * still says whether anything answers.
+ */
+function FramedApps() {
+  const canvas = useQuery({
+    queryKey: ["sys", "m08", "canvas"],
+    enabled: Boolean(SDC_WEB),
+    queryFn: () => fetch(SDC_WEB, { mode: "no-cors", signal: AbortSignal.timeout(6000) }).then(() => true),
+    retry: false,
+    refetchInterval: 15_000,
+  });
+  return (
+    <section aria-labelledby="framed" className="mt-10">
+      <h2 id="framed" className="text-sm font-medium text-ink-soft">
+        Apps framed from their own servers
+      </h2>
+      <div className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+          <p className="text-sm font-semibold text-ink">M08 · System Design Canvas</p>
+          <span className="ml-auto">
+            {!SDC_WEB ? (
+              <span className="provenance">not on this site</span>
+            ) : canvas.isPending ? (
+              <span className="provenance">checking…</span>
+            ) : canvas.isSuccess ? (
+              <span className="rounded-full border border-confirmed-line bg-confirmed-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-confirmed">
+                up
+              </span>
+            ) : (
+              <span className="rounded-full border border-contested-line bg-contested-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-contested">
+                not running
+              </span>
+            )}
+          </span>
+          <p className="w-full text-sm text-ink-soft">
+            The Practice tab of System design. While it is down that tab says so; the episodes still play.
+          </p>
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-ink-faint">
+        M23, the presence layer, has no server: it runs inside the interview screen.
+      </p>
+    </section>
+  );
 }
 
 export function System() {
@@ -151,6 +202,7 @@ export function System() {
           );
         })}
       </div>
+      <FramedApps />
     </>
   );
 }

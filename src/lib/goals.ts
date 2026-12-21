@@ -154,3 +154,17 @@ export function downloadIcs(filename: string, body: string): void {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+/** "8 Jan 2027": a day the way the rest of the app writes one. */
+export function dayLabel(date: string): string {
+  return parseDay(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/**
+ * The welcome's "due by": the drive's DAY, then which drive it is. It said
+ * "due by Zoho Corporation", a company where a date was promised (21 Dec live
+ * run, #9).
+ */
+export function dueByLabel(drive: { date: string; label: string }): string {
+  return `${dayLabel(drive.date)}, the ${drive.label} drive`;
+}

@@ -56,13 +56,13 @@ import { useCreateSession } from "@ai/m06";
 import { firstName } from "../lib/account";
 import {
   SEMESTERS,
+  coursePracticeLine,
   defaultCourses,
-  practisable,
   programmeLabel,
   semesterOf,
   yearForSemester,
 } from "../lib/courses";
-import { countdownLabel, dailyReminderIcs, daysUntil, downloadIcs, nextDrive } from "../lib/goals";
+import { countdownLabel, dailyReminderIcs, daysUntil, downloadIcs, dueByLabel, nextDrive } from "../lib/goals";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
 import { type WelcomeStep, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
@@ -82,6 +82,9 @@ function Shell({
 }) {
   return (
     <div className="mx-auto w-full max-w-xl py-6">
+      {/* The bar's row is held while the total is unsettled: drawn late, it pushed the whole form
+          down under the pointer (21 Dec live run, #3). */}
+      {!settled && <div aria-hidden className="h-1.5" />}
       {settled && (
         <div
           className="flex items-center gap-2"
@@ -100,7 +103,7 @@ function Shell({
           ))}
         </div>
       )}
-      <p className={`${settled ? "mt-3" : "mt-0"} text-xs font-medium text-ink-faint`}>
+      <p className="mt-3 text-xs font-medium text-ink-faint">
         {settled ? `Step ${step + 1} of ${steps.length}` : `Step ${step + 1}`} · {steps[step]}
       </p>
       <div key={step} className="page-in mt-6">
@@ -316,7 +319,7 @@ export function Welcome() {
       const drive = nextDrive(drives);
       const deadline = drive && daysUntil(drive.date) > 0 ? drive.date : undefined;
       const made = await api.post<{ goal_id: string }>("/v1/goals", deadline ? { text, deadline } : { text });
-      setFirstGoal({ id: made.goal_id, by: deadline ? drive!.label : null });
+      setFirstGoal({ id: made.goal_id, by: deadline ? dueByLabel(drive!) : null });
     } catch {
       /* not read, or M22 not running: nothing is set, nothing is claimed */
     }
@@ -337,7 +340,7 @@ export function Welcome() {
   /* ── the last screen: into the product ─────────────────────────────────── */
   if (done) {
     const drive = nextDrive(drives);
-    const practice = known && semester !== null ? practisable(curriculum.data, courses) : [];
+    const practice = known && semester !== null ? coursePracticeLine(curriculum.data, courses) : null;
     return (
       <div className="mx-auto w-full max-w-xl py-6">
         <div className="page-in">
@@ -349,12 +352,7 @@ export function Welcome() {
             Your first interview is 15 minutes of practice: hints on, and you can try a question again.
             You'll leave with notes on every answer.
           </p>
-          {practice.length > 0 && (
-            <p className="mt-3 text-sm text-ink-soft">
-              Today also has a practice for each of your {practice.length} course
-              {practice.length === 1 ? "" : "s"}, on what its syllabus teaches.
-            </p>
-          )}
+          {practice && <p className="mt-3 text-sm text-ink-soft">{practice}</p>}
           {firstGoal && (
             <p className="mt-3 text-sm text-ink-soft">
               Your first goal is set from what you said you're preparing for
@@ -569,6 +567,8 @@ export function Welcome() {
               {save.isPending || settingGoal ? "Saving…" : "Finish"}
             </Next>
           )}
+          {/* Like steps 1-3 (21 Dec live run, #7): the goal keeps its default. */}
+          <Skip onClick={askConsent ? next : saveAll} />
         </div>
       </Shell>
     );

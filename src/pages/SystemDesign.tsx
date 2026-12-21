@@ -20,8 +20,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { EmptyState, Icon, PageHeader, SkeletonRows } from "@ai/core";
 
-/** The canvas app. Read from env, like every other address here. */
-const SDC_WEB = import.meta.env.VITE_SDC_URL?.trim() || (import.meta.env.DEV ? "http://127.0.0.1:8787" : "");
+import { SDC_WEB } from "../lib/sdc";
 
 /** `out` is how many episodes of the season can be watched today. */
 const SEASONS: { n: number; title: string; topics: string; episodes: number; out: number }[] = [

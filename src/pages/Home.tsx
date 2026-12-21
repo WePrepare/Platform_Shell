@@ -1515,16 +1515,20 @@ export function Home() {
           {/* What to practise next, after the one thing and the habit: the
               student's own courses, ahead of feedback on the last interview. */}
           <CoursesCard profile={profile.data} className="lg:col-span-3" />
-          <LastInterviewCard sessions={sessions} className="lg:col-span-2" />
-          <div className="space-y-5">
-            <CountdownCard profile={profile.data} />
-            <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
-          </div>
           {/* 2026-11-13: progress toward the goals the student set (M22) —
               readiness and the next step, ahead of the whole skill graph. */}
           <GoalsTodayCard className="lg:col-span-3" />
-          <GrowthCard candidate={candidate} className="lg:col-span-2" />
-          <MilestonesCard candidate={candidate} sessions={sessions} />
+          {/* Two stacks, not two rows: the question bank made its row's right side ~370 px taller than
+              the last interview beside it, and the left stood empty (21 Dec live run, #39). */}
+          <div className="space-y-5 lg:col-span-2">
+            <LastInterviewCard sessions={sessions} />
+            <GrowthCard candidate={candidate} />
+          </div>
+          <div className="space-y-5">
+            <CountdownCard profile={profile.data} />
+            <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
+            <MilestonesCard candidate={candidate} sessions={sessions} />
+          </div>
           <TogetherStrip />
         </div>
       )}

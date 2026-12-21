@@ -1555,8 +1555,10 @@ main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacin
    at the column's left edge, under the same top margin. */
 main.vt-page > div > * { margin-inline-start: 0; }
 /* Only a plain wrapper loses its own padding (round 4): a page drawn as a fragment puts its cards here too,
-   and a card with an edge or a fill keeps its inside space (Tara's note on Today touched its own border). */
-main.vt-page > div > :not([class*="border"], [class*="bg-"], [class*="rounded"], [class*="ring"]) { padding-inline: 0; padding-top: 0; }
+   and a card with an edge or a fill keeps its inside space (Tara's note on Today touched its own border).
+   A .panel draws its edge in CSS, not in a class name, so it is named too: Today's "Today in AI" card
+   lost its padding to this rule (21 Dec live run, #16). */
+main.vt-page > div > :not([class*="border"], [class*="bg-"], [class*="rounded"], [class*="ring"], [class*="panel"]) { padding-inline: 0; padding-top: 0; }
 
 /* Small labels in sentence case, as on the website (round 3). About 60 labels across the modules were set
    in tracked capitals ("YOUR SESSION, PLANNED") beside others in sentence case; the words were already

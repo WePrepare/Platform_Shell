@@ -7,8 +7,10 @@
  */
 import {
   chosenElectives,
+  coursePracticeLine,
   coversLine,
   defaultCourses,
+  electiveOptions,
   electiveSlots,
   practisable,
   practiseCourseLink,
@@ -106,3 +108,28 @@ check(
 );
 check("covers line", coversLine(os), "Deadlocks, Virtual Memory, Paging and Segmentation and 7 more");
 check("covers line, short", coversLine(dl), "Convolutional Neural Networks");
+
+// The welcome's last screen (21 Dec live run, #8): "each of your 1 course".
+check(
+  "one course with a practice is named, the others are said to have none",
+  coursePracticeLine(curriculum, ["22AIE202", "19SSK211"]),
+  "Today also has a practice for Operating Systems, on what its syllabus teaches. " +
+    "Soft Skills I has no interview practice yet; Viva practice can examine you on your own notes for it.",
+);
+check(
+  "several with a practice are counted, plural",
+  coursePracticeLine(curriculum, ["22AIE202", "22AIE304"]),
+  "Today also has a practice for each of your 2 courses, on what their syllabi teach.",
+);
+check("nothing ticked, nothing said", coursePracticeLine(curriculum, []), null);
+
+// ~50 electives in the PDF's order (21 Dec live run, #5): each basket reads by title.
+const baskets = electiveOptions({
+  ...curriculum,
+  electives: [{ name: "Professional electives", kind: "professional" as const, courses: [crypto, dl, os] }],
+});
+check("an elective basket reads by title", baskets[0]!.courses.map((c) => c.title), [
+  "Applied Cryptography",
+  "Deep Learning",
+  "Operating Systems",
+]);

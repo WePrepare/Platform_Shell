@@ -463,6 +463,14 @@ export function Frame({
     marker.style.height = `${link.offsetHeight}px`;
     marker.style.transform = `translateY(${link.offsetTop}px)`;
     if (!marker.hasAttribute("data-ready")) requestAnimationFrame(() => marker.setAttribute("data-ready", ""));
+    // The page you are on stays in sight. Once the rail outgrew the window it
+    // scrolled, and "Resume" sat out of view above the account card (21 Dec
+    // live run, #46). Only the rail scrolls; "nearest" leaves it alone when
+    // the link is already shown.
+    const top = link.offsetTop;
+    const bottom = top + link.offsetHeight;
+    if (top < nav.scrollTop) nav.scrollTop = top - 8;
+    else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight + 8;
   }, [current?.to, folded, opened, visited, rail]);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [location.pathname]);
