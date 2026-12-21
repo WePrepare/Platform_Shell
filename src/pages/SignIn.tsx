@@ -31,6 +31,7 @@ import {
 } from "@ai/core";
 
 import { Landing } from "./Landing";
+import { PreviewNote } from "../ui/PreviewNote";
 import { firstName, looksLikeEmail, normaliseEmail, readEmail, subjectForEmail, writeEmail } from "../lib/account";
 
 interface StaffChoice {
@@ -87,13 +88,17 @@ export function SignIn() {
   const [mode, setMode] = useState<"demo" | "email" | "unavailable" | null>(null);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
+  // 2026-12-21: a closed test may hand out testing codes (server/auth.ts). The door only says a test
+  // is on; the code field then takes the code the team gave, with no emailed code needed first.
+  const [testing, setTesting] = useState(false);
   useEffect(() => {
     let alive = true;
     fetch("/auth/me")
       .then((r) => (r.ok && (r.headers.get("content-type") ?? "").includes("json") ? r.json() : null))
-      .then((body: { mode?: string } | null) => {
+      .then((body: { mode?: string; testing?: boolean } | null) => {
         if (!alive) return;
         setMode(body?.mode === "email" ? "email" : body?.mode === "demo" ? "demo" : "unavailable");
+        setTesting(body?.mode === "email" && body.testing === true);
       })
       .catch(() => alive && setMode("unavailable"));
     return () => {
@@ -104,6 +109,10 @@ export function SignIn() {
   // Demo conveniences (the demo student, the staff identities, sign-in by email
   // alone) exist only when the door SAYS demo - never while it is loading or down.
   const demo = mode === "demo";
+  // A typed testing code goes straight to the check; otherwise the first step asks for an emailed code.
+  const typedTestCode = proving && testing && code.trim() !== "";
+  const checking = codeSent || typedTestCode;
+  const codeReady = testing ? code.trim().length >= 6 : code.length === 6;
 
   // Back to where the student was headed, or Today.
   const from = (location.state as { from?: string } | null)?.from;
@@ -144,14 +153,14 @@ export function SignIn() {
     const post = (path: string, body: unknown) =>
       fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     try {
-      if (!codeSent) {
+      if (!checking) {
         const sent = await post("/auth/code", { email });
         if (!sent.ok) throw new Error(((await sent.json()) as { detail?: string }).detail ?? "The code could not be sent.");
         setCodeSent(true);
         setBusy(false);
         return;
       }
-      const checked = await post("/auth/verify", { email, code });
+      const checked = await post("/auth/verify", { email, code: code.trim() });
       const body = (await checked.json()) as { detail?: string; session?: { role: Session["role"]; subject: string } };
       if (!checked.ok || !body.session) throw new Error(body.detail ?? "That code isn't right.");
       const display = name.trim() || firstName(normaliseEmail(email).split("@")[0]!.replace(/[._-]+/g, " ")) || undefined;
@@ -198,6 +207,7 @@ export function SignIn() {
 
   const signInBlock = (
     <>
+      <PreviewNote className="mb-4" />
       <form
         className="panel space-y-4 p-6"
         onSubmit={(event) => {
@@ -229,6 +239,22 @@ export function SignIn() {
             className="mt-1.5 h-11 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem] text-ink outline-none focus:border-brand"
           />
         </label>
+        {proving && testing && !codeSent && (
+          <label className="block text-sm font-medium text-ink">
+            Testing code
+            <span className="mt-0.5 block text-xs font-normal text-ink-faint">The code the WePrepare team gave you.</span>
+            <input
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={40}
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              placeholder="WP-XXXX-XXXX"
+              className="mt-1.5 h-11 w-full rounded-lg border border-line bg-surface px-3 font-mono text-[0.9375rem] tracking-[0.15em] text-ink outline-none focus:border-brand"
+            />
+          </label>
+        )}
         {proving && codeSent && (
           <label className="block text-sm font-medium text-ink">
             Six-digit sign-in code
@@ -256,16 +282,18 @@ export function SignIn() {
         )}
         <button
           type="submit"
-          disabled={busy || !email.trim() || (!proving && !demo) || (proving && codeSent && code.length !== 6)}
+          disabled={busy || !email.trim() || (!proving && !demo) || (proving && checking && !codeReady)}
           className="bg-brand-gradient flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white shadow-glow disabled:opacity-50"
         >
-          {busy ? "Signing in…" : proving && !codeSent ? "Request a code" : "Continue"}
+          {busy ? "Signing in…" : proving && !checking ? "Request a code" : "Continue"}
           <Icon name="arrowRight" size={16} />
         </button>
         <p className="text-xs leading-relaxed text-ink-faint">
-          {proving
-            ? "Each code works once, for ten minutes. If it doesn't arrive, check your spam folder."
-            : "The same email brings back your interviews and skill graph on any device."}
+          {proving && testing && !codeSent
+            ? "Your testing code stays yours: the first email that uses it is the only one it signs in. No testing code? Leave it empty and request one by email."
+            : proving
+              ? "Each code works once, for ten minutes. If it doesn't arrive, check your spam folder."
+              : "The same email brings back your interviews and skill graph on any device."}
         </p>
       </form>
 
