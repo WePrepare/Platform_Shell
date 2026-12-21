@@ -132,6 +132,10 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
           cookie(sign(who, secret), SESSION_TTL_S),
         );
       }
+      // While testing codes work, a typed code that is not six digits was meant as a testing code.
+      if (testing() && !/^\d{6}$/.test(given.trim())) {
+        return sendJson(res, 401, { detail: "That testing code isn't right. Check it with the WePrepare team and try again." });
+      }
       const checked = codes.check(email, given);
       if (!checked.ok) return sendJson(res, checked.status, { detail: checked.message });
       const who = identityOf(email, staff);
