@@ -177,20 +177,6 @@ export function DrivePicker({
           ) : null}
         </div>
 
-        {company && (variants.data ?? []).length > 0 && (
-          <label className="mt-3 block text-xs font-medium text-ink-soft">
-            Which drive
-            <select className={`${input} mt-1.5`} value={variant} onChange={(e) => setVariant(e.target.value)}>
-              <option value="">Not sure yet</option>
-              {(variants.data ?? []).map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="block text-xs font-medium text-ink-soft">
             Date
@@ -203,6 +189,21 @@ export function DrivePicker({
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
+          {/* Beside the date, not above it: inserted above when a company was picked, it moved the date
+              field from under the pointer on its way there (21 Dec live run, #6). */}
+          {company && (variants.data ?? []).length > 0 && (
+            <label className="block text-xs font-medium text-ink-soft">
+              Which drive
+              <select className={`${input} mt-1.5 w-56`} value={variant} onChange={(e) => setVariant(e.target.value)}>
+                <option value="">Not sure yet</option>
+                {(variants.data ?? []).map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button
             type="button"
             onClick={add}

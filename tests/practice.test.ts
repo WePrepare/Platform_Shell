@@ -30,3 +30,13 @@ check("a timestamp with no zone is UTC", instant(naive).getTime(), utc.getTime()
 check("and its practice day is the student's", [...practiceDays([{ started_at: naive, status: "ended" }])], [dayKey(utc)]);
 check("growth counts the student's day too", measuredOverTime([{ points: [{ observed_at: naive }] }]), [{ date: dayKey(utc), count: 1 }]);
 check("a date alone is that day", dayKey(instant("2026-10-07")), "2026-10-07");
+
+// An interview only opened is not practice (21 Dec live run, #17 and #134): the streak, the week and
+// the first-interview step all moved with nothing answered.
+const opened = { started_at: at("2026-10-09"), status: "ended", answers: 0 };
+const answered = { started_at: at("2026-10-09"), status: "ended", answers: 3 };
+const friday = new Date("2026-10-09T15:00:00");
+check("an opened interview is not a practised day", practiceDays([opened]).has("2026-10-09"), false);
+check("an answered one is", practiceDays([answered]).has("2026-10-09"), true);
+check("the week counts only interviews with answers", thisWeek([opened, answered], friday), 1);
+check("an older M06 without the count still counts a started interview", thisWeek([s("2026-10-09")], friday), 1);

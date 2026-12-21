@@ -76,6 +76,7 @@ import { Practice } from "./pages/Practice";
 import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
 import { Welcome } from "./pages/Welcome";
+import { readEmail } from "./lib/account";
 import { countdownLabel, daysUntil } from "./lib/goals";
 import { initAccent } from "./lib/accent";
 import { initButtons } from "./lib/buttons";
@@ -113,6 +114,8 @@ const JD: FrameNavItem = { to: "/jd", label: "Job description", icon: "listCheck
    the university files them; staff curate it, so it is theirs to browse too. */
 const LIBRARY: FrameNavItem = { to: "/library", label: "Course library", icon: "layers" };
 
+/* One icon a page (21 Dec live run, #146): folded, the rail is only icons, and Today and Your mentor
+   were the same compass, Live coding and the DSA route map the same brackets, and four more pairs. */
 const STUDENT_NAV: FrameNavGroup[] = [
   {
     label: "",
@@ -131,7 +134,7 @@ const STUDENT_NAV: FrameNavGroup[] = [
       // M17: short spoken drills on the one habit that costs you most (pages from @ai/m17).
       { to: "/coach", label: "Communication coach", icon: "quote", match: "/coach" },
       // M08's story track (pages/SystemDesign.tsx): the System Design IRL series, and a Practice tab that frames M08's canvas (its own server, 8787).
-      { to: "/system-design", label: "System design", icon: "layers" },
+      { to: "/system-design", label: "System design", icon: "monitor" },
     ],
   },
   {
@@ -139,19 +142,19 @@ const STUDENT_NAV: FrameNavGroup[] = [
     items: [
       // M16 (2026-10-29): the talk after the report card — someone going
       // through how it went, what to work on, and holding you to a plan.
-      { to: "/counsel", label: "Your mentor", icon: "compass" },
+      { to: "/counsel", label: "Your mentor", icon: "sparkles" },
       // M24 (2026-12-03): the Fortnight and Monthly Reports, every 2nd and 4th Monday by default.
-      { to: "/reports", label: "Your reports", icon: "document", match: "/reports" },
+      { to: "/reports", label: "Your reports", icon: "chart", match: "/reports" },
       // A student's "evaluation" is their own marked answers (2026-10-04).
       // M13's bench, which this used to open, is a staff tool now.
-      { to: "/answers", label: "My answers", icon: "target", match: "/turns" },
+      { to: "/answers", label: "My answers", icon: "checkCircle", match: "/turns" },
       // M06's library (2026-10-23): questions starred, and the ones an
       // interview marked worth another go — practised again from there.
       { to: "/mock/library", label: "Question library", icon: "star" },
       { to: "/skills", label: "Skill graph", icon: "graph" },
       // M07 (2026-11-03): the whole of DSA as a route map, mapped to the student's syllabus.
       // "Route map", not "roadmap": the goal's Roadmap tab is the plan (#22).
-      { to: "/roadmap", label: "DSA route map", icon: "code" },
+      { to: "/roadmap", label: "DSA route map", icon: "cornerDownRight" },
       // M20's progress page (/viva/progress) is reached from Viva practice:
       // one viva entry, not two (good_and_bads #22, 2026-11-22).
       { to: "/history", label: "History", icon: "clock" },
@@ -162,8 +165,8 @@ const STUDENT_NAV: FrameNavGroup[] = [
     items: [
       COMPANIES,
       JD,
-      { to: m09Paths.today(), label: "Today in AI", icon: "document", match: m09Paths.home },
-      { to: "/oa", label: "Aptitude practice", icon: "listChecks", match: "/oa" },
+      { to: m09Paths.today(), label: "Today in AI", icon: "zap", match: m09Paths.home },
+      { to: "/oa", label: "Aptitude practice", icon: "scales", match: "/oa" },
       { to: "/resume", label: "Resume", icon: "document", match: "/resumes" },
       LIBRARY,
       // M18: see what a proctored test would notice, and your own sessions.
@@ -216,6 +219,16 @@ const PLATFORM_NAV: FrameNavItem[] = [
 
 /** Screens a brand-new student may reach before the welcome step is done. */
 const BEFORE_WELCOME = new Set(["/welcome", "/signin", "/settings", "/help"]);
+
+/** A page drawn outside the Frame names the tab itself: the welcome said
+ *  "Today" and a signed-out tab kept the last page's name (21 Dec live run,
+ *  #4 and #140). The Frame names every page inside it. */
+function Titled({ title, children }: { title: string; children: ReactNode }) {
+  useEffect(() => {
+    document.title = `${title} · WePrepare`;
+  }, [title]);
+  return <>{children}</>;
+}
 
 /*
   A student's own pages: the student menu less what staff browse too, and the
@@ -477,7 +490,11 @@ function App() {
     return <Navigate to="/signin" replace state={{ from: location.pathname }} />;
   }
   if (!session) {
-    return <SignIn />;
+    return (
+      <Titled title="Sign in">
+        <SignIn />
+      </Titled>
+    );
   }
 
   // A brand-new student — no consent and never welcomed — starts at the
@@ -495,9 +512,11 @@ function App() {
   }
   if (location.pathname === "/welcome") {
     return (
-      <div className="min-h-dvh px-4 py-10">
-        <Welcome />
-      </div>
+      <Titled title="Welcome">
+        <div className="min-h-dvh px-4 py-10">
+          <Welcome />
+        </div>
+      </Titled>
     );
   }
 
@@ -599,7 +618,10 @@ function App() {
         that moved to the next page forgot it was running (2026-11-03). He
         walks the menu this person has, and lifts himself above the mentor's
         card when it shares his corner. */}
-    <Rovix nav={nav} quiet={inRoom} name={profile.data?.display_name || session.name} />
+    {/* A person's name only: the demo desks are named "Placement cell" and "Operations", and Rovix
+        greeted the placement officer "Hi Placement!" (21 Dec live run, #140). A session signed in by
+        email carries a person's name; a demo desk has no email. */}
+    <Rovix nav={nav} quiet={inRoom} name={profile.data?.display_name || (readEmail() ? session.name : undefined)} />
     </>
   );
 }

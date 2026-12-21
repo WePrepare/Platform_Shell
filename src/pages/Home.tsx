@@ -101,6 +101,7 @@ import {
   currentStreak,
   measuredOverTime,
   practiceDays,
+  practised as answeredIn,
   readGoal,
   recentDays,
   thisWeek,
@@ -234,7 +235,7 @@ function FocusCard({
   const mastery = useMastery(candidate, false);
 
   const hasResume = (resumes.data?.length ?? 0) > 0;
-  const practised = sessions.some((s) => s.started_at);
+  const practised = sessions.some(answeredIn);
   const measured = (mastery.data?.totals.measured ?? 0) > 0;
   const blocker = bottlenecks.data?.bottlenecks[0];
   const open = sessions.find((s) => LIVE_STATUSES.has(s.status));
@@ -626,7 +627,7 @@ const MODE_LABEL: Record<string, string> = {
  * at all when every answer held or the notes are not ready.
  */
 function OneThingCard({ sessions, className = "" }: { sessions: SessionSummary[]; className?: string }) {
-  const last = sessions.find((s) => s.status === "ended" && s.kind !== "drill");
+  const last = sessions.find((s) => s.status === "ended" && s.kind !== "drill" && answeredIn(s));
   const report = useReport(last?.id);
   const q = weakestAnswer(report.data?.questions ?? []);
   const name = q ? topicName(q) : null;
@@ -694,10 +695,12 @@ function OneThingCard({ sessions, className = "" }: { sessions: SessionSummary[]
 }
 
 function LastInterviewCard({ sessions, className = "" }: { sessions: SessionSummary[]; className?: string }) {
-  const finished = sessions.filter((s) => s.status === "ended" && s.kind !== "drill");
+  // Interviews with answers: an empty one hid the last real one, and a drill that never loaded was
+  // listed as an earlier interview (21 Dec live run, #134).
+  const finished = sessions.filter((s) => s.status === "ended" && s.kind !== "drill" && answeredIn(s));
   const last = finished[0];
   const report = useReport(last?.id);
-  const earlier = sessions.filter((s) => s.id !== last?.id).slice(0, 2);
+  const earlier = sessions.filter((s) => s.id !== last?.id && answeredIn(s)).slice(0, 2);
 
   const questions = report.data?.questions ?? [];
   const counts = STATUS_ORDER.filter((status) => status !== "not_reached")
@@ -1442,6 +1445,7 @@ export function Home() {
   // A roadmap checkpoint is learning, not a mock interview: Today's sessions are the interviews.
   const hidden = checkpointIds();
   const sessions = (history.data ?? []).filter((s) => !hidden.has(s.id));
+  // Started is enough to leave the first-run layout: an open interview is "Pick up where you left off".
   const practised = sessions.some((s) => s.started_at);
   const name = firstName(profile.data?.display_name || session?.name);
 
@@ -1515,16 +1519,20 @@ export function Home() {
           {/* What to practise next, after the one thing and the habit: the
               student's own courses, ahead of feedback on the last interview. */}
           <CoursesCard profile={profile.data} className="lg:col-span-3" />
-          <LastInterviewCard sessions={sessions} className="lg:col-span-2" />
-          <div className="space-y-5">
-            <CountdownCard profile={profile.data} />
-            <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
-          </div>
           {/* 2026-11-13: progress toward the goals the student set (M22) —
               readiness and the next step, ahead of the whole skill graph. */}
           <GoalsTodayCard className="lg:col-span-3" />
-          <GrowthCard candidate={candidate} className="lg:col-span-2" />
-          <MilestonesCard candidate={candidate} sessions={sessions} />
+          {/* Two stacks, not two rows: the question bank made its row's right side ~370 px taller than
+              the last interview beside it, and the left stood empty (21 Dec live run, #39). */}
+          <div className="space-y-5 lg:col-span-2">
+            <LastInterviewCard sessions={sessions} />
+            <GrowthCard candidate={candidate} />
+          </div>
+          <div className="space-y-5">
+            <CountdownCard profile={profile.data} />
+            <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
+            <MilestonesCard candidate={candidate} sessions={sessions} />
+          </div>
           <TogetherStrip />
         </div>
       )}

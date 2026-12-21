@@ -109,7 +109,7 @@ export function dailyReminderIcs(time: string, url: string, today = new Date()):
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m);
   const end = new Date(start.getTime() + 20 * 60_000);
   return calendar([
-    `UID:practice-reminder-${dayKey(today)}@ai-interviewer`,
+    `UID:practice-reminder-${dayKey(today)}@weprepare`,
     `DTSTAMP:${icsDate(today)}`,
     `DTSTART:${icsDate(start)}`,
     `DTEND:${icsDate(end)}`,
@@ -131,7 +131,7 @@ export function driveIcs(drive: Drive, url: string, today = new Date()): string 
   const next = parseDay(drive.date);
   next.setDate(next.getDate() + 1);
   return calendar([
-    `UID:drive-${day}-${drive.label.replace(/\W+/g, "-").toLowerCase()}@ai-interviewer`,
+    `UID:drive-${day}-${drive.label.replace(/\W+/g, "-").toLowerCase()}@weprepare`,
     `DTSTAMP:${icsDate(today)}`,
     `DTSTART;VALUE=DATE:${day}`,
     `DTEND;VALUE=DATE:${dayKey(next).replace(/-/g, "")}`,
@@ -153,4 +153,18 @@ export function downloadIcs(filename: string, body: string): void {
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+/** "8 Jan 2027": a day the way the rest of the app writes one. */
+export function dayLabel(date: string): string {
+  return parseDay(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/**
+ * The welcome's "due by": the drive's DAY, then which drive it is. It said
+ * "due by Zoho Corporation", a company where a date was promised (21 Dec live
+ * run, #9).
+ */
+export function dueByLabel(drive: { date: string; label: string }): string {
+  return `${dayLabel(drive.date)}, the ${drive.label} drive`;
 }
