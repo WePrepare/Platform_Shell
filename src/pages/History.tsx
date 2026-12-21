@@ -14,6 +14,7 @@ import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, relativeDays, u
 import { useMastery, useTrajectory } from "@ai/m04";
 import { needsWork, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
 
+import { practised } from "../lib/practice";
 import { checkpointIds } from "../roadmap";
 
 const MODE_LABEL: Record<string, string> = {
@@ -117,7 +118,11 @@ export function History() {
   const history = useHistory(200);
   // A roadmap checkpoint is learning, not a mock interview: Mock's history is the interviews.
   const hidden = checkpointIds();
-  const sessions = (history.data ?? []).filter((s) => !hidden.has(s.id));
+  // A plan that was discarded before it started is not an interview: it sat in the list as "Nothing
+  // was asked in this one" under a count that left it out (21 Dec live run, #105, #110).
+  const sessions = (history.data ?? []).filter(
+    (s) => !hidden.has(s.id) && (s.started_at || s.status === "planned"),
+  );
   const trajectory = useTrajectory(candidate);
   const mastery = useMastery(candidate, false);
   // Every concept the skill graph names: measured ones by id and by words, the rest by words.
@@ -150,20 +155,20 @@ export function History() {
     };
   }, [trajectory.data]);
 
-  const started = sessions.filter((s) => s.started_at).length;
+  const started = sessions.filter(practised).length;
 
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
         title="History"
-        subtitle="Every interview you've taken, and which topics have moved since you started."
+        subtitle="Every mock interview you've taken, and which topics have moved since you started. Group discussions, vivas, coding and aptitude keep their own history on their pages."
       >
         <dl className="flex flex-wrap gap-x-10 gap-y-3">
           <div>
             <dt className="text-2xl font-semibold tracking-tight text-ink" data-numeric>
               {history.data ? started : "—"}
             </dt>
-            <dd className="text-xs text-ink-faint">interviews started</dd>
+            <dd className="text-xs text-ink-faint">interviews with answers</dd>
           </div>
           <div>
             <dt className="text-2xl font-semibold tracking-tight text-ink" data-numeric>

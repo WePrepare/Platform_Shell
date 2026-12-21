@@ -109,7 +109,7 @@ export function dailyReminderIcs(time: string, url: string, today = new Date()):
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m);
   const end = new Date(start.getTime() + 20 * 60_000);
   return calendar([
-    `UID:practice-reminder-${dayKey(today)}@ai-interviewer`,
+    `UID:practice-reminder-${dayKey(today)}@weprepare`,
     `DTSTAMP:${icsDate(today)}`,
     `DTSTART:${icsDate(start)}`,
     `DTEND:${icsDate(end)}`,
@@ -131,7 +131,7 @@ export function driveIcs(drive: Drive, url: string, today = new Date()): string 
   const next = parseDay(drive.date);
   next.setDate(next.getDate() + 1);
   return calendar([
-    `UID:drive-${day}-${drive.label.replace(/\W+/g, "-").toLowerCase()}@ai-interviewer`,
+    `UID:drive-${day}-${drive.label.replace(/\W+/g, "-").toLowerCase()}@weprepare`,
     `DTSTAMP:${icsDate(today)}`,
     `DTSTART;VALUE=DATE:${day}`,
     `DTEND;VALUE=DATE:${dayKey(next).replace(/-/g, "")}`,

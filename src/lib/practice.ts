@@ -16,6 +16,16 @@
 export interface PracticeSession {
   started_at: string | null;
   status: string;
+  /** Answers given (M06 since 21 Dec). Absent from an older M06: then started is all we know. */
+  answers?: number;
+}
+
+/**
+ * Practice is an interview with something answered. One only opened, the integrity mode picked and
+ * nothing said, moved the streak, the week and "Take your first interview" (21 Dec live run, #17, #134).
+ */
+export function practised(s: PracticeSession): boolean {
+  return Boolean(s.started_at) && (s.answers === undefined || s.answers > 0);
 }
 
 /**
@@ -51,7 +61,7 @@ function addDays(date: Date, days: number): Date {
 export function practiceDays(sessions: PracticeSession[]): Set<string> {
   const days = new Set<string>();
   for (const s of sessions) {
-    if (s.started_at) days.add(dayKey(instant(s.started_at)));
+    if (practised(s)) days.add(dayKey(instant(s.started_at!)));
   }
   return days;
 }
@@ -98,8 +108,8 @@ export function thisWeek(sessions: PracticeSession[], today = new Date()): numbe
   const start = dayKey(monday);
   const end = dayKey(today);
   return sessions.filter((s) => {
-    if (!s.started_at) return false;
-    const key = dayKey(instant(s.started_at));
+    if (!practised(s)) return false;
+    const key = dayKey(instant(s.started_at!));
     return key >= start && key <= end;
   }).length;
 }
