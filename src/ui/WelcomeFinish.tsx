@@ -52,6 +52,8 @@ export function WelcomeFinish({
   onFinished: () => void;
 }) {
   const [stage, setStage] = useState<"sheet" | "stamp" | "bridge" | "end">("sheet");
+  const [pressed, setPressed] = useState(false);
+  const paper = useRef<HTMLDivElement>(null);
   // The Welcome re-renders while this plays (the interview gets built): the timers must not restart.
   const finished = useRef(onFinished);
   finished.current = onFinished;
@@ -68,15 +70,22 @@ export function WelcomeFinish({
     if (stage === "end") finished.current();
   }, [stage]);
 
+  // Go sits at the foot of the sheet and the stamp lands at its head, so the head comes into view first: a stamp
+  // nobody sees is no stamp (found recording the welcome, 2026-12-22).
   const go = () => {
-    if (stage !== "sheet") return;
+    if (pressed) return;
+    setPressed(true);
     onGo();
-    setStage("stamp");
+    const top = paper.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) {
+      paper.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.setTimeout(() => setStage("stamp"), 600);
+    } else setStage("stamp");
   };
 
   return (
     <>
-      <div className={`wf-sheet relative ${stage !== "sheet" ? "wf-pressed" : ""}`}>
+      <div ref={paper} className={`wf-sheet relative ${stage !== "sheet" ? "wf-pressed" : ""}`}>
         <p className="text-xs font-medium text-ink-faint">Before your first interview</p>
         <h1 className="mt-2 text-title font-semibold text-ink">{name || "You"}</h1>
         <p className="mt-1 text-[0.9375rem] text-ink-soft">Everything you told us, on one page. All five circles are yours.</p>
@@ -103,7 +112,7 @@ export function WelcomeFinish({
                 rows={2}
                 maxLength={500}
                 value={words[key]}
-                disabled={stage !== "sheet"}
+                disabled={pressed}
                 onChange={(e) => onWords({ ...words, [key]: e.target.value })}
                 className="mt-1.5 block w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-[0.9375rem] font-normal text-ink outline-none focus:border-brand"
               />
@@ -123,12 +132,12 @@ export function WelcomeFinish({
           <button
             type="button"
             onClick={go}
-            disabled={stage !== "sheet"}
+            disabled={pressed}
             className="bg-brand-gradient inline-flex h-11 items-center rounded-xl px-7 text-sm font-semibold text-white shadow-glow disabled:opacity-60"
           >
             Go
           </button>
-          {stage === "sheet" && (
+          {!pressed && (
             <button type="button" onClick={onLater} className="h-11 rounded-xl px-4 text-sm text-ink-soft hover:text-ink">
               Look around first
             </button>
