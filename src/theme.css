@@ -1650,6 +1650,25 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   background: var(--cp-bg); color: var(--color-ink);
 }
 .cp-layout { display: grid; gap: 1.25rem; padding-top: 1.5rem; }
+/* The questions sit on a panel of their own, so that side of the screen holds as much as the card does. */
+.wl-panel {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; width: 100%; max-width: 36rem; margin: 0 auto 4rem;
+  padding: 1.5rem 1.25rem; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 24px;
+  box-shadow: 0 30px 60px -44px rgb(20 45 39 / 0.45);
+}
+.wl-panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--color-brand); }
+.wl-ghost {
+  position: absolute; top: -1.5rem; right: 1rem; font-family: var(--font-voice); font-style: italic; font-size: 11rem; line-height: 1;
+  color: color-mix(in oklab, var(--color-brand) 11%, transparent); pointer-events: none; user-select: none;
+}
+.wl-chip {
+  position: relative; align-self: flex-start; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600;
+  color: var(--color-brand); background: color-mix(in oklab, var(--color-brand) 12%, transparent);
+}
+.wl-cheer {
+  margin-top: auto; padding: 1.5rem 0 0 1rem; font-family: var(--font-voice); font-style: italic; font-size: 1.25rem; line-height: 1.45;
+  color: var(--color-brand); border-left: 3px solid var(--color-brand);
+}
 .cp-wrap { width: 100%; max-width: 36rem; margin-inline: auto; }
 .cp-card { position: relative; padding: 1rem 1.25rem; border-radius: 16px; box-shadow: 0 24px 40px -28px rgb(0 0 0 / 0.55); transition: transform 150ms ease-out; }
 .cp-slot { display: none; width: 3.25rem; height: 0.55rem; margin: 0 auto 0.9rem; border-radius: 999px; background: var(--color-canvas); }
@@ -1667,8 +1686,10 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
 @keyframes cp-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @media (min-width: 64rem) {
   /* The question and the pass share the screen: the pass is as tall as the window allows. */
-  .cp-layout { grid-template-columns: minmax(0, 38rem) minmax(22rem, 30rem); justify-content: center; align-items: start; gap: clamp(3rem, 6vw, 6rem); padding: 0 1.5rem; }
-  .cp-layout > :not(.cp-wrap) { grid-column: 1; grid-row: 1; padding-top: clamp(3.5rem, 14vh, 9rem); }
+  .cp-layout { grid-template-columns: minmax(0, 44rem) minmax(22rem, 30rem); justify-content: center; align-items: start; gap: clamp(2rem, 3vw, 3.5rem); padding: 0 1.5rem; }
+  /* Level with the card, top and bottom: the card starts below its strap. */
+  .cp-layout > :not(.cp-wrap) { grid-column: 1; grid-row: 1; max-width: none; margin-top: 3.25rem; min-height: clamp(30rem, calc(100vh - 8rem), 46rem); padding: 2.5rem 3rem; }
+  .wl-cheer { margin-bottom: 0; }
   .cp-wrap { grid-column: 2; grid-row: 1; position: sticky; top: 0; }
   .cp-hang { transform-origin: top center; animation: cp-drop 1.3s cubic-bezier(0.25, 0.8, 0.3, 1) both; }
   .cp-strap { display: block; width: 2.25rem; height: 4rem; margin: 0 auto -0.75rem; background: color-mix(in oklab, var(--color-brand) 70%, #08110e); }

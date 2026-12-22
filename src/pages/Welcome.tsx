@@ -81,19 +81,24 @@ import {
   type CodingSite,
 } from "../lib/milestones";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
+import { aimValue, whereValue } from "../lib/candidatePass";
 import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
 import { DrivePicker } from "../ui/DrivePicker";
 import { CandidatePass } from "../ui/CandidatePass";
 import { WelcomeFinish, type OwnWords, type SheetSection } from "../ui/WelcomeFinish";
 
-function Step({ milestone, children }: { milestone: number; children: ReactNode }) {
+function Step({ milestone, cheer, children }: { milestone: number; cheer: string; children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-xl pb-16">
-      <p className="text-xs font-medium text-ink-faint">
+    <div className="wl-panel">
+      <span className="wl-ghost" aria-hidden="true">
+        {milestone + 1}
+      </span>
+      <p className="wl-chip">
         Milestone {milestone + 1} of {MILESTONES.length} · {MILESTONES[milestone]}
       </p>
-      <div className="page-in mt-5">{children}</div>
+      <div className="page-in relative mt-6">{children}</div>
+      {cheer && <p className="wl-cheer">{cheer}</p>}
     </div>
   );
 }
@@ -431,8 +436,8 @@ export function Welcome() {
   const programmeName = known ? programmeLabel({ ...known, curriculum_year: null }) : programme === OTHER ? branch.trim() : "";
   const lines = [
     academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated }),
-    aimLine(role),
-    whereLine({ handles, repo, justStarting }),
+    aimValue(role),
+    whereValue({ handles, repo, justStarting }),
     prepLine({ goal, drive: drive?.label ?? null, touched: done || key === "rhythm" || key === "consent" || drives.length > 0 }),
   ];
   const satCodes = new Set(sat.map((s) => s.course.code));
@@ -1034,7 +1039,11 @@ export function Welcome() {
       {/* The pass stays mounted from step to step, so it drops in once. */}
       <div className="cp-layout">
         <CandidatePass name={name} reached={MILESTONE_OF[key]} lines={lines} />
-        <Step milestone={MILESTONE_OF[key]}>
+        {/* The encouraging line for this milestone (the owner, 2026-12-22); the card holds only the answers. */}
+        <Step
+          milestone={MILESTONE_OF[key]}
+          cheer={MILESTONE_OF[key] === 1 ? aimLine(role) : MILESTONE_OF[key] === 2 ? whereLine({ handles, repo, justStarting }) : ""}
+        >
           <div key={key}>{body}</div>
         </Step>
       </div>
