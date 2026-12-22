@@ -23,9 +23,53 @@ export const OWN_WORDS_ASKED: { key: keyof OwnWords; label: string; hint: string
   { key: "help", label: "How do you expect it to help you?", hint: "The one thing you'd like to be better at." },
 ];
 
-/** How long the stamp holds on the paper, and how long the promise stays, before the interview opens. */
-const STAMP_MS = 1500;
+/** How long the stamping takes (the stamp comes down, presses, lifts away, and the imprint holds), and how long the
+ *  promise stays, before the interview opens. */
+const STAMP_MS = 2300;
 const BRIDGE_MS = 3000;
+
+/** The rubber stamp itself: a lacquered handle with a highlight, a collar, a block and a green rubber pad, drawn in a
+ *  three-quarter view and shaded so it reads as an object. Its pad's bottom edge is the point that meets the paper. */
+function StampTool() {
+  return (
+    <svg className="wf-tool-art" viewBox="0 0 200 270" aria-hidden="true">
+      <defs>
+        <linearGradient id="wf-lacquer" x1="0" x2="1">
+          <stop offset="0" stopColor="#0d100f" />
+          <stop offset=".32" stopColor="#3a413e" />
+          <stop offset=".5" stopColor="#1d2220" />
+          <stop offset="1" stopColor="#070908" />
+        </linearGradient>
+        <linearGradient id="wf-collar" x1="0" x2="1">
+          <stop offset="0" stopColor="#1a1f1d" />
+          <stop offset=".35" stopColor="#6b736f" />
+          <stop offset="1" stopColor="#141816" />
+        </linearGradient>
+        <linearGradient id="wf-block-top" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4d5552" />
+          <stop offset="1" stopColor="#2a302e" />
+        </linearGradient>
+        <linearGradient id="wf-block-front" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#252b29" />
+          <stop offset="1" stopColor="#0b0e0d" />
+        </linearGradient>
+      </defs>
+      {/* the handle: a bulb, a waist, and a flare down to the collar */}
+      <path d="M100 8c26 0 40 22 40 50 0 24-12 40-22 52-6 8-7 14-7 22v20h-22v-20c0-8-1-14-7-22-10-12-22-28-22-52 0-28 14-50 40-50Z" fill="url(#wf-lacquer)" />
+      <path d="M84 30c-8 10-10 26-6 42 3 12 10 22 15 30" fill="none" stroke="#fff" strokeOpacity=".38" strokeWidth="6" strokeLinecap="round" />
+      <path d="M88 152h24l6 12H82Z" fill="url(#wf-lacquer)" />
+      {/* the collar */}
+      <rect x="76" y="162" width="48" height="12" rx="5" fill="url(#wf-collar)" />
+      {/* the block: its top face, then its front, with a bevel of light along the edge */}
+      <path d="M44 176h112l22 18H22Z" fill="url(#wf-block-top)" />
+      <rect x="22" y="194" width="156" height="40" rx="4" fill="url(#wf-block-front)" />
+      <path d="M26 197h148" stroke="#fff" strokeOpacity=".22" strokeWidth="2" />
+      {/* the rubber, inked green */}
+      <rect x="26" y="234" width="148" height="10" rx="2" fill="#0f5a45" />
+      <rect x="26" y="242" width="148" height="3" rx="1.5" fill="#176b55" />
+    </svg>
+  );
+}
 
 export function WelcomeFinish({
   name,
@@ -53,7 +97,6 @@ export function WelcomeFinish({
 }) {
   const [stage, setStage] = useState<"sheet" | "stamp" | "bridge" | "end">("sheet");
   const [pressed, setPressed] = useState(false);
-  const paper = useRef<HTMLDivElement>(null);
   // The Welcome re-renders while this plays (the interview gets built): the timers must not restart.
   const finished = useRef(onFinished);
   finished.current = onFinished;
@@ -70,22 +113,18 @@ export function WelcomeFinish({
     if (stage === "end") finished.current();
   }, [stage]);
 
-  // Go sits at the foot of the sheet and the stamp lands at its head, so the head comes into view first: a stamp
-  // nobody sees is no stamp (found recording the welcome, 2026-12-22).
+  // The stamp comes down beside Go, where the student is looking: a stamp nobody sees is no stamp (found recording the
+  // welcome, 2026-12-22, when it landed at the head of the sheet, off the screen).
   const go = () => {
     if (pressed) return;
     setPressed(true);
     onGo();
-    const top = paper.current?.getBoundingClientRect().top ?? 0;
-    if (top < 0) {
-      paper.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      window.setTimeout(() => setStage("stamp"), 600);
-    } else setStage("stamp");
+    setStage("stamp");
   };
 
   return (
     <>
-      <div ref={paper} className={`wf-sheet relative ${stage !== "sheet" ? "wf-pressed" : ""}`}>
+      <div className={`wf-sheet relative ${stage !== "sheet" ? "wf-pressed" : ""}`}>
         <p className="text-xs font-medium text-ink-faint">Before your first interview</p>
         <h1 className="mt-2 text-title font-semibold text-ink">{name || "You"}</h1>
         <p className="mt-1 text-[0.9375rem] text-ink-soft">Everything you told us, on one page. All five circles are yours.</p>
@@ -128,7 +167,7 @@ export function WelcomeFinish({
           Your first interview is 15 minutes of practice, with hints on. You'll leave with notes on every answer.
         </p>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+        <div className="relative mt-6 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={go}
@@ -142,15 +181,22 @@ export function WelcomeFinish({
               Look around first
             </button>
           )}
+          {stage !== "sheet" && (
+            <div className="wf-zone">
+              {/* The stamp comes down onto the paper and lifts away; what it leaves is the imprint. */}
+              <div className="wf-shadow" aria-hidden="true" />
+              <div className="wf-tool" aria-hidden="true">
+                <StampTool />
+              </div>
+              <div className="wf-stamp" role="status">
+                <span className="wf-stamp-small">You've been onboarded</span>
+                <span className="wf-stamp-big">Welcome to WePrepare</span>
+              </div>
+            </div>
+          )}
         </div>
         {notes}
 
-        {stage !== "sheet" && (
-          <div className="wf-stamp" role="status">
-            <span className="wf-stamp-small">You've been onboarded</span>
-            <span className="wf-stamp-big">Welcome to WePrepare</span>
-          </div>
-        )}
       </div>
 
       {(stage === "bridge" || stage === "end") && (
