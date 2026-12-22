@@ -417,15 +417,6 @@
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-brand) 20%, transparent);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 1ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 1ms !important;
-    }
-  }
 
   /* Every figure in this product is compared against another figure: report
      counts, ages, percentages, offsets, round durations. Proportional digits
@@ -593,13 +584,6 @@
   @keyframes vt-fade-in {
     from {
       opacity: 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    ::view-transition-group(*),
-    ::view-transition-old(*),
-    ::view-transition-new(*) {
-      animation: none !important;
     }
   }
 
@@ -958,7 +942,6 @@
   100% { transform: translateX(520%); }
 }
 .landing-sheen { animation: landing-sheen 6s ease-in-out 1.5s infinite; }
-@media (prefers-reduced-motion: reduce) { .landing-sheen { animation: none; display: none; } }
 .landing-cell { position: absolute; width: 44px; height: 44px; background: rgb(190 240 190 / 0.5); }
 :root[data-theme="dark"] .landing-grid,
 :root[data-theme="dark"] .landing-cell { display: none; }
@@ -978,14 +961,9 @@
   box-shadow: 0 40px 80px -24px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(201 244 200 / 0.08); border-radius: 20px;
 }
 .landing-stage:hover .landing-tilt { transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .landing-float, .landing-stage::before { animation: none; }
-  .landing-tilt { transition: none; }
-}
 /* Footer line: brighter on the night page, where the faint grey was hard to read. */
 :root[data-theme="dark"] .landing-foot { color: var(--color-ink); }
 .landing-swap { animation: landing-rise 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-@media (prefers-reduced-motion: reduce) { .landing-in, .landing-swap { animation: none; } }
 
 /* Black dark mode: filled brand buttons carry dark text on the light green. */
 :root[data-theme="dark"] button.bg-brand,
@@ -1019,9 +997,6 @@
   @keyframes thinking {
     0%, 100% { opacity: 0.25; transform: translateY(0); }
     50% { opacity: 1; transform: translateY(-2px); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .thinking-dot { animation: none; opacity: 0.6; }
   }
   .status-dot { @apply inline-block h-2 w-2 shrink-0 rounded-full; }
 }
@@ -1057,9 +1032,6 @@
 :root[data-theme="dark"] aside nav a:hover { background-color: rgb(74 222 128 / 0.12); color: var(--color-rail-ink); }
 :root[data-theme="dark"] button.bg-brand:not(:disabled):hover,
 :root[data-theme="dark"] a.bg-brand:hover { background-color: #b6f2c0; }
-@media (prefers-reduced-motion: reduce) {
-  aside nav a:hover, a.panel:hover, button.panel:hover, button.bg-brand:hover, .start-plan:hover { transform: none; }
-}
 
 /*
   ── The student's accent colour ─────────────────────────────────────────────
@@ -1457,7 +1429,6 @@ aside.rail-shell[data-folded]:not(:hover) .rail-account { margin: 0.5rem; paddin
 aside.rail-shell[data-folded]:not(:hover) .rail-account > div:first-child { justify-content: center; }
 aside.rail-shell[data-folded]:not(:hover) .rail-account > div:first-child > span:last-child,
 aside.rail-shell[data-folded]:not(:hover) .rail-account > div:last-child { display: none; }
-@media (prefers-reduced-motion: reduce) { .rail-marker[data-ready] { transition: none; } }
 
 /* ── 2026-12-09 (b): calmer scrolling, hover-peek when folded, a small icon nudge ── */
 aside.rail-shell nav {
@@ -1476,10 +1447,6 @@ aside.rail-shell a.rail-link:hover svg { transform: translateX(2px); }
 /* folded: hovering the rail opens it over the page; leaving folds it back */
 aside.rail-shell[data-folded] { transition: width 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms; width: 4.5rem; overflow: hidden; }
 aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px 0 32px rgba(20, 45, 39, 0.14); }
-@media (prefers-reduced-motion: reduce) {
-  aside.rail-shell a.rail-link svg, aside.rail-shell[data-folded] { transition: none; }
-  aside.rail-shell a.rail-link:hover svg { transform: none; }
-}
 
 /*
   Fixed pixel sizes written into module pages (text-[11px] and the like, about 140 of them), raised to the
@@ -1655,3 +1622,17 @@ main :is(p, li, dd) { text-wrap: pretty; }
 main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*="text-"])) {
   font-size: 1.0625rem; line-height: 1.6; max-width: 44rem;
 }
+
+/*
+  The welcome's five circles (ui/MilestonePath.tsx), 2026-12-22. When the student moves on, the line to the
+  next circle is drawn (300ms), then the circle, the way a pen goes round (700ms), and its name appears. The
+  rings are hand-drawn paths with pathLength="1", so one dash of length 1 is the whole stroke.
+*/
+.ms-ring { transition: stroke 200ms ease-out, stroke-width 200ms ease-out; }
+.ms-draw { stroke-dasharray: 1 1; animation: ms-draw 700ms cubic-bezier(0.33, 0, 0.2, 1) var(--ms-wait, 0ms) both; }
+.ms-join { transform-origin: left center; animation: ms-join 300ms cubic-bezier(0.33, 0, 0.2, 1) both; }
+.ms-name { animation: ms-fade 400ms ease-out calc(var(--ms-wait, 0ms) + 450ms) both; }
+.ms-detail { animation: ms-fade 300ms ease-out both; }
+@keyframes ms-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ms-join { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }

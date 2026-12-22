@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
  */
 export function useRouteReveal(filter: string) {
   const map = useRef<HTMLDivElement>(null);
-  const still = typeof window === "undefined" || !("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = typeof window === "undefined" || !("IntersectionObserver" in window);
 
   useLayoutEffect(() => {
     if (!still) map.current?.classList.add("armed");

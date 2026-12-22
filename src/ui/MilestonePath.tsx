@@ -6,9 +6,13 @@
  * each says under it what the student entered there, so they can see what they're building. The circle
  * they're on fills in as they type.
  *
- * The circles keep their places (five fixed slots) so a new one never moves the old ones. Nothing animates:
- * the app has no transitions (2026-12-10), and drawing the rings in is for later.
+ * The circles keep their places (five fixed slots) so a new one never moves the old ones. When the student moves
+ * on, the line to the next circle is drawn, then the circle, the way a pen goes round, and its name appears (the
+ * owner, 2026-12-22: "as you transition that should happen"). The circle left behind turns from green to grey.
+ * Circles already behind the student when the page opens are simply there; going back and forward again draws
+ * the circle again, because it was hidden. Styles: `.ms-*` in theme.css.
  */
+import { useRef, type CSSProperties } from "react";
 import { MILESTONES } from "../lib/welcomeSteps";
 
 /** Drawn by hand, each slightly differently, ending past where it began, as a pen does. The website's
@@ -35,6 +39,8 @@ export function MilestonePath({
   finished?: boolean;
 }) {
   const on = finished ? MILESTONES.length - 1 : reached;
+  // Circles behind the student when the welcome opens are not drawn again; the one they are on is.
+  const firstOn = useRef(on);
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas">
       <div
@@ -51,6 +57,7 @@ export function MilestonePath({
             const shown = i <= on;
             const current = i === on;
             const goal = i === MILESTONES.length - 1;
+            const draws = shown && i >= firstOn.current;
             return (
               <li
                 key={name}
@@ -62,23 +69,26 @@ export function MilestonePath({
                   // The hairline to the next circle, through both centres.
                   <span
                     aria-hidden="true"
-                    className="absolute top-[calc(var(--ring)/2)] left-[calc(50%+var(--ring)/2+0.5rem)] h-px w-[calc(100%-var(--ring)-1rem)] bg-line-strong"
+                    className={`absolute top-[calc(var(--ring)/2)] left-[calc(50%+var(--ring)/2+0.5rem)] h-px w-[calc(100%-var(--ring)-1rem)] bg-line-strong ${i + 1 >= firstOn.current ? "ms-join" : ""}`}
                   />
                 )}
                 <div className="relative grid aspect-square w-[var(--ring)] place-items-center">
                   <svg viewBox="14 8 172 180" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
                     <path
                       d={RINGS[i]}
+                      pathLength={1}
                       fill="none"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       vectorEffect="non-scaling-stroke"
-                      className={current || (goal && finished) ? "stroke-brand" : "stroke-ink-soft"}
+                      className={`ms-ring ${draws ? "ms-draw" : ""} ${current || (goal && finished) ? "stroke-brand" : "stroke-ink-soft"}`}
+                      style={{ "--ms-wait": i > 0 ? "300ms" : "0ms" } as CSSProperties}
                       strokeWidth={current ? 2 : 1.5}
                     />
                   </svg>
                   <span
-                    className={`relative hidden w-[72%] text-[0.6875rem] leading-tight font-medium sm:block ${
+                    style={{ "--ms-wait": i > 0 ? "300ms" : "0ms" } as CSSProperties}
+                    className={`relative hidden w-[72%] text-[0.6875rem] leading-tight font-medium sm:block ${draws ? "ms-name" : ""} ${
                       current ? "text-ink" : "text-ink-soft"
                     }`}
                   >
@@ -89,7 +99,7 @@ export function MilestonePath({
                   </span>
                 </div>
                 {shown && lines[i] ? (
-                  <p className="line-clamp-3 max-w-[13rem] text-2xs leading-snug text-ink-soft">{lines[i]}</p>
+                  <p className="ms-detail line-clamp-3 max-w-[13rem] text-2xs leading-snug text-ink-soft">{lines[i]}</p>
                 ) : null}
               </li>
             );
