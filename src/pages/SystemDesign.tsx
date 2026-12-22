@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: the pilot video S1E05, plus drafts that staff
- * see until a person re-checks their source (S1E01, S1E02, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S1E03, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -85,7 +85,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 87,
         },
       },
-      { code: "S1E03", title: "Why three ways to ask for the same data?", concept: "REST, gRPC, GraphQL" },
+      {
+        code: "S1E03",
+        title: "Why three ways to ask for the same data?",
+        concept: "REST, gRPC, GraphQL",
+        draft: true,
+        video: {
+          src: "/media/S1E03.mp4",
+          poster: "/media/S1E03_poster.jpg",
+          blurb:
+            "API styles, told through Facebook's 2015 post on why it built GraphQL. Voiceover and captions. A draft: its source has not been re-checked by a person yet. 81 seconds.",
+          seconds: 81,
+        },
+      },
       { code: "S1E06", title: "What does 99.9% really cost you?", concept: "Latency, throughput, the nines" },
       { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
       { code: "S1E08", title: "Capstone: draw version 0", concept: "Redraw it on the canvas" },
