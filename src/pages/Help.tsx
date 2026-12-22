@@ -21,7 +21,8 @@ import { SHORTCUTS } from "../ui/Shortcuts";
 // address, set where the app is deployed), it opens an email to it; without it,
 // the report is copied and the website's contact page opens.
 const FEEDBACK_TO = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim() || "";
-const CONTACT_PAGE = "https://weprepare.onrender.com/contact/";
+// The website lives only at weprepare.tech: Render's onrender.com address is switched off (website review W21).
+const CONTACT_PAGE = "https://weprepare.tech/contact/";
 
 function Q({ q, children }: { q: string; children: ReactNode }) {
   return (
