@@ -1,21 +1,23 @@
 /**
  * The welcome's last page (the owner, 2026-12-22).
  *
- * "Once the student is ready to go ahead for the interview, a small page appears which shows all the things:
- * his name, resume, basic things about him, the grades he entered, what he feels about himself, what he feels
- * about WePrepare, how it's going to help. All five circles are covered and he is asked to click Go. Whenever
- * he clicks Go, a stamp comes down on the paper: 'Welcome to WePrepare' ... then 'Academically qualified →
- * Industry ready', which then goes to the interview page."
+ * "An A4 sheet with all the details we have (all 4 previous milestones), and then we ask him to cross-check. When he
+ * does and presses Go, the stamp comes and lands on his resume, with 'Welcome to WePrepare' below it; then the tagline,
+ * Academically qualified => Industry ready, in a stylish way; then the first interview: if he says yes we go with it,
+ * else he lands on the home page."
  *
- * So: one sheet of paper with what the student told us, three questions in their own words, and Go. Go stamps
- * the sheet ("You've been onboarded · Welcome to WePrepare"), then the screen turns to the promise the website
- * makes, academically qualified → industry ready, and the first interview opens. The Welcome saves the answers
- * and builds the interview while this plays; `onFinished` is called when it has played to the end. Styles:
- * `.wf-*` in theme.css.
+ * So: one A4 sheet, laid out like a resume, with what the student told us under each of the four milestones, an Edit
+ * beside each to go back to it, and their three answers in their own words. They tick that they have checked it; Go
+ * saves the answers, and a rubber stamp comes down on the sheet, presses, and lifts away, leaving "Onboarded" with
+ * "Welcome to WePrepare" written below it. The screen turns to the promise the website makes, academically qualified
+ * -> industry ready, and then asks: start the first interview now, or not now (home). Styles: `.wf-*` in theme.css.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 export type OwnWords = { self: string; weprepare: string; help: string };
+
+/** One milestone's part of the sheet. A row with no value is left out. */
+export type SheetSection = { milestone: number; title: string; rows: [string, string][] };
 
 export const OWN_WORDS_ASKED: { key: keyof OwnWords; label: string; hint: string }[] = [
   { key: "self", label: "How do you see yourself right now?", hint: "Where you're strong, where you're not sure yet." },
@@ -23,10 +25,10 @@ export const OWN_WORDS_ASKED: { key: keyof OwnWords; label: string; hint: string
   { key: "help", label: "How do you expect it to help you?", hint: "The one thing you'd like to be better at." },
 ];
 
-/** How long the stamping takes (the stamp comes down, presses, lifts away, and the imprint holds), and how long the
- *  promise stays, before the interview opens. */
-const STAMP_MS = 2300;
-const BRIDGE_MS = 3000;
+/** How long the stamping takes (down, press, lift, the imprint and the welcome written below it). */
+const STAMP_MS = 2600;
+/** When the choice appears under the promise, once the promise has been said. */
+const CHOICE_MS = 2600;
 
 /** The rubber stamp itself: a lacquered handle with a highlight, a collar, a block and a green rubber pad, drawn in a
  *  three-quarter view and shaded so it reads as an object. Its pad's bottom edge is the point that meets the paper. */
@@ -58,7 +60,6 @@ function StampTool() {
       <path d="M100 8c26 0 40 22 40 50 0 24-12 40-22 52-6 8-7 14-7 22v20h-22v-20c0-8-1-14-7-22-10-12-22-28-22-52 0-28 14-50 40-50Z" fill="url(#wf-lacquer)" />
       <path d="M84 30c-8 10-10 26-6 42 3 12 10 22 15 30" fill="none" stroke="#fff" strokeOpacity=".38" strokeWidth="6" strokeLinecap="round" />
       <path d="M88 152h24l6 12H82Z" fill="url(#wf-lacquer)" />
-      {/* the collar */}
       <rect x="76" y="162" width="48" height="12" rx="5" fill="url(#wf-collar)" />
       {/* the block: its top face, then its front, with a bevel of light along the edge */}
       <path d="M44 176h112l22 18H22Z" fill="url(#wf-block-top)" />
@@ -73,142 +74,179 @@ function StampTool() {
 
 export function WelcomeFinish({
   name,
-  rows,
+  subtitle,
+  sections,
   words,
   onWords,
-  notes,
-  ready,
+  onEdit,
   onGo,
-  onLater,
-  onFinished,
+  onStart,
+  starting,
+  onHome,
+  notes,
 }: {
   name: string;
-  /** What the student told us, as label and value. A row with no value is left out. */
-  rows: [string, string][];
+  /** Under the name, as on a resume: programme, semester, CGPA. */
+  subtitle: string;
+  sections: SheetSection[];
   words: OwnWords;
   onWords: (w: OwnWords) => void;
-  /** Small print under the buttons: the first goal, the drive, consent. */
-  notes?: ReactNode;
-  /** The first interview is built and can open. */
-  ready: boolean;
+  /** Back to a milestone's first step, to change what it says. */
+  onEdit: (milestone: number) => void;
+  /** Go: the answers in the student's own words are saved. */
   onGo: () => void;
-  onLater: () => void;
-  onFinished: () => void;
+  /** Yes: build the first interview and open it. */
+  onStart: () => void;
+  /** The first interview is being built. */
+  starting: boolean;
+  /** Not now: the home page. */
+  onHome: () => void;
+  /** Small print under the choice. */
+  notes?: ReactNode;
 }) {
-  const [stage, setStage] = useState<"sheet" | "stamp" | "bridge" | "end">("sheet");
-  const [pressed, setPressed] = useState(false);
-  // The Welcome re-renders while this plays (the interview gets built): the timers must not restart.
-  const finished = useRef(onFinished);
-  finished.current = onFinished;
+  const [stage, setStage] = useState<"sheet" | "stamp" | "promise">("sheet");
+  const [checked, setChecked] = useState(false);
+  const [choice, setChoice] = useState(false);
+  const pressed = stage !== "sheet";
+  const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   useEffect(() => {
     if (stage === "stamp") {
-      const t = window.setTimeout(() => setStage("bridge"), STAMP_MS);
+      const t = window.setTimeout(() => setStage("promise"), STAMP_MS);
       return () => window.clearTimeout(t);
     }
-    if (stage === "bridge") {
-      const t = window.setTimeout(() => setStage("end"), BRIDGE_MS);
+    if (stage === "promise") {
+      const t = window.setTimeout(() => setChoice(true), CHOICE_MS);
       return () => window.clearTimeout(t);
     }
-    if (stage === "end") finished.current();
   }, [stage]);
 
-  // The stamp comes down beside Go, where the student is looking: a stamp nobody sees is no stamp (found recording the
-  // welcome, 2026-12-22, when it landed at the head of the sheet, off the screen).
   const go = () => {
-    if (pressed) return;
-    setPressed(true);
+    if (pressed || !checked) return;
     onGo();
     setStage("stamp");
   };
 
   return (
     <>
-      <div className={`wf-sheet relative ${stage !== "sheet" ? "wf-pressed" : ""}`}>
-        <p className="text-xs font-medium text-ink-faint">Before your first interview</p>
-        <h1 className="mt-2 text-title font-semibold text-ink">{name || "You"}</h1>
-        <p className="mt-1 text-[0.9375rem] text-ink-soft">Everything you told us, on one page. All five circles are yours.</p>
+      {/* One A4 sheet, laid out like a resume. The stamp lands on it, near its foot, where the student is looking. */}
+      <article className={`wf-a4 ${pressed ? "wf-pressed" : ""}`}>
+        <header className="wf-a4-head">
+          <div>
+            <h1 className="wf-a4-name">{name || "You"}</h1>
+            {subtitle && <p className="wf-a4-sub">{subtitle}</p>}
+          </div>
+          <p className="wf-a4-tag">
+            WePrepare
+            <br />
+            Before your first interview
+          </p>
+        </header>
 
-        <dl className="mt-6 border-t border-line">
-          {rows
-            .filter(([, value]) => value.trim())
-            .map(([label, value]) => (
-              <div key={label} className="grid grid-cols-1 gap-0.5 border-b border-line py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
-                <dt className="text-sm text-ink-faint">{label}</dt>
-                <dd className="text-sm text-ink">{value}</dd>
+        {sections.map((s) => {
+          const rows = s.rows.filter(([, value]) => value.trim());
+          return (
+            <section key={s.milestone} className="wf-a4-sec">
+              <div className="wf-a4-sec-head">
+                <h2>
+                  <span className="wf-a4-num">{s.milestone + 1}</span>
+                  {s.title}
+                </h2>
+                {!pressed && (
+                  <button type="button" className="wf-a4-edit" onClick={() => onEdit(s.milestone)}>
+                    Edit
+                  </button>
+                )}
               </div>
-            ))}
-        </dl>
+              <dl>
+                {rows.map(([label, value]) => (
+                  <div key={label} className="wf-a4-row">
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          );
+        })}
 
-        <h2 className="mt-8 text-[0.9375rem] font-semibold text-ink">In your own words</h2>
-        <p className="mt-1 text-sm text-ink-soft">A line or two each. The team reads them; nothing here is scored.</p>
-        <div className="mt-4 space-y-4">
+        <section className="wf-a4-sec">
+          <div className="wf-a4-sec-head">
+            <h2>
+              <span className="wf-a4-num">5</span>In your own words
+            </h2>
+          </div>
+          <p className="wf-a4-note">A line or two each. The team reads them; nothing here is scored.</p>
           {OWN_WORDS_ASKED.map(({ key, label, hint }) => (
-            <label key={key} className="block text-sm font-medium text-ink">
-              {label}
-              <span className="ml-1.5 font-normal text-ink-faint">{hint}</span>
-              <textarea
-                rows={2}
-                maxLength={500}
-                value={words[key]}
-                disabled={pressed}
-                onChange={(e) => onWords({ ...words, [key]: e.target.value })}
-                className="mt-1.5 block w-full resize-y rounded-lg border border-line bg-canvas px-3 py-2 text-[0.9375rem] font-normal text-ink outline-none focus:border-brand"
-              />
+            <label key={key} className="wf-a4-words">
+              <span>
+                {label} <em>{hint}</em>
+              </span>
+              <textarea rows={2} maxLength={500} value={words[key]} disabled={pressed} onChange={(e) => onWords({ ...words, [key]: e.target.value })} />
             </label>
           ))}
-        </div>
+        </section>
 
-        <p className="mt-8 text-[0.9375rem] leading-relaxed text-ink">
-          Prepare hardest and rank at the top, and we'll help you land referrals at top MNCs. The offer letter you win
-          yourself.
-        </p>
-        <p className="mt-2 text-sm text-ink-soft">
-          Your first interview is 15 minutes of practice, with hints on. You'll leave with notes on every answer.
-        </p>
+        <footer className="wf-a4-foot">
+          <p>Prepared by WePrepare on {today}.</p>
+          <p>Prepare hardest and rank at the top, and we'll help you land referrals at top MNCs. The offer letter you win yourself.</p>
+        </footer>
 
-        <div className="relative mt-6 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={go}
-            disabled={pressed}
-            className="bg-brand-gradient inline-flex h-11 items-center rounded-xl px-7 text-sm font-semibold text-white shadow-glow disabled:opacity-60"
-          >
-            Go
-          </button>
-          {!pressed && (
-            <button type="button" onClick={onLater} className="h-11 rounded-xl px-4 text-sm text-ink-soft hover:text-ink">
-              Look around first
-            </button>
-          )}
-          {stage !== "sheet" && (
-            <div className="wf-zone">
-              {/* The stamp comes down onto the paper and lifts away; what it leaves is the imprint. */}
-              <div className="wf-shadow" aria-hidden="true" />
-              <div className="wf-tool" aria-hidden="true">
-                <StampTool />
-              </div>
-              <div className="wf-stamp" role="status">
-                <span className="wf-stamp-small">You've been onboarded</span>
-                <span className="wf-stamp-big">Welcome to WePrepare</span>
-              </div>
+        {pressed && (
+          <div className="wf-zone">
+            {/* The stamp comes down onto the sheet and lifts away; it leaves the imprint, and the welcome below it. */}
+            <div className="wf-shadow" aria-hidden="true" />
+            <div className="wf-tool" aria-hidden="true">
+              <StampTool />
             </div>
-          )}
-        </div>
-        {notes}
+            <div className="wf-stamp" role="status">
+              <span className="wf-stamp-big">Onboarded</span>
+              <span className="wf-stamp-small">{today} · WePrepare</span>
+            </div>
+            <p className="wf-welcome">Welcome to WePrepare</p>
+          </div>
+        )}
+      </article>
 
+      {/* The cross-check, then Go. */}
+      <div className="wf-check">
+        <label className="wf-check-box">
+          <input type="checkbox" checked={checked} disabled={pressed} onChange={(e) => setChecked(e.target.checked)} />
+          I've checked my details, and they're right.
+        </label>
+        <button type="button" onClick={go} disabled={!checked || pressed} className="bg-brand-gradient inline-flex h-11 items-center rounded-xl px-7 text-sm font-semibold text-white shadow-glow disabled:opacity-50">
+          Go
+        </button>
       </div>
 
-      {(stage === "bridge" || stage === "end") && (
+      {stage === "promise" && (
         <div className="wf-bridge" role="status" aria-live="polite">
-          <p className="wf-bridge-line">
-            <span className="wf-from">Academically qualified</span>
-            <svg className="wf-arrow" viewBox="0 0 120 24" aria-hidden="true">
-              <path d="M4 12h108M100 3l12 9-12 9" pathLength={1} />
+          <p className="wf-b-from">Academically qualified</p>
+          <svg className="wf-b-arrow" viewBox="0 0 24 84" aria-hidden="true">
+            <path d="M12 4v72M3 64l9 14 9-14" pathLength={1} />
+          </svg>
+          <p className="wf-b-to">
+            Industry ready.
+            <svg className="wf-b-swash" viewBox="0 0 300 24" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M4 16C60 6 120 4 176 9s96 9 120 3" pathLength={1} />
             </svg>
-            <span className="wf-to">Industry ready</span>
           </p>
-          <p className="wf-bridge-note">{ready ? "Your first interview is next." : "Building your first interview…"}</p>
+          {/* Always laid out, so the promise above doesn't move when the choice appears. */}
+          {(
+            <div className={`wf-choice ${choice ? "wf-on" : ""}`} aria-hidden={!choice}>
+              <p className="wf-choice-q">Your first interview is ready when you are.</p>
+              <p className="wf-choice-d">15 minutes of practice, with hints on. You'll leave with notes on every answer.</p>
+              <div className="wf-choice-buttons">
+                <button type="button" onClick={onStart} disabled={!choice || starting} className="bg-brand-gradient inline-flex h-11 items-center rounded-xl px-7 text-sm font-semibold text-white shadow-glow disabled:opacity-50">
+                  {starting ? "Building your first interview…" : "Start my first interview"}
+                </button>
+                <button type="button" onClick={onHome} disabled={!choice || starting} className="h-11 rounded-xl px-4 text-sm text-ink-soft hover:text-ink disabled:opacity-50">
+                  Not now, take me home
+                </button>
+              </div>
+              {notes}
+            </div>
+          )}
         </div>
       )}
     </>

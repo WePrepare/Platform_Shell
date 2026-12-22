@@ -1638,32 +1638,72 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
 @keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /*
-  The welcome's last page (ui/WelcomeFinish.tsx), 2026-12-22: one sheet of paper; Go stamps it, "Welcome to
-  WePrepare"; then "Academically qualified -> Industry ready" before the first interview opens.
+  The welcome's last page (ui/WelcomeFinish.tsx), 2026-12-22: one A4 sheet of what the student told us, laid out like
+  a resume; a cross-check; Go. A rubber stamp lands on the sheet and leaves "Onboarded", with "Welcome to WePrepare"
+  written below it. Then the promise, academically qualified -> industry ready, and the first interview, or home.
 */
-.wf-sheet {
-  margin-inline: auto; width: 100%; max-width: 42rem; padding: 2.25rem 2.5rem 2.5rem;
-  background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 18px;
-  box-shadow: 0 28px 60px -34px rgb(20 45 39 / 0.35);
+.wf-a4 {
+  position: relative; margin-inline: auto; width: 100%; max-width: 46rem; aspect-ratio: 210 / 297;
+  padding: 3.25rem 3.5rem 2.25rem; background: #fff; color: var(--color-ink);
+  border: 1px solid var(--color-line); border-radius: 4px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 30px 60px -32px rgb(20 45 39 / 0.38);
 }
-@media (max-width: 40rem) { .wf-sheet { padding: 1.5rem 1.25rem 1.75rem; } }
+:root[data-theme="dark"] .wf-a4 { background: var(--color-surface); }
+.wf-a4-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; padding-bottom: 1rem; border-bottom: 1.5px solid var(--color-ink); }
+.wf-a4-name { font-size: 2rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.wf-a4-sub { margin-top: 0.35rem; font-size: 0.9375rem; color: var(--color-ink-soft); }
+.wf-a4-tag { flex: none; text-align: right; font-size: 0.75rem; line-height: 1.5; color: var(--color-ink-faint); }
+.wf-a4-sec { margin-top: 1.4rem; }
+.wf-a4-sec-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 0.35rem; border-bottom: 1px solid var(--color-line); }
+.wf-a4-sec-head h2 { display: flex; align-items: center; font-size: 0.9375rem; font-weight: 600; }
+.wf-a4-num { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; margin-right: 0.6rem; border: 1.5px solid var(--color-brand); border-radius: 50%; font-size: 0.6875rem; font-weight: 600; color: var(--color-brand); }
+.wf-a4-edit { font-size: 0.8125rem; font-weight: 500; color: var(--color-brand); }
+.wf-a4-edit:hover { text-decoration: underline; text-underline-offset: 3px; }
+.wf-a4-row { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); gap: 1rem; padding: 0.4rem 0; font-size: 0.875rem; line-height: 1.5; }
+.wf-a4-row dt { color: var(--color-ink-faint); }
+.wf-a4-note { margin-top: 0.5rem; font-size: 0.8125rem; color: var(--color-ink-soft); }
+.wf-a4-words { display: block; margin-top: 0.8rem; font-size: 0.875rem; font-weight: 500; }
+.wf-a4-words em { font-style: normal; font-weight: 400; color: var(--color-ink-faint); }
+.wf-a4-words textarea {
+  display: block; width: 100%; margin-top: 0.25rem; padding: 0.3rem 0; resize: none; background: transparent;
+  border: 0; border-bottom: 1px dashed var(--color-line-strong); font-size: 0.9375rem; font-weight: 400; color: var(--color-ink); outline: none;
+}
+.wf-a4-words textarea:focus { border-bottom: 1px solid var(--color-brand); }
+/* The foot leaves room on the right for the stamp. */
+.wf-a4-foot { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.5rem; min-height: 9rem; margin-top: 1.75rem; padding-top: 0.9rem; border-top: 1px solid var(--color-line); font-size: 0.8125rem; color: var(--color-ink-faint); }
+.wf-a4-foot p + p { grid-column: 1; margin-top: 0.3rem; color: var(--color-ink-soft); }
 /* The paper takes the stamp: a small push down as it lands. */
 .wf-pressed { animation: wf-thud 220ms ease-out 520ms both; }
 @keyframes wf-thud { 0% { transform: none; } 40% { transform: translateY(3px) scale(0.997); } 100% { transform: none; } }
 
-/* Where the stamp lands: the empty right of the row that holds Go. */
-.wf-zone { position: absolute; right: 0; top: 50%; width: 300px; height: 88px; margin-top: -44px; pointer-events: none; }
+/* The cross-check and Go, under the sheet. */
+.wf-check { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; max-width: 46rem; margin: 1.25rem auto 0; }
+.wf-check-box { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9375rem; color: var(--color-ink); }
+.wf-check-box input { width: 1.1rem; height: 1.1rem; accent-color: var(--color-brand); }
+
+/* Where the stamp lands: the room kept at the right of the foot. */
+.wf-zone { position: absolute; right: 3rem; bottom: 2.25rem; width: 17rem; height: 8.25rem; pointer-events: none; }
 .wf-stamp {
-  position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; display: grid; justify-items: center; gap: 0.15rem;
-  padding: 0.8rem 1.4rem; color: var(--color-brand); border: 3px double currentColor; border-radius: 14px;
-  background: color-mix(in oklch, var(--color-surface) 90%, transparent); pointer-events: none;
+  position: absolute; top: 0; left: 0; right: 0; margin-inline: auto; width: max-content; display: grid; justify-items: center; gap: 0.1rem;
+  padding: 0.55rem 1.5rem 0.6rem; color: var(--color-brand); border: 3px double currentColor; border-radius: 14px;
   transform: rotate(-8deg); mix-blend-mode: multiply;
   animation: wf-ink 220ms ease-out 700ms both;           /* left behind as the stamp lifts */
 }
+.wf-stamp-big { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
+.wf-stamp-small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em; }
 @keyframes wf-ink { from { opacity: 0; filter: blur(1.5px); transform: rotate(-8deg) scale(1.015); } to { opacity: 1; filter: none; transform: rotate(-8deg); } }
-/* The stamp: as wide as the imprint, its rubber pad (9% above the drawing's foot) meeting the paper at the zone's middle. */
+/* Then "Welcome to WePrepare", written in below the imprint. */
+.wf-welcome {
+  position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-family: "Lora", Georgia, serif; font-style: italic;
+  font-size: 1.5rem; color: var(--color-brand); animation: wf-write 900ms cubic-bezier(0.4, 0, 0.2, 1) 1050ms both;
+}
+@keyframes wf-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+:root[data-theme="dark"] .wf-stamp { mix-blend-mode: normal; color: #8fe0b4; }
+:root[data-theme="dark"] .wf-welcome { color: #8fe0b4; }
+
+/* The stamp: as wide as the imprint, its rubber pad (9% above the drawing's foot) meeting the paper at the imprint's middle. */
 .wf-tool {
-  position: absolute; z-index: 3; left: 0; bottom: calc(50% - 48px); width: 300px; height: 405px;
+  position: absolute; z-index: 3; left: calc(50% - 150px); top: calc(2.4rem + 37px - 405px); width: 300px; height: 405px;
   transform-origin: 50% 91%; pointer-events: none;
   animation: wf-hand 1200ms both;
 }
@@ -1679,7 +1719,7 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
 }
 /* Its shadow on the paper: wide and faint while the stamp is high, small and dark as it lands. */
 .wf-shadow {
-  position: absolute; z-index: 2; left: 10px; right: 10px; top: 50%; height: 56px; margin-top: -28px;
+  position: absolute; z-index: 2; left: 10px; right: 10px; top: calc(2.4rem - 28px); height: 56px;
   border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.42), transparent); pointer-events: none;
   animation: wf-shade 1200ms both;
 }
@@ -1689,33 +1729,38 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   46%, 58% { transform: none; opacity: 0.7; filter: blur(3px); }
   100% { transform: translate(90px, 30px) scale(1.8); opacity: 0; filter: blur(16px); }
 }
-.wf-stamp-small { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; }
-.wf-stamp-big { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
-@keyframes wf-stamp-down {
-  from { opacity: 0; transform: rotate(-16deg) scale(1.9); }
-  to { opacity: 1; transform: rotate(-8deg) scale(1); }
-}
-@keyframes wf-stamp-settle { 0% { transform: rotate(-8deg) scale(1); } 45% { transform: rotate(-8deg) scale(0.96); } 100% { transform: rotate(-8deg) scale(1); } }
-:root[data-theme="dark"] .wf-stamp { mix-blend-mode: normal; color: #8fe0b4; background: rgb(0 0 0 / 0.35); }
-@media (max-width: 40rem) {
-  .wf-zone { position: relative; top: auto; margin: 1rem 0 0; width: 100%; }
-  .wf-stamp { padding: 0.6rem 0.9rem; } .wf-stamp-big { font-size: 1.125rem; }
-  .wf-tool { left: calc(50% - 110px); width: 220px; height: 297px; bottom: calc(50% - 27px); }
-}
 
-/* Then the promise, as the website makes it, and the first interview. */
+/* Then the promise, as the website makes it: "Academically qualified", a line drawn down, "Industry ready." in the
+   serif, underlined by hand; then the choice. */
 .wf-bridge {
-  position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 1.5rem;
-  padding: 2rem; text-align: center; background: var(--color-canvas); animation: wf-fade 350ms ease-out both;
+  position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; padding: 2rem;
+  text-align: center; background: var(--color-canvas); animation: wf-fade 450ms ease-out both;
 }
-.wf-bridge-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1.25rem;
-  font-size: clamp(1.75rem, 4.2vw, 3rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; color: var(--color-ink); }
-.wf-from { animation: wf-rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms both; }
-.wf-arrow { width: clamp(3.5rem, 8vw, 6rem); height: auto; overflow: visible; }
-.wf-arrow path { fill: none; stroke: var(--color-brand); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
-  stroke-dasharray: 1 1; animation: wf-draw 650ms cubic-bezier(0.33, 0, 0.2, 1) 800ms both; }
-.wf-to { color: var(--color-brand); animation: wf-rise 550ms cubic-bezier(0.2, 0.8, 0.2, 1) 1400ms both; }
-.wf-bridge-note { font-size: 0.9375rem; color: var(--color-ink-soft); animation: wf-fade 400ms ease-out 2000ms both; }
+.wf-b-from { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink); animation: wf-rise 650ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both; }
+.wf-b-arrow { width: 22px; height: 76px; margin: 0.9rem 0 0.7rem; overflow: visible; }
+.wf-b-arrow path { fill: none; stroke: var(--color-brand); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; animation: wf-draw 600ms cubic-bezier(0.33, 0, 0.2, 1) 750ms both; }
+.wf-b-to {
+  position: relative; font-family: "Lora", Georgia, serif; font-style: italic; font-weight: 400; font-size: clamp(3rem, 8vw, 6rem);
+  line-height: 1.05; letter-spacing: -0.01em; color: var(--color-brand); animation: wf-unveil 850ms cubic-bezier(0.2, 0.8, 0.2, 1) 1250ms both;
+}
+.wf-b-swash { position: absolute; left: 3%; bottom: -0.28em; width: 95%; height: 0.32em; overflow: visible; }
+.wf-b-swash path { fill: none; stroke: var(--color-brand); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1 1; animation: wf-draw 800ms ease-out 1950ms both; }
+.wf-choice { display: grid; justify-items: center; gap: 0.4rem; margin-top: 3.25rem; visibility: hidden; }
+.wf-choice.wf-on { visibility: visible; animation: wf-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.wf-choice-q { font-size: 1.25rem; font-weight: 600; color: var(--color-ink); }
+.wf-choice-d { font-size: 0.9375rem; color: var(--color-ink-soft); }
+.wf-choice-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem; }
+:root[data-theme="dark"] .wf-b-to, :root[data-theme="dark"] .wf-b-arrow path, :root[data-theme="dark"] .wf-b-swash path { color: #8fe0b4; stroke: #8fe0b4; }
 @keyframes wf-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes wf-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes wf-unveil { from { opacity: 0; transform: translateY(26px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes wf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+@media (max-width: 40rem) {
+  .wf-a4 { aspect-ratio: auto; padding: 1.75rem 1.25rem 1.5rem; }
+  .wf-a4-head { flex-direction: column; align-items: flex-start; }
+  .wf-a4-tag { text-align: left; }
+  .wf-a4-row { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+  .wf-a4-foot { grid-template-columns: minmax(0, 1fr); min-height: 12rem; }
+  .wf-zone { right: 50%; margin-right: -8.5rem; }
+}
