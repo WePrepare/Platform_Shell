@@ -121,7 +121,7 @@ check("prep", prepLine({ goal: 1, drive: "TCS Digital", touched: true }), "1 ses
 
 const blank: StepAnswers = {
   resume: "none", name: "", cgpa: "", programme: "", branch: "", term: "", role: "", handles: {}, repo: "",
-  courses: [], coursesLoaded: true, gradable: [], grades: {}, paceChosen: false,
+  justStarting: false, courses: [], coursesLoaded: true, gradable: [], grades: {}, paceChosen: false,
 };
 check(
   "a blank first step needs all of it",
@@ -137,7 +137,14 @@ check("another branch needs its name", stillNeeded("resume", { ...filled, progra
 check("the role may be skipped", stillNeeded("aim", { ...blank, role: "  " }), []);
 check("one profile is enough", stillNeeded("profiles", { ...blank, handles: { codechef: "v" } }), []);
 check("a repo alone is enough", stillNeeded("profiles", { ...blank, repo: "https://github.com/v/r" }), []);
-check("nothing linked", stillNeeded("profiles", blank), ["at least one coding profile or a GitHub repo"]);
+check("nothing linked", stillNeeded("profiles", blank), ['a coding profile, a GitHub repo, or "Just getting started"']);
+check("just getting started is an answer", stillNeeded("profiles", { ...blank, justStarting: true }), []);
+check("where you are, just getting started", whereLine({ handles: {}, repo: "", graded: [], justStarting: true }), "Just getting started");
+check(
+  "a profile linked says the profile, not 'just getting started'",
+  whereLine({ handles: { leetcode: "v" }, repo: "", graded: [], justStarting: true }),
+  "LeetCode",
+);
 check("no course ticked", stillNeeded("courses", blank), ["at least one course"]);
 check("a list still loading asks nothing yet", stillNeeded("courses", { ...blank, coursesLoaded: false }), []);
 check(

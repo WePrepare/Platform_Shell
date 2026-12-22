@@ -135,8 +135,11 @@ export function whereLine(w: {
   handles: Partial<Record<CodingSite, string>>;
   repo: string;
   graded: readonly { title: string; grade: string }[];
+  /** "Just getting started": no coding profile yet (2026-12-22). */
+  justStarting?: boolean;
 }): string {
-  const linked = [...CODING_SITES.filter((s) => w.handles[s]?.trim()).map((s) => SITE_NAME[s]), ...(w.repo.trim() ? ["GitHub"] : [])];
+  const sites = [...CODING_SITES.filter((s) => w.handles[s]?.trim()).map((s) => SITE_NAME[s]), ...(w.repo.trim() ? ["GitHub"] : [])];
+  const linked = sites.length ? sites : w.justStarting ? ["Just getting started"] : [];
   const top = w.graded.slice(0, 2).map((g) => `${g.title} ${g.grade}`);
   const more = w.graded.length > 2 ? ` +${w.graded.length - 2}` : "";
   return [linked.join(", "), top.length ? top.join(", ") + more : ""].filter(Boolean).join(" · ");
@@ -174,6 +177,8 @@ export interface StepAnswers {
   role: string;
   handles: Partial<Record<CodingSite, string>>;
   repo: string;
+  /** "Just getting started": the answer for a student with no coding profile yet. */
+  justStarting: boolean;
   courses: readonly string[];
   /** The course list loaded, so an empty one is the student's answer and not a page still loading. */
   coursesLoaded: boolean;
@@ -206,8 +211,9 @@ export function stillNeeded(step: string, a: StepAnswers): string[] {
       ];
     // The role is the one step the founders left skippable: it can be set on Your goals later.
     case "profiles": {
-      const any = CODING_SITES.some((s) => a.handles[s]?.trim()) || a.repo.trim();
-      return any ? [] : ["at least one coding profile or a GitHub repo"];
+      // "Just getting started" is an answer, for a student with no profile yet (2026-12-22).
+      const any = CODING_SITES.some((s) => a.handles[s]?.trim()) || a.repo.trim() || a.justStarting;
+      return any ? [] : ["a coding profile, a GitHub repo, or \"Just getting started\""];
     }
     case "courses":
       return a.coursesLoaded && a.courses.length === 0 ? ["at least one course"] : [];

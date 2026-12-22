@@ -179,6 +179,8 @@ export function Welcome() {
   const [added, setAdded] = useState<string[]>([]);
   const [handles, setHandles] = useState<Partial<Record<CodingSite, string>>>({});
   const [repo, setRepo] = useState("");
+  // "Just getting started": no coding profile yet. An answer, kept on the profile (2026-12-22).
+  const [justStarting, setJustStarting] = useState(false);
   // Which of the fields above were read off the resume, to say so beside them.
   const [fromResume, setFromResume] = useState<Set<string>>(new Set());
   const [companies, setCompanies] = useState<ProfileCompany[]>([]);
@@ -226,6 +228,7 @@ export function Welcome() {
       setCoursesFor(`${saved.curriculum_id}:${saved.semester}`);
     }
     if (saved.course_grades && Object.keys(saved.course_grades).length) setGrades(saved.course_grades);
+    if (saved.just_getting_started) setJustStarting(true);
     if (saved.companies.length) setCompanies(saved.companies);
     if (saved.drives.length) setDrives(saved.drives);
     setGoal(saved.weekly_goal);
@@ -332,6 +335,7 @@ export function Welcome() {
     ...(graduated ? { semester: null } : semester !== null ? { semester } : {}),
     courses: known && semester !== null ? courses : [],
     ...(known ? { course_grades: Object.fromEntries(Object.entries(grades).filter(([, g]) => g)) } : {}),
+    just_getting_started: justStarting,
     companies,
     drives,
     weekly_goal: goal,
@@ -419,7 +423,7 @@ export function Welcome() {
   const lines = [
     academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated }),
     aimLine(role),
-    whereLine({ handles, repo, graded }),
+    whereLine({ handles, repo, graded, justStarting }),
     prepLine({ goal, drive: drive?.label ?? null, touched: done || key === "rhythm" || key === "consent" || drives.length > 0 }),
     done ? OFFER_LINE : "",
   ];
@@ -444,6 +448,7 @@ export function Welcome() {
     role,
     handles,
     repo,
+    justStarting,
     courses,
     coursesLoaded: Boolean(curriculum.data) && !curriculum.isError,
     gradable: curriculum.data ? [...satCodes, ...extra] : [],
@@ -454,8 +459,9 @@ export function Welcome() {
   const stillLine = needed.length ? (
     <p className="min-w-[12rem] flex-1 pl-2 text-sm leading-snug text-ink-faint">{neededLine(needed)}</p>
   ) : null;
-  const resumeNote = (what: string) =>
-    fromResume.has(what) ? <span className="ml-1.5 text-2xs font-normal text-brand">from your resume</span> : null;
+  // Only while the field still holds what the resume said: a cleared field is the student's own.
+  const resumeNote = (what: string, value: string) =>
+    fromResume.has(what) && value.trim() ? <span className="ml-1.5 text-2xs font-normal text-brand">from your resume</span> : null;
 
   /* ── 5 · your first offer letter: into the product ─────────────────────── */
   if (done) {
@@ -578,11 +584,11 @@ export function Welcome() {
         <div className="mt-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
             <label className="block text-sm font-medium text-ink">
-              Your name{resumeNote("name")}
+              Your name{resumeNote("name", name)}
               <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
             </label>
             <label className="block text-sm font-medium text-ink">
-              CGPA{resumeNote("cgpa")}
+              CGPA{resumeNote("cgpa", cgpa)}
               <input
                 className={field}
                 value={cgpa}
@@ -683,11 +689,14 @@ export function Welcome() {
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {CODING_SITES.map((site) => (
             <label key={site} className="block text-sm font-medium text-ink">
-              {SITE_NAME[site]} username{resumeNote(site)}
+              {SITE_NAME[site]} username{resumeNote(site, handles[site] ?? "")}
               <input
                 className={field}
                 value={handles[site] ?? ""}
-                onChange={(e) => setHandles((h) => ({ ...h, [site]: e.target.value }))}
+                onChange={(e) => {
+                  setHandles((h) => ({ ...h, [site]: e.target.value }));
+                  if (e.target.value.trim()) setJustStarting(false);
+                }}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -695,17 +704,35 @@ export function Welcome() {
           ))}
         </div>
         <label className="mt-4 block text-sm font-medium text-ink">
-          A GitHub repo you'd like to be asked about{resumeNote("github")}
+          A GitHub repo you'd like to be asked about{resumeNote("github", repo)}
           <input
             className={field}
             value={repo}
-            onChange={(e) => setRepo(e.target.value)}
+            onChange={(e) => {
+              setRepo(e.target.value);
+              if (e.target.value.trim()) setJustStarting(false);
+            }}
             placeholder="https://github.com/you/project"
             autoComplete="off"
             spellCheck={false}
           />
         </label>
         <p className="mt-2 text-xs text-ink-faint">Public profiles only. You can change these, or add more, on GitHub projects later.</p>
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+          <button
+            type="button"
+            aria-pressed={justStarting}
+            disabled={CODING_SITES.some((site) => handles[site]?.trim()) || Boolean(repo.trim())}
+            onClick={() => setJustStarting((on) => !on)}
+            className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium disabled:opacity-40 ${
+              justStarting ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface text-ink-soft hover:border-line-strong"
+            }`}
+          >
+            {justStarting && <Icon name="check" size={15} className="text-brand" />}
+            Just getting started
+          </button>
+          <span className="text-sm text-ink-faint">No profile yet? That's a fine place to start. Tell us, and we'll know.</span>
+        </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
           <Next onClick={leaveProfiles} disabled={needed.length > 0}>
             Next
