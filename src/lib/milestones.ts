@@ -153,3 +153,78 @@ export function gradeStart(points: number): "hard" | "harder" | null {
   if (points >= 0.8) return "harder";
   return null;
 }
+
+/* ── nothing is skipped (2026-12-22) ────────────────────────────────────── */
+
+/**
+ * Where the student's resume stands: read, being read, given but unreadable (M01 could not read the file,
+ * or is down: the fields below it are then filled by hand), or not given yet.
+ */
+export type ResumeState = "read" | "reading" | "unreadable" | "none";
+
+export interface StepAnswers {
+  resume: ResumeState;
+  name: string;
+  cgpa: string;
+  /** A curriculum id, "other", or "". */
+  programme: string;
+  branch: string;
+  /** "1".."8", "graduated", or "". */
+  term: string;
+  role: string;
+  handles: Partial<Record<CodingSite, string>>;
+  repo: string;
+  courses: readonly string[];
+  /** The course list loaded, so an empty one is the student's answer and not a page still loading. */
+  coursesLoaded: boolean;
+  /** Every course the grades step lists: the ones sat, and any the student added. */
+  gradable: readonly string[];
+  grades: Readonly<Record<string, string>>;
+  paceChosen: boolean;
+}
+
+const CGPA_AS_KEPT = /^\d{1,3}(\.\d{1,2})?%?$/;
+
+/**
+ * What a step still needs before "Next" will go on, in the student's words; empty when it is answered.
+ *
+ * The founders (2026-12-22): "dont let them skip ... through this we aim to build trust", then "few things
+ * can be skipped but the connection building thing shouldnt skip". Required: the resume and CGPA, the
+ * coding profiles, this semester's courses, the grades and the pace; the role may be skipped. Two answers
+ * are still answers, not skips: "No drives yet" (nothing to add is true for many), and declining consent,
+ * which must stay free to refuse.
+ */
+export function stillNeeded(step: string, a: StepAnswers): string[] {
+  switch (step) {
+    case "resume":
+      return [
+        ...(a.resume === "none" ? ["your resume"] : a.resume === "reading" ? ["a moment while we read your resume"] : []),
+        ...(a.name.trim() ? [] : ["your name"]),
+        ...(CGPA_AS_KEPT.test(a.cgpa.trim()) ? [] : ["your CGPA"]),
+        ...(!a.programme ? ["your programme"] : a.programme === "other" && !a.branch.trim() ? ["your branch"] : []),
+        ...(a.term ? [] : ["your semester"]),
+      ];
+    // The role is the one step the founders left skippable: it can be set on Your goals later.
+    case "profiles": {
+      const any = CODING_SITES.some((s) => a.handles[s]?.trim()) || a.repo.trim();
+      return any ? [] : ["at least one coding profile or a GitHub repo"];
+    }
+    case "courses":
+      return a.coursesLoaded && a.courses.length === 0 ? ["at least one course"] : [];
+    case "grades": {
+      const left = a.gradable.filter((code) => !a.grades[code]).length;
+      return left ? [`a grade for ${left} more course${left === 1 ? "" : "s"}`] : [];
+    }
+    case "rhythm":
+      return a.paceChosen ? [] : ["how often you'll practise"];
+    default:
+      return [];
+  }
+}
+
+/** "your CGPA and your semester." */
+export function neededLine(needed: readonly string[]): string {
+  if (!needed.length) return "";
+  const list = needed.length === 1 ? needed[0]! : `${needed.slice(0, -1).join(", ")} and ${needed[needed.length - 1]}`;
+  return `Still needed: ${list}.`;
+}

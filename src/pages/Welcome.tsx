@@ -25,8 +25,14 @@
  * ── What stays from before ──────────────────────────────────────────────────
  * Consent is asked last, where it applies, never first (2026-10-04, round 2). The programme and semester
  * come from M04's `/v1/curricula`, the college's own curriculum, and this semester's courses are ticked by
- * default (2026-10-13). Every step can be skipped. Each step is saved as it is left, so a refresh resumes
- * (2026-11-22). The role becomes the first goal in M22. And it ends IN the product: the first interview.
+ * default (2026-10-13). Each step is saved as it is left, so a refresh resumes (2026-11-22).
+ *
+ * ── Nothing is skipped (2026-12-22) ─────────────────────────────────────────
+ * The founders: "dont let them skip ... through this we aim to build trust". Every answer shows under its
+ * circle, so "Next" waits until a step is answered and says what is still needed (`lib/milestones.ts`,
+ * `stillNeeded`): the resume and CGPA, the coding profiles, this semester's courses, the grades and the
+ * pace. The role is the one step they left skippable. Two answers stay answers: "No drives yet", and
+ * declining consent, which has to be free to refuse. A resume M01 cannot read (or M01 down) is not a dead end: the fields are then filled by hand. The role becomes the first goal in M22. And it ends IN the product: the first interview.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -62,6 +68,8 @@ import {
   CODING_SITES,
   SITE_NAME,
   academicsLine,
+  neededLine,
+  stillNeeded,
   addableCourses,
   aimLine,
   bestGrades,
@@ -177,6 +185,8 @@ export function Welcome() {
   const [drives, setDrives] = useState<ProfileDrive[]>([]);
   const [goal, setGoal] = useState(3);
   const [reminder, setReminder] = useState("");
+  // The pace is chosen, not defaulted: the 3 a fresh profile holds is nobody's answer.
+  const [paceChosen, setPaceChosen] = useState(false);
   const [resumeId, setResumeId] = useState<string | undefined>();
   // What was last sent to M03, so going back and forward doesn't send it twice.
   const sentHandles = useRef("");
@@ -414,6 +424,36 @@ export function Welcome() {
     done ? OFFER_LINE : "",
   ];
   const path = <MilestonePath reached={done ? MILESTONES.length - 1 : MILESTONE_OF[key]} lines={lines} finished={done} />;
+  const satCodes = new Set(sat.map((s) => s.course.code));
+  const extra = [...new Set([...added, ...Object.keys(grades).filter((c) => !satCodes.has(c))])].filter((c) => index.has(c));
+  const resumeState =
+    read.data && parsed
+      ? "read"
+      : reading
+        ? "reading"
+        : upload.isError || read.isError || read.data?.parse_status === "failed"
+          ? "unreadable"
+          : "none";
+  const needed = stillNeeded(key, {
+    resume: resumeState,
+    name,
+    cgpa,
+    programme,
+    branch,
+    term,
+    role,
+    handles,
+    repo,
+    courses,
+    coursesLoaded: Boolean(curriculum.data) && !curriculum.isError,
+    gradable: curriculum.data ? [...satCodes, ...extra] : [],
+    grades,
+    paceChosen,
+  });
+  // Beside the button it waits on, so it is read where the student is looking (and never under the path).
+  const stillLine = needed.length ? (
+    <p className="min-w-[12rem] flex-1 pl-2 text-sm leading-snug text-ink-faint">{neededLine(needed)}</p>
+  ) : null;
   const resumeNote = (what: string) =>
     fromResume.has(what) ? <span className="ml-1.5 text-2xs font-normal text-brand">from your resume</span> : null;
 
@@ -590,8 +630,10 @@ export function Welcome() {
           </div>
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={next}>Next</Next>
-          <Skip onClick={next} />
+          <Next onClick={next} disabled={needed.length > 0}>
+            Next
+          </Next>
+          {stillLine}
         </div>
       </>
     );
@@ -624,6 +666,7 @@ export function Welcome() {
         <p className="mt-2 text-xs text-ink-faint">It becomes your first goal, and we plan the way to it.</p>
         <div className="mt-7 flex flex-wrap items-center gap-2">
           <Next onClick={next}>Next</Next>
+          {/* The one step the founders left skippable (2026-12-22): a role can be set on Your goals later. */}
           <Skip onClick={next} />
         </div>
       </>
@@ -664,8 +707,10 @@ export function Welcome() {
         </label>
         <p className="mt-2 text-xs text-ink-faint">Public profiles only. You can change these, or add more, on GitHub projects later.</p>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={leaveProfiles}>Next</Next>
-          <Skip onClick={next} />
+          <Next onClick={leaveProfiles} disabled={needed.length > 0}>
+            Next
+          </Next>
+          {stillLine}
         </div>
       </>
     );
@@ -691,22 +736,36 @@ export function Welcome() {
           )}
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={next}>Next</Next>
-          <Skip onClick={next} />
+          <Next onClick={next} disabled={needed.length > 0}>
+            Next
+          </Next>
+          {stillLine}
         </div>
       </>
     );
   } else if (key === "grades") {
     /* ── 3 · tell us where you are: grades in the courses already sat ────── */
-    const satCodes = new Set(sat.map((s) => s.course.code));
-    const extra = [...new Set([...added, ...Object.keys(grades).filter((c) => !satCodes.has(c))])].filter((c) => index.has(c));
     const addable = addableCourses(curriculum.data, new Set([...satCodes, ...extra]));
     const bySemester = new Map<number, typeof sat>();
     for (const row of sat) bySemester.set(row.semester, [...(bySemester.get(row.semester) ?? []), row]);
-    const gradeRow = (code: string, title: string) => (
+    const takeBack = (code: string) => {
+      setAdded((a) => a.filter((c) => c !== code));
+      setGrades((g) => Object.fromEntries(Object.entries(g).filter(([c]) => c !== code)));
+    };
+    const gradeRow = (code: string, title: string, mine = false) => (
       <li key={code} className="flex items-center justify-between gap-4 border-b border-line py-2.5">
         <span className="min-w-0 text-sm text-ink">
           {title} <span className="text-2xs text-ink-faint">{code}</span>
+          {mine && (
+            <button
+              type="button"
+              onClick={() => takeBack(code)}
+              className="ml-2 text-2xs text-ink-faint underline-offset-2 hover:text-ink hover:underline"
+              aria-label={`Remove ${title}`}
+            >
+              Remove
+            </button>
+          )}
         </span>
         <select
           aria-label={`Your grade in ${title}`}
@@ -728,7 +787,7 @@ export function Welcome() {
         <h1 className="text-title font-semibold text-ink">How did your courses go?</h1>
         <p className="mt-2 text-ink-soft">
           Your grades set where each subject starts. An A+ in a subject means its questions start hard; your answers
-          decide where they go from there. Leave any you'd rather not say.
+          decide where they go from there. Give each one: together they say where you stand.
         </p>
         {curriculum.data ? (
           <div className="mt-6 space-y-6">
@@ -741,7 +800,7 @@ export function Welcome() {
             {extra.length > 0 && (
               <section>
                 <h2 className="text-xs font-medium text-ink-faint">Added by you</h2>
-                <ul className="mt-1 border-t border-line">{extra.map((code) => gradeRow(code, index.get(code)!.title))}</ul>
+                <ul className="mt-1 border-t border-line">{extra.map((code) => gradeRow(code, index.get(code)!.title, true))}</ul>
               </section>
             )}
             {addable.length > 0 && (
@@ -762,8 +821,10 @@ export function Welcome() {
           <SkeletonRows label="Loading your courses" rows={5} />
         )}
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={next}>Next</Next>
-          <Skip onClick={next} />
+          <Next onClick={next} disabled={needed.length > 0}>
+            Next
+          </Next>
+          {stillLine}
         </div>
       </>
     );
@@ -791,8 +852,8 @@ export function Welcome() {
           />
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
+          {/* "No drives yet" is an answer, not a skip: many students have none on the calendar. */}
           <Next onClick={next}>{drives.length ? "Next" : "No drives yet"}</Next>
-          <Skip onClick={next} />
         </div>
       </>
     );
@@ -810,10 +871,13 @@ export function Welcome() {
             <button
               key={option}
               type="button"
-              aria-pressed={goal === option}
-              onClick={() => setGoal(option)}
+              aria-pressed={paceChosen && goal === option}
+              onClick={() => {
+                setGoal(option);
+                setPaceChosen(true);
+              }}
               className={`rounded-xl border px-3 py-3 text-center ${
-                goal === option ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface text-ink-soft hover:border-line-strong"
+                paceChosen && goal === option ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface text-ink-soft hover:border-line-strong"
               }`}
             >
               <span className="block text-xl font-semibold" data-numeric>
@@ -843,14 +907,15 @@ export function Welcome() {
         )}
         <div className="mt-8 flex flex-wrap items-center gap-2">
           {askConsent ? (
-            <Next onClick={next}>Next</Next>
+            <Next onClick={next} disabled={needed.length > 0}>
+              Next
+            </Next>
           ) : (
-            <Next onClick={saveAll} disabled={save.isPending || settingGoal || profile.isLoading}>
+            <Next onClick={saveAll} disabled={needed.length > 0 || save.isPending || settingGoal || profile.isLoading}>
               {save.isPending || settingGoal ? "Saving…" : "Finish"}
             </Next>
           )}
-          {/* Like the steps before it (21 Dec live run, #7): the pace keeps its default. */}
-          <Skip onClick={askConsent ? next : saveAll} />
+          {stillLine}
         </div>
       </>
     );

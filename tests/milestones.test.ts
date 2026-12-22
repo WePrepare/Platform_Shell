@@ -12,9 +12,12 @@ import {
   gradeScale,
   gradeStart,
   handlesFromLinks,
+  neededLine,
   prepLine,
   satCourses,
+  stillNeeded,
   whereLine,
+  type StepAnswers,
 } from "../src/lib/milestones.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -113,3 +116,38 @@ check(
 check("where you are, nothing yet", whereLine({ handles: {}, repo: "", graded: [] }), "");
 check("prep, before the pace is picked", prepLine({ goal: 3, drive: null, touched: false }), "");
 check("prep", prepLine({ goal: 1, drive: "TCS Digital", touched: true }), "1 session a week · TCS Digital next");
+
+// ── nothing is skipped ────────────────────────────────────────────────────
+
+const blank: StepAnswers = {
+  resume: "none", name: "", cgpa: "", programme: "", branch: "", term: "", role: "", handles: {}, repo: "",
+  courses: [], coursesLoaded: true, gradable: [], grades: {}, paceChosen: false,
+};
+check(
+  "a blank first step needs all of it",
+  stillNeeded("resume", blank),
+  ["your resume", "your name", "your CGPA", "your programme", "your semester"],
+);
+const filled = { ...blank, resume: "read" as const, name: "Varun", cgpa: "8.42", programme: "cse", term: "5" };
+check("a first step answered needs nothing", stillNeeded("resume", filled), []);
+check("while the resume is read, it waits", stillNeeded("resume", { ...filled, resume: "reading" }), ["a moment while we read your resume"]);
+check("a resume M01 cannot read is filled by hand", stillNeeded("resume", { ...filled, resume: "unreadable" }), []);
+check("a CGPA that is not one is still needed", stillNeeded("resume", { ...filled, cgpa: "eight" }), ["your CGPA"]);
+check("another branch needs its name", stillNeeded("resume", { ...filled, programme: "other" }), ["your branch"]);
+check("the role may be skipped", stillNeeded("aim", { ...blank, role: "  " }), []);
+check("one profile is enough", stillNeeded("profiles", { ...blank, handles: { codechef: "v" } }), []);
+check("a repo alone is enough", stillNeeded("profiles", { ...blank, repo: "https://github.com/v/r" }), []);
+check("nothing linked", stillNeeded("profiles", blank), ["at least one coding profile or a GitHub repo"]);
+check("no course ticked", stillNeeded("courses", blank), ["at least one course"]);
+check("a list still loading asks nothing yet", stillNeeded("courses", { ...blank, coursesLoaded: false }), []);
+check(
+  "every course sat needs its grade",
+  stillNeeded("grades", { ...blank, gradable: ["C1", "C2", "C3"], grades: { C1: "A", C2: "" } }),
+  ["a grade for 2 more courses"],
+);
+check("the pace is chosen, not defaulted", stillNeeded("rhythm", blank), ["how often you'll practise"]);
+check("no drives is an answer", stillNeeded("drives", blank), []);
+check("consent stays free to refuse", stillNeeded("consent", blank), []);
+check("the line", neededLine(["your CGPA", "your programme", "your semester"]), "Still needed: your CGPA, your programme and your semester.");
+check("the line, one thing", neededLine(["your name"]), "Still needed: your name.");
+check("the line, nothing", neededLine([]), "");
