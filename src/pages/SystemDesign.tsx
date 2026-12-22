@@ -2,7 +2,7 @@
  * `/system-design`: the System Design IRL series (M08's story track).
  *
  * One concept per episode, told through how a real company met a real problem.
- * Only what exists is shown as out: the pilot video S1E05, plus drafts that staff
+ * Only what exists is shown as out: S1E05 (the pilot, rebuilt with the reel kit), plus drafts that staff
  * see until a person re-checks their source (S1E01, S1E02, S1E03, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
@@ -68,8 +68,8 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
         video: {
           src: "/media/S1E05.mp4",
           poster: "/media/S1E05_poster.jpg",
-          blurb: "Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures). 89 seconds, one idea.",
-          seconds: 89,
+          blurb: "Back-of-envelope estimation, told through a public WhatsApp engineering talk (2014 figures, peaks included). Rebuilt with the reel kit. 84 seconds, one idea.",
+          seconds: 84,
         },
       },
       {
