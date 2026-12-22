@@ -1,9 +1,10 @@
 /**
- * The welcome's step count (src/lib/welcomeSteps.ts), pinned: it must never say one total and then another.
+ * The welcome's steps and milestones (src/lib/welcomeSteps.ts). Progress is "milestone n of 5", and every
+ * step belongs to one of the first four: the fifth is the finish.
  *
  *   npm test
  */
-import { welcomeSteps } from "../src/lib/welcomeSteps.ts";
+import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../src/lib/welcomeSteps.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -11,32 +12,41 @@ const check = (name: string, got: unknown, want: unknown) => {
   if (!ok) process.exitCode = 1;
 };
 
-// No programme chosen yet, on the first step: no total is quoted.
-const first = welcomeSteps({ step: 0, hasProgramme: false, askConsent: true });
-check("first step, no programme: not settled", first.settled, false);
+const all = { hasProgramme: true, hasSemester: true, hasSatCourses: true, askConsent: true };
 
-// Leaving it without a programme: the total is now settled and it is the true one.
-const second = welcomeSteps({ step: 1, hasProgramme: false, askConsent: true });
-check("second step, no programme: settled", second.settled, true);
-check("second step, no programme: no courses step", second.keys, ["you", "drives", "rhythm", "consent"]);
-
-// With a programme the count is settled from the first step and the same on every step.
-const totals = [0, 1, 2, 3, 4].map((step) => welcomeSteps({ step, hasProgramme: true, askConsent: true }));
-check("programme chosen: settled from the start", totals.every((t) => t.settled), true);
-check("programme chosen: one total throughout", new Set(totals.map((t) => t.keys.length)).size, 1);
-check("programme chosen: five steps", totals[0]!.keys.length, 5);
-
-// A student who already gave consent has one step fewer, throughout.
+check("five milestones, the website's five", MILESTONES.length, 5);
 check(
-  "consent given: four steps with a programme",
-  welcomeSteps({ step: 2, hasProgramme: true, askConsent: false }).keys,
-  ["you", "courses", "drives", "rhythm"],
+  "every step, in order",
+  welcomeSteps(all),
+  ["resume", "aim", "profiles", "courses", "grades", "drives", "rhythm", "consent"],
 );
-
-// The one change that moves a total: choosing a programme while still on the first step. It is not settled
-// before and settled after, so no number was quoted that then changed.
 check(
-  "choosing a programme settles the count, it does not change a quoted one",
-  [first.settled, welcomeSteps({ step: 0, hasProgramme: true, askConsent: true }).settled],
-  [false, true],
+  "no programme: no courses and no grades",
+  welcomeSteps({ ...all, hasProgramme: false }),
+  ["resume", "aim", "profiles", "drives", "rhythm", "consent"],
+);
+check(
+  "first semester: courses, but nothing sat to grade",
+  welcomeSteps({ ...all, hasSatCourses: false }),
+  ["resume", "aim", "profiles", "courses", "drives", "rhythm", "consent"],
+);
+check(
+  "graduated: grades, but no semester's courses",
+  welcomeSteps({ ...all, hasSemester: false }),
+  ["resume", "aim", "profiles", "grades", "drives", "rhythm", "consent"],
+);
+check("consent already given: no consent step", welcomeSteps({ ...all, askConsent: false }).includes("consent"), false);
+
+// The milestones only move forward, step by step, and none is skipped.
+const milestones = welcomeSteps(all).map((k) => MILESTONE_OF[k]);
+check("milestones in order", milestones, [0, 1, 2, 2, 2, 3, 3, 3]);
+check(
+  "no milestone is skipped whatever steps there are",
+  [welcomeSteps({ ...all, hasProgramme: false }), welcomeSteps({ ...all, askConsent: false })].map((keys) => [
+    ...new Set(keys.map((k) => MILESTONE_OF[k])),
+  ]),
+  [
+    [0, 1, 2, 3],
+    [0, 1, 2, 3],
+  ],
 );

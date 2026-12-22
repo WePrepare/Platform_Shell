@@ -1,0 +1,155 @@
+/**
+ * What the welcome's five circles say, and what it reads off a resume to fill them (2026-12-22).
+ *
+ * The founders asked that a student "actually see what he is entering": each circle the student has
+ * reached shows, under it, what they told us there (their CGPA, the role they're aiming for, the profiles
+ * they linked and their best grades, their pace). These are the pure parts, so they can be tested without a
+ * browser: the screens are in `pages/Welcome.tsx` and `ui/MilestonePath.tsx`.
+ */
+import type { Course, Curriculum } from "@ai/m04";
+
+/** The coding platforms M03 reads (`gh_analyzer/coding_profiles.py`). */
+export type CodingSite = "leetcode" | "codeforces" | "codechef" | "hackerrank";
+export const CODING_SITES: readonly CodingSite[] = ["leetcode", "codeforces", "codechef", "hackerrank"];
+export const SITE_NAME: Record<CodingSite, string> = {
+  leetcode: "LeetCode",
+  codeforces: "Codeforces",
+  codechef: "CodeChef",
+  hackerrank: "HackerRank",
+};
+
+/** M04's assumption when a curriculum names no scale of its own: the UGC ten-point letters. */
+export const UGC_SCALE: Record<string, number> = { O: 10, "A+": 9, A: 8, "B+": 7, B: 6, C: 5, P: 4, F: 0 };
+
+/** M03 accepts these characters in a handle (`HANDLE` in coding_profiles.py). */
+const HANDLE = "([A-Za-z0-9_.-]{1,40})";
+/** Paths on a site that are pages, not people. */
+const NOT_A_PERSON = new Set(["problems", "problemset", "contest", "contests", "discuss", "explore", "challenges", "domains", "dashboard", "u", "profile", "users"]);
+const SITE_PATTERNS: [CodingSite, RegExp][] = [
+  ["leetcode", new RegExp(`leetcode\\.com/(?:u/)?${HANDLE}/?(?:[?#].*)?$`, "i")],
+  ["codeforces", new RegExp(`codeforces\\.com/profile/${HANDLE}`, "i")],
+  ["codechef", new RegExp(`codechef\\.com/users/${HANDLE}`, "i")],
+  ["hackerrank", new RegExp(`hackerrank\\.com/(?:profile/)?${HANDLE}/?(?:[?#].*)?$`, "i")],
+];
+const REPO = /github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?\/?(?:[?#].*)?$/i;
+
+/**
+ * The coding handles and the first GitHub repository linked on a resume. A link to a site's own pages
+ * ("leetcode.com/problems/two-sum") names nobody and is skipped; so is a GitHub profile with no repository,
+ * because M03 analyses repositories.
+ */
+export function handlesFromLinks(links: readonly string[]): { handles: Partial<Record<CodingSite, string>>; repo: string } {
+  const handles: Partial<Record<CodingSite, string>> = {};
+  let repo = "";
+  for (const raw of links) {
+    const link = raw.trim();
+    for (const [site, pattern] of SITE_PATTERNS) {
+      const found = link.match(pattern)?.[1];
+      if (found && !handles[site] && !NOT_A_PERSON.has(found.toLowerCase())) handles[site] = found;
+    }
+    const r = link.match(REPO);
+    if (!repo && r) repo = `https://github.com/${r[1]}/${r[2]}`;
+  }
+  return { handles, repo };
+}
+
+/** M01's own pattern for a grade on a resume (`entities.py`), for a CGPA on a line of its own. */
+const GRADE_ON_RESUME = /\b(?:CGPA|GPA)\b[\s:=-]*(\d{1,2}(?:\.\d{1,2})?)(?!\d)/i;
+
+/**
+ * A CGPA as M04 keeps it ("8.42", "84%"): the first education grade that reads as one. M01 takes a grade
+ * only from the degree's own line, and "CGPA: 8.42" is as often on the line below it, so the resume's text
+ * is read for one when no entry carries it. "" when neither has one.
+ */
+export function cgpaFrom(education: readonly { grade: string | null }[], text = ""): string {
+  for (const entry of education) {
+    const grade = (entry.grade ?? "").trim().replace(/\s*\/\s*10(?:\.0+)?$/, "");
+    if (/^\d{1,3}(\.\d{1,2})?%?$/.test(grade)) return grade;
+  }
+  return text.match(GRADE_ON_RESUME)?.[1] ?? "";
+}
+
+/** The letters a course can be graded with, best first: the curriculum's own scale, else UGC's. */
+export function gradeScale(curriculum: Curriculum | undefined): [string, number][] {
+  const own = (curriculum as (Curriculum & { grade_scale?: Record<string, number> }) | undefined)?.grade_scale;
+  const scale = own && Object.keys(own).length ? own : UGC_SCALE;
+  return Object.entries(scale).sort((a, b) => b[1] - a[1]);
+}
+
+/**
+ * The courses a student has already sat that teach something an interview asks, latest semester first:
+ * every earlier semester's, or all eight once graduated. These are the ones a grade can start a topic from.
+ */
+export function satCourses(
+  curriculum: Curriculum | undefined,
+  semester: number | null,
+  graduated: boolean,
+): { semester: number; course: Course }[] {
+  if (!curriculum || (semester === null && !graduated)) return [];
+  return curriculum.semesters
+    .filter((s) => graduated || (semester !== null && s.number < semester))
+    .sort((a, b) => b.number - a.number)
+    .flatMap((s) => s.courses.filter((c) => c.concepts.length > 0).map((course) => ({ semester: s.number, course })));
+}
+
+/** Any other course the curriculum teaches something in (an elective sat earlier), by title. */
+export function addableCourses(curriculum: Curriculum | undefined, listed: ReadonlySet<string>): Course[] {
+  if (!curriculum) return [];
+  const all = new Map<string, Course>();
+  for (const s of curriculum.semesters) for (const c of s.courses) all.set(c.code, c);
+  for (const b of curriculum.electives) for (const c of b.courses) if (!all.has(c.code)) all.set(c.code, c);
+  return [...all.values()].filter((c) => c.concepts.length > 0 && !listed.has(c.code)).sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/** The graded courses, best grade first, as "Operating Systems A+". */
+export function bestGrades(
+  grades: Readonly<Record<string, string>>,
+  titleOf: (code: string) => string | undefined,
+  scale: [string, number][],
+): { title: string; grade: string; points: number }[] {
+  const points = new Map(scale);
+  const top = Math.max(0, ...scale.map(([, p]) => p));
+  return Object.entries(grades)
+    .filter(([, grade]) => grade && points.has(grade))
+    .map(([code, grade]) => ({ title: titleOf(code) ?? code, grade, points: top ? points.get(grade)! / top : 0 }))
+    .sort((a, b) => b.points - a.points || a.title.localeCompare(b.title));
+}
+
+/* ── the line under each circle ─────────────────────────────────────────── */
+
+export function academicsLine(a: { cgpa: string; programme: string; semester: number | null; graduated: boolean }): string {
+  return [
+    a.cgpa ? `CGPA ${a.cgpa}` : "",
+    a.programme,
+    a.semester !== null ? `Semester ${a.semester}` : a.graduated ? "Graduated" : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function aimLine(role: string): string {
+  return role.trim() ? `Aiming for ${role.trim()}` : "";
+}
+
+export function whereLine(w: {
+  handles: Partial<Record<CodingSite, string>>;
+  repo: string;
+  graded: readonly { title: string; grade: string }[];
+}): string {
+  const linked = [...CODING_SITES.filter((s) => w.handles[s]?.trim()).map((s) => SITE_NAME[s]), ...(w.repo.trim() ? ["GitHub"] : [])];
+  const top = w.graded.slice(0, 2).map((g) => `${g.title} ${g.grade}`);
+  const more = w.graded.length > 2 ? ` +${w.graded.length - 2}` : "";
+  return [linked.join(", "), top.length ? top.join(", ") + more : ""].filter(Boolean).join(" · ");
+}
+
+export function prepLine(p: { goal: number; drive: string | null; touched: boolean }): string {
+  if (!p.touched) return "";
+  return [`${p.goal} session${p.goal === 1 ? "" : "s"} a week`, p.drive ? `${p.drive} next` : ""].filter(Boolean).join(" · ");
+}
+
+/** What a grade does to its topics, in the student's words: M06's `difficulty.SEED_LEVELS`. */
+export function gradeStart(points: number): "hard" | "harder" | null {
+  if (points >= 0.9) return "hard";
+  if (points >= 0.8) return "harder";
+  return null;
+}

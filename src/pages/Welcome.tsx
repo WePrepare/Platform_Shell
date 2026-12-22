@@ -1,46 +1,40 @@
 /**
- * The first five minutes — what the student is preparing for, then saving
- * their progress, then their first interview.
+ * The first five minutes, as five milestones (2026-12-22).
  *
- * ── Why consent is asked, and why it is asked LAST (2026-10-04, round 2) ─────
- * No interview moves a skill graph without a recorded consent (M04, FR-4.20),
- * and until the welcome step existed nothing a student could reach recorded
- * one. So it is asked here, in three sentences — what is kept, why, and how to
- * delete it — and the answer goes to M04's own endpoint. Declining is allowed
- * and said plainly.
+ * ── The founders' path ──────────────────────────────────────────────────────
+ * The welcome walks the story the website's home page tells: academically qualified, come across
+ * WePrepare, tell us where you are, have us handle your prep, your first offer letter. Five hand-drawn
+ * circles along the bottom of the screen (`ui/MilestonePath.tsx`) show the milestones reached so far,
+ * one at a time, and under each what the student entered there, so they can see what they are giving us
+ * and what it adds up to.
  *
- * It used to be the FIRST screen after sign-in: a new student's first sight of
- * the product was a data notice. Now the student first says what they are
- * preparing for (which invests them — the pattern Duolingo and Headspace use
- * for first runs), and consent comes at the moment it applies: just before the
- * first interview whose answers it covers, framed as what it buys. That is the
- * "ask in context" rule mobile permission prompts follow.
+ *   1  Academically qualified   their resume: we read their name, CGPA and links, and they confirm them
+ *                                with their programme and semester.
+ *   2  Come across WePrepare     "You're in the right place": the gap between academically qualified and
+ *                                industry ready is what we close. And the role they're aiming for.
+ *   3  Tell us where you are     LeetCode, Codeforces, CodeChef, HackerRank (M03 reads them and asks about
+ *                                the problems behind the numbers) and a GitHub repo (M03 analyses it); this
+ *                                semester's courses; and their grades in the courses already sat. A grade
+ *                                starts that subject's questions in M06: an A+ starts them hard, and the
+ *                                answers take it from there.
+ *   4  Have us handle your prep  drives, the pace they'll keep (discipline is the point), and consent.
+ *   5  Your first offer letter   the finish: help with referrals for the students who prepare hardest
+ *                                (the team's decision of 2026-12-22; an offer letter is never promised),
+ *                                and the first interview.
  *
- * ── Their semester and courses (2026-10-13) ─────────────────────────────────
- * "Year" and a free-text "Branch" became a programme and a semester, and the
- * semester's courses come straight after, ticked, with an elective picker per
- * slot. The programmes and courses are M04's `/v1/curricula`, built from the
- * college's own curriculum PDFs, so the list is the student's real timetable,
- * not one we typed. Each ticked course that teaches something an interview
- * asks becomes a practice on Today (lib/courses.ts), and a mixed interview is
- * drawn from what the courses have covered (M04 `/coursework`, M06's planner)
- * — the step promises both and those two keep it. A branch without a
- * curriculum keeps the free-text box, and the courses step is skipped rather
- * than shown empty.
- *
- * ── And it ends IN the product ──────────────────────────────────────────────
- * The last button used to say "Take me to Today", which then asked for a
- * resume: the momentum was spent one step before the aha moment. It now
- * offers the first interview — 15 minutes of Practice, planned and ready —
- * with Today as the second choice.
- *
- * One question per screen, each skippable; answers saved to M04's profile, so
- * they follow the student to any device.
+ * ── What stays from before ──────────────────────────────────────────────────
+ * Consent is asked last, where it applies, never first (2026-10-04, round 2). The programme and semester
+ * come from M04's `/v1/curricula`, the college's own curriculum, and this semester's courses are ticked by
+ * default (2026-10-13). Every step can be skipped. Each step is saved as it is left, so a refresh resumes
+ * (2026-11-22). The role becomes the first goal in M22. And it ends IN the product: the first interview.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 
 import { Icon, SkeletonRows, api, candidateIdOf, signIn, useSession } from "@ai/core";
+import { useCandidateResumes, useResumeContact, useUploadResume, type Resume } from "@ai/m01";
+import { useLinkProfiles, useSubmitRepo } from "@ai/m03";
 import {
   useCurricula,
   useCurriculum,
@@ -56,6 +50,7 @@ import { useCreateSession } from "@ai/m06";
 import { firstName } from "../lib/account";
 import {
   SEMESTERS,
+  courseIndex,
   coursePracticeLine,
   defaultCourses,
   programmeLabel,
@@ -63,65 +58,43 @@ import {
   yearForSemester,
 } from "../lib/courses";
 import { countdownLabel, dailyReminderIcs, daysUntil, downloadIcs, dueByLabel, nextDrive } from "../lib/goals";
+import {
+  CODING_SITES,
+  SITE_NAME,
+  academicsLine,
+  addableCourses,
+  aimLine,
+  bestGrades,
+  cgpaFrom,
+  gradeScale,
+  gradeStart,
+  handlesFromLinks,
+  prepLine,
+  satCourses,
+  whereLine,
+  type CodingSite,
+} from "../lib/milestones";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
-import { type WelcomeStep, welcomeSteps } from "../lib/welcomeSteps";
+import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
 import { DrivePicker } from "../ui/DrivePicker";
+import { MilestonePath } from "../ui/MilestonePath";
 
-function Shell({
-  step,
-  steps,
-  settled = true,
-  children,
-}: {
-  step: number;
-  steps: readonly string[];
-  /** False while the number of steps can still change: no total is quoted (`lib/welcomeSteps.ts`). */
-  settled?: boolean;
-  children: ReactNode;
-}) {
+/** Room under every step for the path, which is fixed to the bottom of the screen. */
+const UNDER_PATH = "pb-60 sm:pb-64";
+
+function Step({ milestone, children }: { milestone: number; children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-xl py-6">
-      {/* The bar's row is held while the total is unsettled: drawn late, it pushed the whole form
-          down under the pointer (21 Dec live run, #3). */}
-      {!settled && <div aria-hidden className="h-1.5" />}
-      {settled && (
-        <div
-          className="flex items-center gap-2"
-          role="progressbar"
-          aria-label="Getting started"
-          aria-valuemin={1}
-          aria-valuemax={steps.length}
-          aria-valuenow={step + 1}
-          aria-valuetext={`Step ${step + 1} of ${steps.length}`}
-        >
-          {steps.map((label, i) => (
-            <span
-              key={label}
-              className={`h-1.5 flex-1 rounded-full transition-colors ${i <= step ? "bg-brand" : "bg-line"}`}
-            />
-          ))}
-        </div>
-      )}
-      <p className="mt-3 text-xs font-medium text-ink-faint">
-        {settled ? `Step ${step + 1} of ${steps.length}` : `Step ${step + 1}`} · {steps[step]}
+    <div className={`mx-auto w-full max-w-xl pt-6 ${UNDER_PATH}`}>
+      <p className="text-xs font-medium text-ink-faint">
+        Milestone {milestone + 1} of {MILESTONES.length} · {MILESTONES[milestone]}
       </p>
-      <div key={step} className="page-in mt-6">
-        {children}
-      </div>
+      <div className="page-in mt-5">{children}</div>
     </div>
   );
 }
 
-function Next({
-  onClick,
-  disabled,
-  children,
-}: {
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
+function Next({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -150,16 +123,12 @@ const field =
 const FIRST_INTERVIEW = { minutes: 15, mode: "practice" } as const;
 /** How long the last step waits for M22 to set the first goal before moving on without it. */
 const GOAL_WAIT_MS = 12_000;
-
-type StepKey = WelcomeStep;
-
-const STEP_LABEL: Record<StepKey, string> = {
-  you: "You",
-  courses: "Your courses",
-  drives: "Your drives",
-  rhythm: "Your rhythm",
-  consent: "Save your progress",
-};
+/** M01 is still reading the file: ask again shortly. */
+const READING = new Set(["queued", "parsing"]);
+/** What M04 accepts as a CGPA (router.ProfileIn). */
+const CGPA = /^\d{1,3}(\.\d{1,2})?%?$/;
+/** What the last circle says: the team's offer, never a promise of an offer letter. */
+const OFFER_LINE = "Referrals for the students who prepare hardest";
 
 /** A programme the college has published no curriculum for (yet). */
 const OTHER = "other";
@@ -175,6 +144,10 @@ export function Welcome() {
   const save = useSaveProfile(candidate);
   const create = useCreateSession();
   const curricula = useCurricula();
+  const resumes = useCandidateResumes(candidate ?? undefined);
+  const upload = useUploadResume();
+  const linkProfiles = useLinkProfiles();
+  const submitRepo = useSubmitRepo();
 
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
@@ -182,6 +155,7 @@ export function Welcome() {
   const [firstGoal, setFirstGoal] = useState<{ id: string; by: string | null } | null>(null);
   const [declined, setDeclined] = useState(false);
   const [name, setName] = useState(session?.name && session.name !== "New student" ? session.name : "");
+  const [cgpa, setCgpa] = useState("");
   const [role, setRole] = useState("");
   // A curriculum id, OTHER, or "" for not said.
   const [programme, setProgramme] = useState("");
@@ -192,14 +166,26 @@ export function Welcome() {
   // The programme and semester the ticks were defaulted for, so going back and
   // changing either re-ticks the new semester instead of keeping the old one's.
   const [coursesFor, setCoursesFor] = useState("");
+  const [grades, setGrades] = useState<Record<string, string>>({});
+  // Courses the student added to grade beyond the ones they have sat (an elective), in the order added.
+  const [added, setAdded] = useState<string[]>([]);
+  const [handles, setHandles] = useState<Partial<Record<CodingSite, string>>>({});
+  const [repo, setRepo] = useState("");
+  // Which of the fields above were read off the resume, to say so beside them.
+  const [fromResume, setFromResume] = useState<Set<string>>(new Set());
   const [companies, setCompanies] = useState<ProfileCompany[]>([]);
   const [drives, setDrives] = useState<ProfileDrive[]>([]);
   const [goal, setGoal] = useState(3);
   const [reminder, setReminder] = useState("");
+  const [resumeId, setResumeId] = useState<string | undefined>();
+  // What was last sent to M03, so going back and forward doesn't send it twice.
+  const sentHandles = useRef("");
+  const sentRepo = useRef("");
 
   const curriculumId = programme && programme !== OTHER ? programme : null;
   const curriculum = useCurriculum(curriculumId);
   const semester = /^[1-8]$/.test(term) ? Number(term) : null;
+  const graduated = term === GRADUATED;
   const pickKey = `${programme}:${term}`;
   useEffect(() => {
     if (!curriculum.data || semester === null || coursesFor === pickKey) return;
@@ -216,6 +202,7 @@ export function Welcome() {
     if (!saved || seeded.current) return;
     seeded.current = true;
     if (saved.display_name) setName(saved.display_name);
+    if (saved.cgpa) setCgpa(saved.cgpa);
     if (saved.target_role) setRole(saved.target_role);
     if (saved.curriculum_id) setProgramme(saved.curriculum_id);
     else if (saved.branch) {
@@ -228,44 +215,113 @@ export function Welcome() {
       setCourses(saved.courses);
       setCoursesFor(`${saved.curriculum_id}:${saved.semester}`);
     }
+    if (saved.course_grades && Object.keys(saved.course_grades).length) setGrades(saved.course_grades);
     if (saved.companies.length) setCompanies(saved.companies);
     if (saved.drives.length) setDrives(saved.drives);
     setGoal(saved.weekly_goal);
     if (saved.reminder_time) setReminder(saved.reminder_time);
   }, [profile.data]);
 
+  /* ── the resume: read, then confirmed ─────────────────────────────────────── */
+
+  // A resume added before (on Home, or a welcome left half-way) is read, not asked for again.
+  useEffect(() => {
+    if (resumeId || !resumes.data?.length) return;
+    const newest = [...resumes.data].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]!;
+    setResumeId(newest.id);
+  }, [resumes.data, resumeId]);
+  const read = useQuery({
+    queryKey: ["welcome", "resume", resumeId],
+    enabled: Boolean(resumeId),
+    retry: false,
+    queryFn: () => api.get<Resume>(`/v1/resumes/${resumeId}`),
+    refetchInterval: (q) => (q.state.data && READING.has(q.state.data.parse_status) ? 1500 : false),
+  });
+  // M01 reads the file before it answers the upload (its language model runs then), so the upload IS the read.
+  const reading =
+    upload.isPending || (Boolean(resumeId) && (read.isLoading || Boolean(read.data && READING.has(read.data.parse_status))));
+  const parsed = Boolean(read.data && !READING.has(read.data.parse_status) && read.data.parse_status !== "failed");
+  // The links are in the contact block M01 keeps masked; the student asking for their own is on purpose.
+  const contact = useResumeContact(resumeId, parsed);
+  const filledFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!parsed || !read.data || filledFrom.current === read.data.id) return;
+    filledFrom.current = read.data.id;
+    const entities = read.data.entities;
+    const found: string[] = [];
+    if (entities?.name && !name.trim()) {
+      setName(entities.name);
+      found.push("name");
+    }
+    const fromFile = cgpaFrom(entities?.education ?? [], read.data.redacted_text);
+    if (fromFile && !cgpa.trim()) {
+      setCgpa(fromFile);
+      found.push("cgpa");
+    }
+    if (found.length) setFromResume((s) => new Set([...s, ...found]));
+    // Once per resume, over whatever has been typed by then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parsed, read.data]);
+  const linksFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!contact.data || linksFrom.current === contact.data.resume_id) return;
+    linksFrom.current = contact.data.resume_id;
+    const found = handlesFromLinks(contact.data.links);
+    const typed = Object.fromEntries(Object.entries(handles).filter(([, v]) => v?.trim()));
+    setHandles({ ...found.handles, ...typed });
+    const repoFound = Boolean(found.repo && !repo.trim());
+    if (repoFound) setRepo(found.repo);
+    setFromResume(
+      (s) =>
+        new Set([...s, ...Object.keys(found.handles).filter((k) => !typed[k]), ...(repoFound ? ["github"] : [])]),
+    );
+    // Once per resume, over whatever has been typed by then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contact.data]);
+
   // Consent is asked once, never re-asked: a student who already gave it (the
   // demo student, a second visit) has no consent step. Latched when it first
-  // loads, so granting it on the last step doesn't shrink the count under the
-  // student's feet.
+  // loads, so granting it on the last step doesn't remove a step under the student.
   const hadConsent = useRef<boolean | null>(null);
   if (consent.isSuccess && hadConsent.current === null) hadConsent.current = Boolean(consent.data);
+
+  if (!candidate) return <Navigate to="/" replace />;
+
+  /* ── the steps ───────────────────────────────────────────────────────────── */
+
   const askConsent = hadConsent.current !== true;
-  // The courses step follows choosing a programme on the first step, so until one is chosen the first
-  // step quotes no total: "Step 1 of 5" then "Step 2 of 4" read as a form shrinking under the student
-  // (20 Dec live run, row 1; the reverse, "of 4" then "of 5", was the 2026-10-29 walkthrough).
-  const { keys: steps, settled } = welcomeSteps({
-    step,
-    hasProgramme: Boolean(curriculumId && semester !== null),
+  const sat = satCourses(curriculum.data, semester, graduated);
+  const steps = welcomeSteps({
+    hasProgramme: Boolean(curriculumId && (semester !== null || graduated)),
+    hasSemester: semester !== null,
+    hasSatCourses: sat.length > 0,
     askConsent,
   });
   const at = Math.min(step, steps.length - 1);
   const key = steps[at]!;
-  const labels = steps.map((k) => STEP_LABEL[k]);
-
-  if (!candidate) return <Navigate to="/" replace />;
 
   const known = curricula.data?.find((c) => c.id === curriculumId);
+  const index = courseIndex(curriculum.data);
+  const scale = gradeScale(curriculum.data);
+  const graded = bestGrades(grades, (code) => index.get(code)?.title, scale);
+  const drive = nextDrive(drives);
+
+  const onFile = (file: File | undefined) => {
+    if (!file) return;
+    upload.mutate({ candidateId: candidate, file }, { onSuccess: (resume) => setResumeId(resume.id) });
+  };
 
   /** Every answer given so far, as the profile holds it. */
   const answers = () => ({
     display_name: name.trim(),
+    ...(CGPA.test(cgpa.trim()) || !cgpa.trim() ? { cgpa: cgpa.trim() } : {}),
     target_role: role.trim(),
-    year: term === GRADUATED ? "Graduated" : yearForSemester(semester),
+    year: graduated ? "Graduated" : yearForSemester(semester),
     branch: known ? known.short : branch.trim(),
     curriculum_id: known ? known.id : "",
-    ...(term === GRADUATED ? { semester: null } : semester !== null ? { semester } : {}),
+    ...(graduated ? { semester: null } : semester !== null ? { semester } : {}),
     courses: known && semester !== null ? courses : [],
+    ...(known ? { course_grades: Object.fromEntries(Object.entries(grades).filter(([, g]) => g)) } : {}),
     companies,
     drives,
     weekly_goal: goal,
@@ -281,6 +337,22 @@ export function Welcome() {
   const next = () => {
     save.mutate(answers());
     setStep(at + 1);
+  };
+
+  /** The handles go to M03, which reads the public profiles in the background; the repo starts its analysis. */
+  const leaveProfiles = () => {
+    const clean = Object.fromEntries(CODING_SITES.map((s) => [s, (handles[s] ?? "").trim()]).filter(([, v]) => v));
+    const said = JSON.stringify(clean);
+    if (Object.keys(clean).length && said !== sentHandles.current) {
+      sentHandles.current = said;
+      linkProfiles.mutate(clean);
+    }
+    const link = repo.trim();
+    if (link && link !== sentRepo.current) {
+      sentRepo.current = link;
+      submitRepo.mutate(link);
+    }
+    next();
   };
 
   /** Save every answer, stamp the welcome as done, then show the last screen. */
@@ -303,12 +375,10 @@ export function Welcome() {
     );
 
   /**
-   * The role named on the first step becomes the student's first goal (M22),
-   * with the nearest drive as its deadline (good_and_bads #6, 2026-11-22).
-   * Until then the drive and role steered nothing: a goal set on /goals shapes
-   * every mixed interview, and the answers given here shaped none. Only when
-   * there is no goal yet; M22 refuses a role it cannot read, and M22 down is
-   * not an error here — Your goals asks for it then.
+   * The role becomes the student's first goal (M22), with the nearest drive as
+   * its deadline (good_and_bads #6, 2026-11-22). Only when there is no goal
+   * yet; M22 refuses a role it cannot read, and M22 down is not an error here
+   * — Your goals asks for it then.
    */
   const makeFirstGoal = async (): Promise<void> => {
     const text = role.trim();
@@ -316,7 +386,6 @@ export function Welcome() {
     try {
       const overview = await api.get<{ goals: unknown[] }>("/v1/goals");
       if (overview.goals.length > 0) return;
-      const drive = nextDrive(drives);
       const deadline = drive && daysUntil(drive.date) > 0 ? drive.date : undefined;
       const made = await api.post<{ goal_id: string }>("/v1/goals", deadline ? { text, deadline } : { text });
       setFirstGoal({ id: made.goal_id, by: deadline ? dueByLabel(drive!) : null });
@@ -336,87 +405,157 @@ export function Welcome() {
     );
 
   const shown = firstName(name);
+  const programmeName = known ? programmeLabel({ ...known, curriculum_year: null }) : programme === OTHER ? branch.trim() : "";
+  const lines = [
+    academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated }),
+    aimLine(role),
+    whereLine({ handles, repo, graded }),
+    prepLine({ goal, drive: drive?.label ?? null, touched: done || key === "rhythm" || key === "consent" || drives.length > 0 }),
+    done ? OFFER_LINE : "",
+  ];
+  const path = <MilestonePath reached={done ? MILESTONES.length - 1 : MILESTONE_OF[key]} lines={lines} finished={done} />;
+  const resumeNote = (what: string) =>
+    fromResume.has(what) ? <span className="ml-1.5 text-2xs font-normal text-brand">from your resume</span> : null;
 
-  /* ── the last screen: into the product ─────────────────────────────────── */
+  /* ── 5 · your first offer letter: into the product ─────────────────────── */
   if (done) {
-    const drive = nextDrive(drives);
     const practice = known && semester !== null ? coursePracticeLine(curriculum.data, courses) : null;
+    const strongest = graded.find((g) => gradeStart(g.points));
     return (
-      <div className="mx-auto w-full max-w-xl py-6">
-        <div className="page-in">
-          <span className="bg-brand-gradient grid h-12 w-12 place-items-center rounded-2xl text-white shadow-glow">
-            <Icon name="check" size={22} />
-          </span>
-          <h1 className="mt-6 text-title font-semibold text-ink">You're set{shown ? `, ${shown}` : ""}.</h1>
-          <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">
-            Your first interview is 15 minutes of practice: hints on, and you can try a question again.
-            You'll leave with notes on every answer.
-          </p>
-          {practice && <p className="mt-3 text-sm text-ink-soft">{practice}</p>}
-          {firstGoal && (
-            <p className="mt-3 text-sm text-ink-soft">
-              Your first goal is set from what you said you're preparing for
-              {firstGoal.by ? <>, due by <span className="font-medium text-ink">{firstGoal.by}</span></> : null}. Every
-              mixed interview now draws on it.{" "}
-              <Link to={`/goals/${firstGoal.id}`} className="font-medium text-brand hover:underline">
-                See or change it
-              </Link>
-              .
+      <>
+        <div className={`mx-auto w-full max-w-xl pt-6 ${UNDER_PATH}`}>
+          <div className="page-in">
+            <p className="text-xs font-medium text-ink-faint">
+              Milestone {MILESTONES.length} of {MILESTONES.length} · {MILESTONES[MILESTONES.length - 1]}
             </p>
-          )}
-          {drive && (
-            <p className="mt-3 text-sm text-ink-soft">
-              After that, Today counts down to <span className="font-medium text-ink">{drive.label}</span>{" "}
-              ({countdownLabel(daysUntil(drive.date))}) and puts it first as it gets close.
+            <h1 className="mt-5 text-title font-semibold text-ink">
+              The last circle is yours to close{shown ? `, ${shown}` : ""}.
+            </h1>
+            <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink">
+              Prepare hardest and rank at the top, and we'll help you land referrals at top MNCs. The offer letter you
+              win yourself.
             </p>
-          )}
-          {declined && (
-            <p className="mt-3 text-xs text-ink-faint">
-              Your progress won't be saved — you can turn that on in Settings any time.
+            <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">
+              It starts now: your first interview is 15 minutes of practice, with hints on, and you can try a question
+              again. You'll leave with notes on every answer.
+              {strongest && (
+                <>
+                  {" "}
+                  Where your grades are high the questions start{" "}
+                  {gradeStart(strongest.points) === "hard" ? "hard" : "a step harder"} (your {strongest.grade} in{" "}
+                  {strongest.title}), and your answers take it from there.
+                </>
+              )}
             </p>
-          )}
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            <Next onClick={startFirst} disabled={create.isPending}>
-              {create.isPending ? "Building your plan…" : "Start my first interview"}
-            </Next>
-            <Skip onClick={() => navigate("/", { replace: true })}>Look around first</Skip>
+            {practice && <p className="mt-3 text-sm text-ink-soft">{practice}</p>}
+            {firstGoal && (
+              <p className="mt-3 text-sm text-ink-soft">
+                Your first goal is set from what you said you're preparing for
+                {firstGoal.by ? <>, due by <span className="font-medium text-ink">{firstGoal.by}</span></> : null}. Every
+                mixed interview now draws on it.{" "}
+                <Link to={`/goals/${firstGoal.id}`} className="font-medium text-brand hover:underline">
+                  See or change it
+                </Link>
+                .
+              </p>
+            )}
+            {drive && (
+              <p className="mt-3 text-sm text-ink-soft">
+                Today counts down to <span className="font-medium text-ink">{drive.label}</span> (
+                {countdownLabel(daysUntil(drive.date))}) and puts it first as it gets close.
+              </p>
+            )}
+            {declined && (
+              <p className="mt-3 text-xs text-ink-faint">
+                Your progress won't be saved — you can turn that on in Settings any time.
+              </p>
+            )}
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              <Next onClick={startFirst} disabled={create.isPending}>
+                {create.isPending ? "Building your plan…" : "Start my first interview"}
+              </Next>
+              <Skip onClick={() => navigate("/", { replace: true })}>Look around first</Skip>
+            </div>
           </div>
         </div>
-      </div>
+        {path}
+      </>
     );
   }
 
-  /* ── what you're preparing for, and where you are in your degree ───────── */
-  if (key === "you") {
-    return (
-      <Shell step={at} steps={labels} settled={settled}>
-        <h1 className="text-title font-semibold text-ink">
-          Welcome{shown ? `, ${shown}` : ""}. What are you preparing for?
-        </h1>
+  let body: ReactNode;
+
+  if (key === "resume") {
+    /* ── 1 · academically qualified: the resume, and where they are in their degree ── */
+    const degree = read.data?.entities?.education?.find((e) => e.degree)?.degree;
+    body = (
+      <>
+        <h1 className="text-title font-semibold text-ink">Welcome{shown ? `, ${shown}` : ""}. Start with your resume.</h1>
         <p className="mt-2 text-ink-soft">
-          So the interviewer asks what your role will need, from what you've studied so far.
+          It says what college has already given you: your degree, your CGPA, what you've built. We read it, and you
+          check what we read.
         </p>
-        <div className="mt-6 space-y-4">
-          <label className="block text-sm font-medium text-ink">
-            Your name
-            <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-          </label>
-          <label className="block text-sm font-medium text-ink">
-            Role you're aiming for
+        <div className="panel mt-6 p-5">
+          {reading ? (
+            <div>
+              <p className="text-sm font-medium text-ink">Reading your resume…</p>
+              <p className="mt-0.5 text-sm text-ink-soft">It takes a few seconds. You can carry on below while we read.</p>
+            </div>
+          ) : read.data && parsed ? (
+            <div className="flex items-start gap-3">
+              <Icon name="checkCircle" size={18} className="mt-0.5 shrink-0 text-brand" />
+              <div className="min-w-0 text-sm">
+                <p className="font-medium text-ink">Read.{degree ? ` ${degree}.` : ""}</p>
+                <p className="mt-0.5 text-ink-soft">Check what we filled in below, and change anything that's wrong.</p>
+              </div>
+            </div>
+          ) : read.data?.parse_status === "failed" ? (
+            <p role="alert" className="text-sm text-contested">
+              We couldn't read that file. Try a PDF, or fill in the fields below yourself.
+            </p>
+          ) : (
+            <p className="text-sm text-ink-soft">
+              A PDF or Word file. We'll read your name, your CGPA and your profile links from it.
+            </p>
+          )}
+          <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink hover:border-line-strong">
+            <Icon name="document" size={16} />
+            {upload.isPending ? "Uploading…" : resumeId ? "Use a different file" : "Choose your resume"}
             <input
-              className={field}
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              placeholder="e.g. Software engineer, Data analyst"
-              list="roles"
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="sr-only"
+              disabled={upload.isPending}
+              onChange={(e) => onFile(e.target.files?.[0])}
             />
-            <datalist id="roles">
-              <option value="Software engineer" />
-              <option value="Data analyst" />
-              <option value="Data scientist" />
-              <option value="Systems engineer" />
-            </datalist>
           </label>
+          {upload.isError && (
+            <p role="alert" className="mt-3 text-sm text-contested">
+              That didn't upload: {(upload.error as Error).message}
+            </p>
+          )}
+        </div>
+        <div className="mt-6 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+            <label className="block text-sm font-medium text-ink">
+              Your name{resumeNote("name")}
+              <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+            </label>
+            <label className="block text-sm font-medium text-ink">
+              CGPA{resumeNote("cgpa")}
+              <input
+                className={field}
+                value={cgpa}
+                onChange={(e) => setCgpa(e.target.value)}
+                inputMode="decimal"
+                placeholder="e.g. 8.4"
+                aria-invalid={cgpa.trim() !== "" && !CGPA.test(cgpa.trim())}
+              />
+            </label>
+          </div>
+          {cgpa.trim() !== "" && !CGPA.test(cgpa.trim()) && (
+            <p className="text-xs text-contested">A number like 8.42, or a percentage like 84%.</p>
+          )}
           <label className="block text-sm font-medium text-ink">
             Your programme
             <select className={field} value={programme} onChange={(e) => setProgramme(e.target.value)}>
@@ -454,19 +593,91 @@ export function Welcome() {
           <Next onClick={next}>Next</Next>
           <Skip onClick={next} />
         </div>
-      </Shell>
+      </>
     );
-  }
-
-  /* ── this semester's courses ───────────────────────────────────────────── */
-  if (key === "courses" && semester !== null) {
-    return (
-      <Shell step={at} steps={labels} settled={settled}>
+  } else if (key === "aim") {
+    /* ── 2 · come across WePrepare: the right place ──────────────────────── */
+    body = (
+      <>
+        <h1 className="text-title font-semibold text-ink">You're in the right place{shown ? `, ${shown}` : ""}.</h1>
+        <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">
+          {CGPA.test(cgpa.trim()) ? `A CGPA of ${cgpa.trim()} says` : "Your degree says"} you're academically qualified.
+          Placements ask something else: whether you're industry ready. That gap is what WePrepare closes, one interview
+          at a time, with a panel that follows up on what you actually say.
+        </p>
+        <label className="mt-6 block text-sm font-medium text-ink">
+          What are you preparing for?
+          <input
+            className={field}
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            placeholder="e.g. Software engineer, Data analyst"
+            list="roles"
+          />
+          <datalist id="roles">
+            <option value="Software engineer" />
+            <option value="Data analyst" />
+            <option value="Data scientist" />
+            <option value="Systems engineer" />
+          </datalist>
+        </label>
+        <p className="mt-2 text-xs text-ink-faint">It becomes your first goal, and we plan the way to it.</p>
+        <div className="mt-7 flex flex-wrap items-center gap-2">
+          <Next onClick={next}>Next</Next>
+          <Skip onClick={next} />
+        </div>
+      </>
+    );
+  } else if (key === "profiles") {
+    /* ── 3 · tell us where you are: coding profiles and a repo ───────────── */
+    body = (
+      <>
+        <h1 className="text-title font-semibold text-ink">Tell us where you are.</h1>
+        <p className="mt-2 text-ink-soft">
+          Your coding profiles say where you stand today. We read the public numbers, and the panel asks about the
+          problems behind them.
+        </p>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {CODING_SITES.map((site) => (
+            <label key={site} className="block text-sm font-medium text-ink">
+              {SITE_NAME[site]} username{resumeNote(site)}
+              <input
+                className={field}
+                value={handles[site] ?? ""}
+                onChange={(e) => setHandles((h) => ({ ...h, [site]: e.target.value }))}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+          ))}
+        </div>
+        <label className="mt-4 block text-sm font-medium text-ink">
+          A GitHub repo you'd like to be asked about{resumeNote("github")}
+          <input
+            className={field}
+            value={repo}
+            onChange={(e) => setRepo(e.target.value)}
+            placeholder="https://github.com/you/project"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+        <p className="mt-2 text-xs text-ink-faint">Public profiles only. You can change these, or add more, on GitHub projects later.</p>
+        <div className="mt-7 flex flex-wrap items-center gap-2">
+          <Next onClick={leaveProfiles}>Next</Next>
+          <Skip onClick={next} />
+        </div>
+      </>
+    );
+  } else if (key === "courses" && semester !== null) {
+    /* ── 3 · tell us where you are: this semester's courses ──────────────── */
+    body = (
+      <>
         <h1 className="text-title font-semibold text-ink">Which courses are you taking this semester?</h1>
         <p className="mt-2 text-ink-soft">
           Semester {semester}
-          {known ? ` of ${programmeLabel({ ...known, curriculum_year: null })}` : ""}. Each course you tick gets
-          its own practice on Today, and a mixed interview asks about what your courses have covered.
+          {known ? ` of ${programmeLabel({ ...known, curriculum_year: null })}` : ""}. Each course you tick gets its own
+          practice on Today, and a mixed interview asks about what your courses have covered.
         </p>
         <div className="mt-6">
           {curriculum.data ? (
@@ -483,17 +694,87 @@ export function Welcome() {
           <Next onClick={next}>Next</Next>
           <Skip onClick={next} />
         </div>
-      </Shell>
+      </>
     );
-  }
-
-  /* ── drives ────────────────────────────────────────────────────────────── */
-  if (key === "drives") {
-    return (
-      <Shell step={at} steps={labels} settled={settled}>
-        <h1 className="text-title font-semibold text-ink">Any drives coming up?</h1>
+  } else if (key === "grades") {
+    /* ── 3 · tell us where you are: grades in the courses already sat ────── */
+    const satCodes = new Set(sat.map((s) => s.course.code));
+    const extra = [...new Set([...added, ...Object.keys(grades).filter((c) => !satCodes.has(c))])].filter((c) => index.has(c));
+    const addable = addableCourses(curriculum.data, new Set([...satCodes, ...extra]));
+    const bySemester = new Map<number, typeof sat>();
+    for (const row of sat) bySemester.set(row.semester, [...(bySemester.get(row.semester) ?? []), row]);
+    const gradeRow = (code: string, title: string) => (
+      <li key={code} className="flex items-center justify-between gap-4 border-b border-line py-2.5">
+        <span className="min-w-0 text-sm text-ink">
+          {title} <span className="text-2xs text-ink-faint">{code}</span>
+        </span>
+        <select
+          aria-label={`Your grade in ${title}`}
+          className="h-9 w-24 shrink-0 rounded-lg border border-line bg-surface px-2 text-sm text-ink outline-none focus:border-brand"
+          value={grades[code] ?? ""}
+          onChange={(e) => setGrades((g) => ({ ...g, [code]: e.target.value }))}
+        >
+          <option value="">—</option>
+          {scale.map(([letter]) => (
+            <option key={letter} value={letter}>
+              {letter}
+            </option>
+          ))}
+        </select>
+      </li>
+    );
+    body = (
+      <>
+        <h1 className="text-title font-semibold text-ink">How did your courses go?</h1>
         <p className="mt-2 text-ink-soft">
-          Add the companies you're sitting and the date, and Today counts down to the next one.
+          Your grades set where each subject starts. An A+ in a subject means its questions start hard; your answers
+          decide where they go from there. Leave any you'd rather not say.
+        </p>
+        {curriculum.data ? (
+          <div className="mt-6 space-y-6">
+            {[...bySemester.entries()].map(([number, rows]) => (
+              <section key={number}>
+                <h2 className="text-xs font-medium text-ink-faint">Semester {number}</h2>
+                <ul className="mt-1 border-t border-line">{rows.map(({ course }) => gradeRow(course.code, course.title))}</ul>
+              </section>
+            ))}
+            {extra.length > 0 && (
+              <section>
+                <h2 className="text-xs font-medium text-ink-faint">Added by you</h2>
+                <ul className="mt-1 border-t border-line">{extra.map((code) => gradeRow(code, index.get(code)!.title))}</ul>
+              </section>
+            )}
+            {addable.length > 0 && (
+              <label className="block text-sm font-medium text-ink">
+                Took an elective or another course?
+                <select className={field} value="" onChange={(e) => e.target.value && setAdded((a) => [...a, e.target.value])}>
+                  <option value="">Add a course…</option>
+                  {addable.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        ) : (
+          <SkeletonRows label="Loading your courses" rows={5} />
+        )}
+        <div className="mt-7 flex flex-wrap items-center gap-2">
+          <Next onClick={next}>Next</Next>
+          <Skip onClick={next} />
+        </div>
+      </>
+    );
+  } else if (key === "drives") {
+    /* ── 4 · have us handle your prep: drives ────────────────────────────── */
+    body = (
+      <>
+        <h1 className="text-title font-semibold text-ink">Now let us handle your prep. Any drives coming up?</h1>
+        <p className="mt-2 text-ink-soft">
+          Add the companies you're sitting and the date. We plan the way to your goal around them, and Today counts down
+          to the next one.
         </p>
         <div className="mt-6">
           <DrivePicker
@@ -513,16 +794,17 @@ export function Welcome() {
           <Next onClick={next}>{drives.length ? "Next" : "No drives yet"}</Next>
           <Skip onClick={next} />
         </div>
-      </Shell>
+      </>
     );
-  }
-
-  /* ── rhythm ────────────────────────────────────────────────────────────── */
-  if (key === "rhythm") {
-    return (
-      <Shell step={at} steps={labels} settled={settled}>
-        <h1 className="text-title font-semibold text-ink">How often will you practise?</h1>
-        <p className="mt-2 text-ink-soft">A goal you set yourself. Today shows how the week is going.</p>
+  } else if (key === "rhythm") {
+    /* ── 4 · have us handle your prep: the pace, and why it matters ──────── */
+    body = (
+      <>
+        <h1 className="text-title font-semibold text-ink">How often will you show up?</h1>
+        <p className="mt-2 text-ink-soft">
+          The plan is ours; the discipline is yours. A few sessions every week, kept up, beat a weekend of cramming before
+          a drive. Pick a pace you can keep, and Today shows how the week is going.
+        </p>
         <div className="mt-6 grid grid-cols-4 gap-2">
           {GOAL_OPTIONS.map((option) => (
             <button
@@ -567,69 +849,76 @@ export function Welcome() {
               {save.isPending || settingGoal ? "Saving…" : "Finish"}
             </Next>
           )}
-          {/* Like steps 1-3 (21 Dec live run, #7): the goal keeps its default. */}
+          {/* Like the steps before it (21 Dec live run, #7): the pace keeps its default. */}
           <Skip onClick={askConsent ? next : saveAll} />
         </div>
-      </Shell>
+      </>
+    );
+  } else {
+    /* ── 4 · save your progress — asked where it applies ─────────────────── */
+    body = (
+      <>
+        <h1 className="text-title font-semibold text-ink">Save your progress?</h1>
+        <p className="mt-2 text-ink-soft">So every interview builds your skill graph — and the next one knows what to ask.</p>
+        <div className="panel mt-6 space-y-4 p-6 text-[0.9375rem] leading-relaxed text-ink-soft">
+          <p className="flex gap-3">
+            <Icon name="document" size={18} className="mt-0.5 shrink-0 text-brand" />
+            <span>
+              <span className="font-medium text-ink">What we keep:</span> your answers, how each was marked, and the
+              skill graph built from them. To ask questions and mark answers, your answers are sent to AI providers (Groq
+              and NVIDIA); when the voice service is on, a spoken answer's recording also goes to Groq to be written out,
+              and is not kept after that.
+            </span>
+          </p>
+          <p className="flex gap-3">
+            <Icon name="target" size={18} className="mt-0.5 shrink-0 text-brand" />
+            <span>
+              <span className="font-medium text-ink">Why:</span> to pick your next questions and to show you what's
+              improving. Placement staff see counts, never your answers.
+            </span>
+          </p>
+          <p className="flex gap-3">
+            <Icon name="trash" size={18} className="mt-0.5 shrink-0 text-brand" />
+            <span>
+              <span className="font-medium text-ink">Your call:</span> download your skill graph, or delete everything
+              you've done here, from Settings › Your data, any time.
+            </span>
+          </p>
+        </div>
+        {(grant.isError || save.isError) && (
+          <p role="alert" className="mt-4 text-sm text-contested">
+            That didn't save: {((grant.error ?? save.error) as Error).message}
+          </p>
+        )}
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Next
+            onClick={() => grant.mutate(undefined, { onSuccess: saveAll })}
+            disabled={grant.isPending || save.isPending || settingGoal}
+          >
+            {grant.isPending || save.isPending || settingGoal ? "Saving…" : "Yes, save my progress"}
+          </Next>
+          <Skip
+            onClick={() => {
+              setDeclined(true);
+              saveAll();
+            }}
+          >
+            Not now
+          </Skip>
+        </div>
+        <p className="mt-4 text-xs text-ink-faint">
+          Without it you can still practise and read your notes; your skill graph just won't fill in.
+        </p>
+      </>
     );
   }
 
-  /* ── save your progress — asked where it applies ───────────────────────── */
   return (
-    <Shell step={at} steps={labels} settled={settled}>
-      <h1 className="text-title font-semibold text-ink">Save your progress?</h1>
-      <p className="mt-2 text-ink-soft">
-        So every interview builds your skill graph — and the next one knows what to ask.
-      </p>
-      <div className="panel mt-6 space-y-4 p-6 text-[0.9375rem] leading-relaxed text-ink-soft">
-        <p className="flex gap-3">
-          <Icon name="document" size={18} className="mt-0.5 shrink-0 text-brand" />
-          <span>
-            <span className="font-medium text-ink">What we keep:</span> your answers, how each was
-            marked, and the skill graph built from them. To ask questions and mark answers, your
-            answers are sent to AI providers (Groq and NVIDIA); when the voice service is on, a spoken
-            answer's recording also goes to Groq to be written out, and is not kept after that.
-          </span>
-        </p>
-        <p className="flex gap-3">
-          <Icon name="target" size={18} className="mt-0.5 shrink-0 text-brand" />
-          <span>
-            <span className="font-medium text-ink">Why:</span> to pick your next questions and to
-            show you what's improving. Placement staff see counts, never your answers.
-          </span>
-        </p>
-        <p className="flex gap-3">
-          <Icon name="trash" size={18} className="mt-0.5 shrink-0 text-brand" />
-          <span>
-            <span className="font-medium text-ink">Your call:</span> download your skill graph, or delete
-            everything you've done here, from Settings › Your data, any time.
-          </span>
-        </p>
-      </div>
-      {(grant.isError || save.isError) && (
-        <p role="alert" className="mt-4 text-sm text-contested">
-          That didn't save: {((grant.error ?? save.error) as Error).message}
-        </p>
-      )}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <Next
-          onClick={() => grant.mutate(undefined, { onSuccess: saveAll })}
-          disabled={grant.isPending || save.isPending || settingGoal}
-        >
-          {grant.isPending || save.isPending || settingGoal ? "Saving…" : "Yes, save my progress"}
-        </Next>
-        <Skip
-          onClick={() => {
-            setDeclined(true);
-            saveAll();
-          }}
-        >
-          Not now
-        </Skip>
-      </div>
-      <p className="mt-4 text-xs text-ink-faint">
-        Without it you can still practise and read your notes; your skill graph just won't fill in.
-      </p>
-    </Shell>
+    <>
+      <Step milestone={MILESTONE_OF[key]}>
+        <div key={key}>{body}</div>
+      </Step>
+      {path}
+    </>
   );
 }
