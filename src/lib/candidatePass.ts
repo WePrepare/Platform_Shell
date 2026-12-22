@@ -3,9 +3,20 @@
  * with what the student entered there. A row ahead of the student stays blank, even if it was typed before they
  * went back.
  */
+import { CODING_SITES, SITE_NAME, type CodingSite } from "./milestones.ts";
+
 const LABELS = ["Degree", "Aiming for", "Where you are", "Your prep"] as const;
 
 export type PassRow = { label: string; value: string; state: "done" | "current" | "ahead" };
+
+/** "Aiming for" on the card: the role itself. */
+export const aimValue = (role: string): string => role.trim();
+
+/** "Where you are" on the card: what is linked, or that they are just getting started. */
+export function whereValue(w: { handles: Partial<Record<CodingSite, string>>; repo: string; justStarting: boolean }): string {
+  const sites = [...CODING_SITES.filter((s) => w.handles[s]?.trim()).map((s) => SITE_NAME[s]), ...(w.repo.trim() ? ["GitHub"] : [])];
+  return sites.length ? sites.join(" · ") : w.justStarting ? "Just getting started" : "";
+}
 
 export function passRows(reached: number, lines: readonly string[]): PassRow[] {
   return LABELS.map((label, i) => ({

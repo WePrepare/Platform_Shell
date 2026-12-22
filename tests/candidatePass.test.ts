@@ -3,7 +3,7 @@
  *
  *   npm test
  */
-import { passRows } from "../src/lib/candidatePass.ts";
+import { aimValue, passRows, whereValue } from "../src/lib/candidatePass.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -29,3 +29,13 @@ check(
   ["done", "done", "current", "ahead"],
 );
 check("an answer not given yet is an empty value", passRows(3, lines)[3]!.value, "");
+
+// The card shows the answer itself; the encouraging sentences sit beside the question.
+check("aiming for: the role as typed", aimValue("  Data scientist "), "Data scientist");
+check(
+  "where you are: the sites linked, then GitHub",
+  whereValue({ handles: { codeforces: "v", leetcode: "v", codechef: " " }, repo: "https://github.com/v/x", justStarting: false }),
+  "LeetCode · Codeforces · GitHub",
+);
+check("where you are: no profile yet is an answer", whereValue({ handles: {}, repo: "", justStarting: true }), "Just getting started");
+check("where you are: blank until answered", whereValue({ handles: {}, repo: "", justStarting: false }), "");
