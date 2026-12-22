@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: the pilot video S1E05, plus drafts that staff
- * see until a person re-checks their source (S1E01, S2E07, S4E05, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S2E07, S4E05, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -136,6 +136,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
     title: "When things break",
     episodes: [
       {
+        code: "S5E01",
+        title: "43 seconds that became 24 hours",
+        concept: "Failover",
+        draft: true,
+        video: {
+          src: "/media/S5E01.mp4",
+          poster: "/media/S5E01_poster.jpg",
+          blurb:
+            "Failover and single points of failure, told through GitHub's post-incident analysis of 21 October 2018. Voiceover and captions. A draft: its source has not been re-checked by a person yet. 89 seconds.",
+          seconds: 89,
+        },
+      },
+      {
         code: "S5E04",
         title: "Charged twice?",
         concept: "Idempotency",
@@ -161,7 +174,6 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 82,
         },
       },
-      { code: "S5E01", title: "43 seconds that became 24 hours", concept: "Failover" },
       { code: "S5E02", title: "Retrying makes it worse", concept: "Retries, backoff with jitter" },
       { code: "S5E03", title: "Stop calling the thing that's down", concept: "Circuit breakers" },
       { code: "S5E06", title: "Fail gracefully, not completely", concept: "Graceful degradation" },
