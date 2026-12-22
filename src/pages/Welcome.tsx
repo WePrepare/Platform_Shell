@@ -813,8 +813,8 @@ export function Welcome() {
       <>
         <h1 className="text-title font-semibold text-ink">How did your courses go?</h1>
         <p className="mt-2 text-ink-soft">
-          Your grades set where each subject starts. An A+ in a subject means its questions start hard; your answers
-          decide where they go from there. Give each one: together they say where you stand.
+          Give each grade as it is, good or bad. A low mark is never held against you: your answers decide where each
+          subject goes. Where a grade is high, that subject's questions start harder.
         </p>
         {curriculum.data ? (
           <div className="mt-6 space-y-6">
