@@ -75,7 +75,6 @@ import {
   bestGrades,
   cgpaFrom,
   gradeScale,
-  gradeStart,
   handlesFromLinks,
   prepLine,
   satCourses,
@@ -87,6 +86,7 @@ import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
 import { DrivePicker } from "../ui/DrivePicker";
 import { MilestonePath } from "../ui/MilestonePath";
+import { WelcomeFinish, type OwnWords } from "../ui/WelcomeFinish";
 
 /** Room under every step for the path, which is fixed to the bottom of the screen. */
 const UNDER_PATH = "pb-60 sm:pb-64";
@@ -190,6 +190,10 @@ export function Welcome() {
   // The pace is chosen, not defaulted: the 3 a fresh profile holds is nobody's answer.
   const [paceChosen, setPaceChosen] = useState(false);
   const [resumeId, setResumeId] = useState<string | undefined>();
+  // The last page: three answers in the student's own words, and where Go leads once the stamp has played.
+  const [words, setWords] = useState<OwnWords>({ self: "", weprepare: "", help: "" });
+  const [goTo, setGoTo] = useState<string | null>(null);
+  const [played, setPlayed] = useState(false);
   // What was last sent to M03, so going back and forward doesn't send it twice.
   const sentHandles = useRef("");
   const sentRepo = useRef("");
@@ -233,7 +237,14 @@ export function Welcome() {
     if (saved.drives.length) setDrives(saved.drives);
     setGoal(saved.weekly_goal);
     if (saved.reminder_time) setReminder(saved.reminder_time);
+    const own = saved.own_words ?? {};
+    setWords({ self: own.self ?? "", weprepare: own.weprepare ?? "", help: own.help ?? "" });
   }, [profile.data]);
+
+  // The first interview opens when it is built AND the stamp and the promise have played.
+  useEffect(() => {
+    if (goTo && played) navigate(goTo, { replace: true });
+  }, [goTo, played, navigate]);
 
   /* ── the resume: read, then confirmed ─────────────────────────────────────── */
 
@@ -408,15 +419,23 @@ export function Welcome() {
     }
   };
 
-  const startFirst = () =>
+  /** Go: the student's own words are saved, and the first interview is built while the stamp and the promise play. */
+  const go = () => {
+    const own = Object.fromEntries(
+      Object.entries(words)
+        .map(([k, v]) => [k, v.trim()])
+        .filter(([, v]) => v),
+    ) as Partial<OwnWords>;
+    save.mutate({ own_words: own });
     create.mutate(
       { ...FIRST_INTERVIEW },
       {
         // Straight to the plan: the student sees what they'll be asked, then starts.
-        onSuccess: (created) => navigate(`/mock/${created.id}/plan`, { replace: true }),
-        onError: () => navigate(`/mock?minutes=${FIRST_INTERVIEW.minutes}&mode=${FIRST_INTERVIEW.mode}`, { replace: true }),
+        onSuccess: (created) => setGoTo(`/mock/${created.id}/plan`),
+        onError: () => setGoTo(`/mock?minutes=${FIRST_INTERVIEW.minutes}&mode=${FIRST_INTERVIEW.mode}`),
       },
     );
+  };
 
   const shown = firstName(name);
   const programmeName = known ? programmeLabel({ ...known, curriculum_year: null }) : programme === OTHER ? branch.trim() : "";
@@ -463,65 +482,61 @@ export function Welcome() {
   const resumeNote = (what: string, value: string) =>
     fromResume.has(what) && value.trim() ? <span className="ml-1.5 text-2xs font-normal text-brand">from your resume</span> : null;
 
-  /* ── 5 · your first offer letter: into the product ─────────────────────── */
+  /* ── 5 · your first offer letter: one page of what they told us, Go, the stamp ── */
   if (done) {
     const practice = known && semester !== null ? coursePracticeLine(curriculum.data, courses) : null;
-    const strongest = graded.find((g) => gradeStart(g.points));
+    const degree = read.data?.entities?.education?.find((e) => e.degree)?.degree;
+    const sites = [...CODING_SITES.filter((s) => handles[s]?.trim()).map((s) => SITE_NAME[s]), ...(repo.trim() ? ["GitHub"] : [])];
+    const gradeList = graded.slice(0, 6).map((g) => `${g.title} ${g.grade}`);
+    const rows: [string, string][] = [
+      ["Resume", parsed ? `Read${degree ? `: ${degree}` : ""}` : resumeId ? "Added" : ""],
+      ["In college", academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated })],
+      ["Aiming for", role.trim()],
+      ["Coding profiles", sites.length ? sites.join(", ") : justStarting ? "Just getting started" : ""],
+      ["Grades you gave", gradeList.join(", ") + (graded.length > 6 ? ` and ${graded.length - 6} more` : "")],
+      ["Your pace", prepLine({ goal, drive: drive?.label ?? null, touched: true })],
+    ];
+    const notes = (
+      <div className="mt-4 space-y-2 text-sm text-ink-soft">
+        {practice && <p>{practice}</p>}
+        {firstGoal && (
+          <p>
+            Your first goal is set from what you said you're preparing for
+            {firstGoal.by ? <>, due by <span className="font-medium text-ink">{firstGoal.by}</span></> : null}. Every
+            mixed interview now draws on it.{" "}
+            <Link to={`/goals/${firstGoal.id}`} className="font-medium text-brand hover:underline">
+              See or change it
+            </Link>
+            .
+          </p>
+        )}
+        {drive && (
+          <p>
+            Today counts down to <span className="font-medium text-ink">{drive.label}</span> (
+            {countdownLabel(daysUntil(drive.date))}) and puts it first as it gets close.
+          </p>
+        )}
+        {declined && <p className="text-xs text-ink-faint">Your progress won't be saved — you can turn that on in Settings any time.</p>}
+      </div>
+    );
     return (
       <>
-        <div className={`mx-auto w-full max-w-xl pt-6 ${UNDER_PATH}`}>
+        <div className={`mx-auto w-full max-w-2xl pt-6 ${UNDER_PATH}`}>
+          <p className="mb-5 text-xs font-medium text-ink-faint">
+            Milestone {MILESTONES.length} of {MILESTONES.length} · {MILESTONES[MILESTONES.length - 1]}
+          </p>
           <div className="page-in">
-            <p className="text-xs font-medium text-ink-faint">
-              Milestone {MILESTONES.length} of {MILESTONES.length} · {MILESTONES[MILESTONES.length - 1]}
-            </p>
-            <h1 className="mt-5 text-title font-semibold text-ink">
-              The last circle is yours to close{shown ? `, ${shown}` : ""}.
-            </h1>
-            <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink">
-              Prepare hardest and rank at the top, and we'll help you land referrals at top MNCs. The offer letter you
-              win yourself.
-            </p>
-            <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">
-              It starts now: your first interview is 15 minutes of practice, with hints on, and you can try a question
-              again. You'll leave with notes on every answer.
-              {strongest && (
-                <>
-                  {" "}
-                  Where your grades are high the questions start{" "}
-                  {gradeStart(strongest.points) === "hard" ? "hard" : "a step harder"} (your {strongest.grade} in{" "}
-                  {strongest.title}), and your answers take it from there.
-                </>
-              )}
-            </p>
-            {practice && <p className="mt-3 text-sm text-ink-soft">{practice}</p>}
-            {firstGoal && (
-              <p className="mt-3 text-sm text-ink-soft">
-                Your first goal is set from what you said you're preparing for
-                {firstGoal.by ? <>, due by <span className="font-medium text-ink">{firstGoal.by}</span></> : null}. Every
-                mixed interview now draws on it.{" "}
-                <Link to={`/goals/${firstGoal.id}`} className="font-medium text-brand hover:underline">
-                  See or change it
-                </Link>
-                .
-              </p>
-            )}
-            {drive && (
-              <p className="mt-3 text-sm text-ink-soft">
-                Today counts down to <span className="font-medium text-ink">{drive.label}</span> (
-                {countdownLabel(daysUntil(drive.date))}) and puts it first as it gets close.
-              </p>
-            )}
-            {declined && (
-              <p className="mt-3 text-xs text-ink-faint">
-                Your progress won't be saved — you can turn that on in Settings any time.
-              </p>
-            )}
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              <Next onClick={startFirst} disabled={create.isPending}>
-                {create.isPending ? "Building your plan…" : "Start my first interview"}
-              </Next>
-              <Skip onClick={() => navigate("/", { replace: true })}>Look around first</Skip>
-            </div>
+            <WelcomeFinish
+              name={name.trim()}
+              rows={rows}
+              words={words}
+              onWords={setWords}
+              notes={notes}
+              ready={Boolean(goTo)}
+              onGo={go}
+              onLater={() => navigate("/", { replace: true })}
+              onFinished={() => setPlayed(true)}
+            />
           </div>
         </div>
         {path}
