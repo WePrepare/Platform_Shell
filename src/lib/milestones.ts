@@ -127,22 +127,25 @@ export function academicsLine(a: { cgpa: string; programme: string; semester: nu
     .join(" · ");
 }
 
+/** Circle 2 says the student is in the right place (the owner, 2026-12-22: "a motivating line"). */
 export function aimLine(role: string): string {
-  return role.trim() ? `Aiming for ${role.trim()}` : "";
+  return role.trim() ? `You're in the right place, future ${role.trim()}` : "You're in the right place";
 }
 
+/**
+ * Circle 3 says what linking does for the student, not a list of what they entered, and never their grades (the
+ * owner, 2026-12-22). True to the modules: M03 reads the coding profiles and asks about the work behind them, and a
+ * GitHub repo is analysed and asked about; "Just getting started" starts the student's topics at the easiest level.
+ */
 export function whereLine(w: {
   handles: Partial<Record<CodingSite, string>>;
   repo: string;
-  graded: readonly { title: string; grade: string }[];
   /** "Just getting started": no coding profile yet (2026-12-22). */
   justStarting?: boolean;
 }): string {
   const sites = [...CODING_SITES.filter((s) => w.handles[s]?.trim()).map((s) => SITE_NAME[s]), ...(w.repo.trim() ? ["GitHub"] : [])];
-  const linked = sites.length ? sites : w.justStarting ? ["Just getting started"] : [];
-  const top = w.graded.slice(0, 2).map((g) => `${g.title} ${g.grade}`);
-  const more = w.graded.length > 2 ? ` +${w.graded.length - 2}` : "";
-  return [linked.join(", "), top.length ? top.join(", ") + more : ""].filter(Boolean).join(" · ");
+  if (sites.length) return `Your interviews will ask about your work on ${sites.length > 1 ? `${sites.slice(0, -1).join(", ")} and ${sites.at(-1)}` : sites[0]}`;
+  return w.justStarting ? "We start from the basics and build up with you" : "";
 }
 
 export function prepLine(p: { goal: number; drive: string | null; touched: boolean }): string {

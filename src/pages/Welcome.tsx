@@ -423,7 +423,7 @@ export function Welcome() {
   const lines = [
     academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated }),
     aimLine(role),
-    whereLine({ handles, repo, graded, justStarting }),
+    whereLine({ handles, repo, justStarting }),
     prepLine({ goal, drive: drive?.label ?? null, touched: done || key === "rhythm" || key === "consent" || drives.length > 0 }),
     done ? OFFER_LINE : "",
   ];
