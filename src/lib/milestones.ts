@@ -1,10 +1,10 @@
 /**
- * What the welcome's five circles say, and what it reads off a resume to fill them (2026-12-22).
+ * What the welcome's pass says at each milestone, and what it reads off a resume to fill them (2026-12-22).
  *
- * The founders asked that a student "actually see what he is entering": each circle the student has
- * reached shows, under it, what they told us there (their CGPA, the role they're aiming for, the profiles
+ * The founders asked that a student "actually see what he is entering": each milestone the student has
+ * reached shows on the pass what they told us there (their CGPA, the role they're aiming for, the profiles
  * they linked and their best grades, their pace). These are the pure parts, so they can be tested without a
- * browser: the screens are in `pages/Welcome.tsx` and `ui/MilestonePath.tsx`.
+ * browser: the screens are in `pages/Welcome.tsx` and `ui/CandidatePass.tsx`.
  */
 import type { Course, Curriculum } from "@ai/m04";
 
@@ -115,7 +115,7 @@ export function bestGrades(
     .sort((a, b) => b.points - a.points || a.title.localeCompare(b.title));
 }
 
-/* ── the line under each circle ─────────────────────────────────────────── */
+/* ── the line for each milestone ─────────────────────────────────────────── */
 
 export function academicsLine(a: { cgpa: string; programme: string; semester: number | null; graduated: boolean }): string {
   return [
