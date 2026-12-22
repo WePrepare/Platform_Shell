@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: the pilot video S1E05, plus drafts that staff
- * see until a person re-checks their source (S1E01, S2E07, S4E05, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S2E07, S4E05, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -136,6 +136,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
     title: "When things break",
     episodes: [
       {
+        code: "S5E04",
+        title: "Charged twice?",
+        concept: "Idempotency",
+        draft: true,
+        video: {
+          src: "/media/S5E04.mp4",
+          poster: "/media/S5E04_poster.jpg",
+          blurb:
+            "Idempotency keys, told through Stripe's engineering blog post on designing robust and predictable APIs with idempotency. Voiceover and captions. A draft: its source has not been re-checked by a person yet. 86 seconds.",
+          seconds: 86,
+        },
+      },
+      {
         code: "S5E05",
         title: "When 25 million fans tap at once",
         concept: "Traffic spikes and pre-scaling",
@@ -151,7 +164,6 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
       { code: "S5E01", title: "43 seconds that became 24 hours", concept: "Failover" },
       { code: "S5E02", title: "Retrying makes it worse", concept: "Retries, backoff with jitter" },
       { code: "S5E03", title: "Stop calling the thing that's down", concept: "Circuit breakers" },
-      { code: "S5E04", title: "Charged twice?", concept: "Idempotency" },
       { code: "S5E06", title: "Fail gracefully, not completely", concept: "Graceful degradation" },
       { code: "S5E07", title: "The saga that Uber moved away from", concept: "Sagas vs a consistent database" },
       { code: "S5E09", title: "Break it on purpose", concept: "Chaos engineering" },
