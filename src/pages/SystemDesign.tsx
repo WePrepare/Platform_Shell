@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: the pilot video S1E05, plus drafts that staff
- * see until a person re-checks their source (S1E01, S2E07, S4E05, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -121,11 +121,23 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 50,
         },
       },
+      {
+        code: "S4E07",
+        title: "When one key gets all the traffic",
+        concept: "Hot keys and hot partitions",
+        draft: true,
+        video: {
+          src: "/media/S4E07.mp4",
+          poster: "/media/S4E07_poster.jpg",
+          blurb:
+            "Hot partitions and request coalescing, told through Discord's post \"How Discord Stores Trillions of Messages\" (Mar 2023). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 89 seconds.",
+          seconds: 89,
+        },
+      },
       { code: "S4E01", title: "When one database isn't enough", concept: "Sharding" },
       { code: "S4E02", title: "Add a server without moving everything", concept: "Consistent hashing" },
       { code: "S4E03", title: "Never lose an item in the cart", concept: "Consistency models" },
       { code: "S4E04", title: "How do you number a billion tweets?", concept: "Unique IDs" },
-      { code: "S4E07", title: "When one key gets all the traffic", concept: "Hot keys and hot partitions" },
       { code: "S4E08", title: "Counting without touching the disk", concept: "Bloom filters" },
       { code: "S4E09", title: "Design the data first", concept: "Data modelling" },
       { code: "S4E10", title: "Capstone: match riders and drivers", concept: "Redraw it on the canvas" },
