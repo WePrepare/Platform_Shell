@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: S1E05 (the pilot, rebuilt with the reel kit), plus drafts that staff
- * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E08, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -111,7 +111,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 88,
         },
       },
-      { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
+      {
+        code: "S1E07",
+        title: "Can one database pair run a stock broker?",
+        concept: "One master, one replica",
+        draft: true,
+        video: {
+          src: "/media/S1E07.mp4",
+          poster: "/media/S1E07_poster.jpg",
+          blurb:
+            "One primary and one replica, told through Zerodha's post on running Console's databases on PostgreSQL (22 Apr 2021). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 83 seconds.",
+          seconds: 83,
+        },
+      },
       {
         code: "S1E08",
         title: "Capstone: draw version 0",
