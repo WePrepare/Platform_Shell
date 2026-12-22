@@ -1,5 +1,5 @@
 /**
- * The welcome's five circles (src/lib/milestones.ts): what is read off a resume, and the line under each circle.
+ * The welcome's five milestones (src/lib/milestones.ts): what is read off a resume, and the line for each milestone.
  *
  *   npm test
  */
@@ -100,7 +100,7 @@ const graded = bestGrades({ C1: "A", C2: "O", C3: "", X9: "Q" }, (c) => titles.g
 check("best grade first; blanks and letters off the scale dropped", graded.map((g) => `${g.title} ${g.grade}`), ["Data Structures O", "Programming A"]);
 check("O and A+ start hard, A harder, the rest as asked", [1, 0.9, 0.8, 0.7].map(gradeStart), ["hard", "hard", "harder", null]);
 
-// ── the line under each circle ────────────────────────────────────────────
+// ── the line for each milestone ────────────────────────────────────────────
 check(
   "academics",
   academicsLine({ cgpa: "8.42", programme: "B.Tech CSE", semester: 5, graduated: false }),

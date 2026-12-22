@@ -3,10 +3,9 @@
  *
  * ── The founders' path ──────────────────────────────────────────────────────
  * The welcome walks the story the website's home page tells: academically qualified, come across
- * WePrepare, tell us where you are, have us handle your prep, your first offer letter. Five hand-drawn
- * circles along the bottom of the screen (`ui/MilestonePath.tsx`) show the milestones reached so far,
- * one at a time, and under each what the student entered there, so they can see what they are giving us
- * and what it adds up to.
+ * WePrepare, tell us where you are, have us handle your prep, your first offer letter. A candidate
+ * pass (`ui/CandidatePass.tsx`) builds itself beside the questions: each answer is written onto it and a
+ * hole is punched for each milestone done, so they can see what they are giving us and what it adds up to.
  *
  *   1  Academically qualified   their resume: we read their name, CGPA and links, and they confirm them
  *                                with their programme and semester.
@@ -28,8 +27,8 @@
  * default (2026-10-13). Each step is saved as it is left, so a refresh resumes (2026-11-22).
  *
  * ── Nothing is skipped (2026-12-22) ─────────────────────────────────────────
- * The founders: "dont let them skip ... through this we aim to build trust". Every answer shows under its
- * circle, so "Next" waits until a step is answered and says what is still needed (`lib/milestones.ts`,
+ * The founders: "dont let them skip ... through this we aim to build trust". Every answer shows on the
+ * pass, so "Next" waits until a step is answered and says what is still needed (`lib/milestones.ts`,
  * `stillNeeded`): the resume and CGPA, the coding profiles, this semester's courses, the grades and the
  * pace. The role is the one step they left skippable. Two answers stay answers: "No drives yet", and
  * declining consent, which has to be free to refuse. A resume M01 cannot read (or M01 down) is not a dead end: the fields are then filled by hand. The role becomes the first goal in M22. And it ends IN the product: the first interview.
@@ -85,15 +84,12 @@ import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
 import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
 import { DrivePicker } from "../ui/DrivePicker";
-import { MilestonePath } from "../ui/MilestonePath";
+import { CandidatePass } from "../ui/CandidatePass";
 import { WelcomeFinish, type OwnWords, type SheetSection } from "../ui/WelcomeFinish";
-
-/** Room under every step for the path, which is fixed to the bottom of the screen. */
-const UNDER_PATH = "pb-60 sm:pb-64";
 
 function Step({ milestone, children }: { milestone: number; children: ReactNode }) {
   return (
-    <div className={`mx-auto w-full max-w-xl pt-6 ${UNDER_PATH}`}>
+    <div className="mx-auto w-full max-w-xl pb-16">
       <p className="text-xs font-medium text-ink-faint">
         Milestone {milestone + 1} of {MILESTONES.length} · {MILESTONES[milestone]}
       </p>
@@ -135,8 +131,6 @@ const GOAL_WAIT_MS = 12_000;
 const READING = new Set(["queued", "parsing"]);
 /** What M04 accepts as a CGPA (router.ProfileIn). */
 const CGPA = /^\d{1,3}(\.\d{1,2})?%?$/;
-/** What the last circle says: the team's offer, never a promise of an offer letter. */
-const OFFER_LINE = "Referrals for the students who prepare hardest";
 
 /** A programme the college has published no curriculum for (yet). */
 const OTHER = "other";
@@ -440,9 +434,7 @@ export function Welcome() {
     aimLine(role),
     whereLine({ handles, repo, justStarting }),
     prepLine({ goal, drive: drive?.label ?? null, touched: done || key === "rhythm" || key === "consent" || drives.length > 0 }),
-    done ? OFFER_LINE : "",
   ];
-  const path = <MilestonePath reached={done ? MILESTONES.length - 1 : MILESTONE_OF[key]} lines={lines} finished={done} />;
   const satCodes = new Set(sat.map((s) => s.course.code));
   const extra = [...new Set([...added, ...Object.keys(grades).filter((c) => !satCodes.has(c))])].filter((c) => index.has(c));
   const resumeState =
@@ -535,7 +527,7 @@ export function Welcome() {
     };
     return (
       <>
-        <div className={`mx-auto w-full max-w-3xl pt-6 ${UNDER_PATH}`}>
+        <div className="mx-auto w-full max-w-3xl pt-6 pb-16">
           <p className="mb-2 text-xs font-medium text-ink-faint">
             Milestone {MILESTONES.length} of {MILESTONES.length} · {MILESTONES[MILESTONES.length - 1]}
           </p>
@@ -557,7 +549,6 @@ export function Welcome() {
             />
           </div>
         </div>
-        {path}
       </>
     );
   }
@@ -1040,10 +1031,13 @@ export function Welcome() {
 
   return (
     <>
-      <Step milestone={MILESTONE_OF[key]}>
-        <div key={key}>{body}</div>
-      </Step>
-      {path}
+      {/* The pass stays mounted from step to step, so it drops in once. */}
+      <div className="cp-layout">
+        <CandidatePass name={name} reached={MILESTONE_OF[key]} lines={lines} />
+        <Step milestone={MILESTONE_OF[key]}>
+          <div key={key}>{body}</div>
+        </Step>
+      </div>
     </>
   );
 }

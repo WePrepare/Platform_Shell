@@ -3,8 +3,7 @@
  *
  * The founders' story, the same one the website's home page tells: academically qualified, come across
  * WePrepare, tell us where you are, have us handle your prep, your first offer letter. Each step belongs to
- * one milestone, and the path at the bottom of the screen shows the milestones reached so far, one circle at a
- * time, each with what the student entered under it (`ui/MilestonePath.tsx`, `lib/milestones.ts`).
+ * one milestone, and the candidate pass shows what the student entered at each (`ui/CandidatePass.tsx`, `lib/milestones.ts`).
  *
  * Progress is "milestone n of 5", and five never changes. It used to be "Step n of N", where N moved when a
  * programme was picked on the first step ("Step 1 of 5", then "Step 2 of 4": 20 Dec live run, row 1); the
