@@ -107,13 +107,19 @@ check(
   "CGPA 8.42 · B.Tech CSE · Semester 5",
 );
 check("academics, nothing said yet", academicsLine({ cgpa: "", programme: "", semester: null, graduated: false }), "");
-check("aim", aimLine(" Backend developer "), "Aiming for Backend developer");
+check("aim", aimLine(" Backend developer "), "You're in the right place, future Backend developer");
+check("aim, no role yet", aimLine("  "), "You're in the right place");
 check(
-  "where you are",
-  whereLine({ handles: { leetcode: "v", codechef: " " }, repo: "https://github.com/v/r", graded: [...graded, { title: "OS", grade: "B" }, { title: "CN", grade: "B" }] }),
-  "LeetCode, GitHub · Data Structures O, Programming A +2",
+  "where you are: what linking does, never the grades",
+  whereLine({ handles: { leetcode: "v", codechef: " " }, repo: "https://github.com/v/r" }),
+  "Your interviews will ask about your work on LeetCode and GitHub",
 );
-check("where you are, nothing yet", whereLine({ handles: {}, repo: "", graded: [] }), "");
+check(
+  "three linked",
+  whereLine({ handles: { leetcode: "v", codeforces: "v" }, repo: "https://github.com/v/r" }),
+  "Your interviews will ask about your work on LeetCode, Codeforces and GitHub",
+);
+check("where you are, nothing yet", whereLine({ handles: {}, repo: "" }), "");
 check("prep, before the pace is picked", prepLine({ goal: 3, drive: null, touched: false }), "");
 check("prep", prepLine({ goal: 1, drive: "TCS Digital", touched: true }), "1 session a week · TCS Digital next");
 
@@ -139,11 +145,11 @@ check("one profile is enough", stillNeeded("profiles", { ...blank, handles: { co
 check("a repo alone is enough", stillNeeded("profiles", { ...blank, repo: "https://github.com/v/r" }), []);
 check("nothing linked", stillNeeded("profiles", blank), ['a coding profile, a GitHub repo, or "Just getting started"']);
 check("just getting started is an answer", stillNeeded("profiles", { ...blank, justStarting: true }), []);
-check("where you are, just getting started", whereLine({ handles: {}, repo: "", graded: [], justStarting: true }), "Just getting started");
+check("where you are, just getting started", whereLine({ handles: {}, repo: "", justStarting: true }), "We start from the basics and build up with you");
 check(
   "a profile linked says the profile, not 'just getting started'",
-  whereLine({ handles: { leetcode: "v" }, repo: "", graded: [], justStarting: true }),
-  "LeetCode",
+  whereLine({ handles: { leetcode: "v" }, repo: "", justStarting: true }),
+  "Your interviews will ask about your work on LeetCode",
 );
 check("no course ticked", stillNeeded("courses", blank), ["at least one course"]);
 check("a list still loading asks nothing yet", stillNeeded("courses", { ...blank, coursesLoaded: false }), []);

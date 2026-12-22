@@ -255,7 +255,7 @@ export function SystemDesign() {
                           type="button"
                           onClick={() => setWatching(e)}
                           aria-label={`Watch ${e.code}: ${e.title}`}
-                          className={`${face} bg-black shadow-md transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none`}
+                          className={`${face} bg-black shadow-md transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}
                         >
                           <img src={e.video!.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
                           <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />

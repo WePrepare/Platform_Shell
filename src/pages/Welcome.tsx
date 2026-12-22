@@ -75,7 +75,6 @@ import {
   bestGrades,
   cgpaFrom,
   gradeScale,
-  gradeStart,
   handlesFromLinks,
   prepLine,
   satCourses,
@@ -87,6 +86,7 @@ import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
 import { DrivePicker } from "../ui/DrivePicker";
 import { MilestonePath } from "../ui/MilestonePath";
+import { WelcomeFinish, type OwnWords, type SheetSection } from "../ui/WelcomeFinish";
 
 /** Room under every step for the path, which is fixed to the bottom of the screen. */
 const UNDER_PATH = "pb-60 sm:pb-64";
@@ -190,6 +190,8 @@ export function Welcome() {
   // The pace is chosen, not defaulted: the 3 a fresh profile holds is nobody's answer.
   const [paceChosen, setPaceChosen] = useState(false);
   const [resumeId, setResumeId] = useState<string | undefined>();
+  // The last page: three answers in the student's own words, and where Go leads once the stamp has played.
+  const [words, setWords] = useState<OwnWords>({ self: "", weprepare: "", help: "" });
   // What was last sent to M03, so going back and forward doesn't send it twice.
   const sentHandles = useRef("");
   const sentRepo = useRef("");
@@ -233,6 +235,8 @@ export function Welcome() {
     if (saved.drives.length) setDrives(saved.drives);
     setGoal(saved.weekly_goal);
     if (saved.reminder_time) setReminder(saved.reminder_time);
+    const own = saved.own_words ?? {};
+    setWords({ self: own.self ?? "", weprepare: own.weprepare ?? "", help: own.help ?? "" });
   }, [profile.data]);
 
   /* ── the resume: read, then confirmed ─────────────────────────────────────── */
@@ -408,6 +412,17 @@ export function Welcome() {
     }
   };
 
+  /** Go: the student has checked the sheet; their own words are saved. The stamp and the promise play next. */
+  const go = () => {
+    const own = Object.fromEntries(
+      Object.entries(words)
+        .map(([k, v]) => [k, v.trim()])
+        .filter(([, v]) => v),
+    ) as Partial<OwnWords>;
+    save.mutate({ own_words: own });
+  };
+
+  /** Yes to the first interview: it is built, and its plan opens. Not built before the student says yes. */
   const startFirst = () =>
     create.mutate(
       { ...FIRST_INTERVIEW },
@@ -423,7 +438,7 @@ export function Welcome() {
   const lines = [
     academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated }),
     aimLine(role),
-    whereLine({ handles, repo, graded, justStarting }),
+    whereLine({ handles, repo, justStarting }),
     prepLine({ goal, drive: drive?.label ?? null, touched: done || key === "rhythm" || key === "consent" || drives.length > 0 }),
     done ? OFFER_LINE : "",
   ];
@@ -463,65 +478,83 @@ export function Welcome() {
   const resumeNote = (what: string, value: string) =>
     fromResume.has(what) && value.trim() ? <span className="ml-1.5 text-2xs font-normal text-brand">from your resume</span> : null;
 
-  /* ── 5 · your first offer letter: into the product ─────────────────────── */
+  /* ── 5 · your first offer letter: an A4 sheet of everything, a cross-check, Go, the stamp, the promise ── */
   if (done) {
-    const practice = known && semester !== null ? coursePracticeLine(curriculum.data, courses) : null;
-    const strongest = graded.find((g) => gradeStart(g.points));
+    const degree = read.data?.entities?.education?.find((e) => e.degree)?.degree;
+    const cgpaShown = CGPA.test(cgpa.trim()) ? cgpa.trim() : "";
+    const termShown = graduated ? "Graduated" : semester !== null ? `Semester ${semester}` : "";
+    const longDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const sites = CODING_SITES.filter((s) => handles[s]?.trim()).map((s) => `${SITE_NAME[s]}: ${handles[s]!.trim()}`);
+    const courseNames = (known && semester !== null ? courses : []).map((code) => index.get(code)?.title ?? code);
+    const sections: SheetSection[] = [
+      {
+        milestone: 0,
+        title: MILESTONES[0],
+        rows: [
+          ["Resume", parsed ? `Read${degree ? `: ${degree}` : ""}` : resumeId ? "Added" : ""],
+          ["Programme", programmeName],
+          ["Semester", termShown],
+          ["CGPA", cgpaShown],
+        ],
+      },
+      {
+        milestone: 1,
+        title: MILESTONES[1],
+        rows: [
+          ["Aiming for", role.trim() || "Not chosen yet"],
+          ["First goal", firstGoal ? `Set from that aim${firstGoal.by ? `, due by ${firstGoal.by}` : ""}` : ""],
+        ],
+      },
+      {
+        milestone: 2,
+        title: MILESTONES[2],
+        rows: [
+          ["Coding profiles", sites.length ? sites.join(" · ") : justStarting ? "Just getting started" : ""],
+          ["GitHub repository", repo.trim()],
+          ["This semester", courseNames.join(" · ")],
+          ["Grades you gave", graded.map((g) => `${g.title} ${g.grade}`).join(" · ")],
+        ],
+      },
+      {
+        milestone: 3,
+        title: MILESTONES[3],
+        rows: [
+          ["Drives", drives.map((d) => `${d.label}, ${longDate(d.date)}`).join(" · ") || "None yet"],
+          ["Pace", `${goal} session${goal === 1 ? "" : "s"} a week`],
+          ["Reminder", reminder ? `Every day at ${reminder}` : ""],
+          ["Your progress", declined ? "Not saved (you can turn it on in Settings)" : "Saved"],
+        ],
+      },
+    ];
+    // Edit: back to the first step of that milestone; finishing it again brings the sheet back.
+    const editMilestone = (m: number) => {
+      const i = steps.findIndex((k) => MILESTONE_OF[k] === m);
+      setDone(false);
+      setStep(Math.max(0, i));
+      window.scrollTo({ top: 0 });
+    };
     return (
       <>
-        <div className={`mx-auto w-full max-w-xl pt-6 ${UNDER_PATH}`}>
+        <div className={`mx-auto w-full max-w-3xl pt-6 ${UNDER_PATH}`}>
+          <p className="mb-2 text-xs font-medium text-ink-faint">
+            Milestone {MILESTONES.length} of {MILESTONES.length} · {MILESTONES[MILESTONES.length - 1]}
+          </p>
+          <p className="mb-5 text-[0.9375rem] text-ink-soft">
+            Here is everything you told us, on one sheet. Check it, and change anything that isn't right.
+          </p>
           <div className="page-in">
-            <p className="text-xs font-medium text-ink-faint">
-              Milestone {MILESTONES.length} of {MILESTONES.length} · {MILESTONES[MILESTONES.length - 1]}
-            </p>
-            <h1 className="mt-5 text-title font-semibold text-ink">
-              The last circle is yours to close{shown ? `, ${shown}` : ""}.
-            </h1>
-            <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink">
-              Prepare hardest and rank at the top, and we'll help you land referrals at top MNCs. The offer letter you
-              win yourself.
-            </p>
-            <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft">
-              It starts now: your first interview is 15 minutes of practice, with hints on, and you can try a question
-              again. You'll leave with notes on every answer.
-              {strongest && (
-                <>
-                  {" "}
-                  Where your grades are high the questions start{" "}
-                  {gradeStart(strongest.points) === "hard" ? "hard" : "a step harder"} (your {strongest.grade} in{" "}
-                  {strongest.title}), and your answers take it from there.
-                </>
-              )}
-            </p>
-            {practice && <p className="mt-3 text-sm text-ink-soft">{practice}</p>}
-            {firstGoal && (
-              <p className="mt-3 text-sm text-ink-soft">
-                Your first goal is set from what you said you're preparing for
-                {firstGoal.by ? <>, due by <span className="font-medium text-ink">{firstGoal.by}</span></> : null}. Every
-                mixed interview now draws on it.{" "}
-                <Link to={`/goals/${firstGoal.id}`} className="font-medium text-brand hover:underline">
-                  See or change it
-                </Link>
-                .
-              </p>
-            )}
-            {drive && (
-              <p className="mt-3 text-sm text-ink-soft">
-                Today counts down to <span className="font-medium text-ink">{drive.label}</span> (
-                {countdownLabel(daysUntil(drive.date))}) and puts it first as it gets close.
-              </p>
-            )}
-            {declined && (
-              <p className="mt-3 text-xs text-ink-faint">
-                Your progress won't be saved — you can turn that on in Settings any time.
-              </p>
-            )}
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              <Next onClick={startFirst} disabled={create.isPending}>
-                {create.isPending ? "Building your plan…" : "Start my first interview"}
-              </Next>
-              <Skip onClick={() => navigate("/", { replace: true })}>Look around first</Skip>
-            </div>
+            <WelcomeFinish
+              name={name.trim()}
+              subtitle={[programmeName, termShown, cgpaShown && `CGPA ${cgpaShown}`].filter(Boolean).join(" · ")}
+              sections={sections}
+              words={words}
+              onWords={setWords}
+              onEdit={editMilestone}
+              onGo={go}
+              onStart={startFirst}
+              starting={create.isPending}
+              onHome={() => navigate("/", { replace: true })}
+            />
           </div>
         </div>
         {path}

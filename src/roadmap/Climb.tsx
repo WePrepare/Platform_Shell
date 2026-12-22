@@ -238,7 +238,6 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
   useEffect(() => {
     const el = root.current!;
     const ctx = canvas.current!.getContext("2d");
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const leaves = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), s: 3 + Math.random() * 6, v: 0.01 + Math.random() * 0.025, p: Math.random() * 7 }));
     const left = Math.min(...LAYOUT.map((l) => l.x));
     const right = Math.max(...LAYOUT.map((l) => l.x + l.w));
@@ -274,7 +273,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
         if (spot) view[open + 1] = { x: l.x + spot[0], y: view[open + 1].y, s: view[open + 1].s * 1.4 };
       }
 
-      shown.current = still ? goal.current : shown.current + (goal.current - shown.current) * (1 - Math.exp(-dt * 5));
+      shown.current += (goal.current - shown.current) * (1 - Math.exp(-dt * 5));
       const p = clamp(shown.current, 0, LAST);
       const i = Math.min(LAST - 1, Math.floor(p));
       const t = smooth(clamp((p - i - 0.12) / 0.76, 0, 1));
@@ -283,7 +282,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
       const lift = i ? 1 - 0.34 * Math.sin(Math.PI * t) : 1; // pull back a little between islands
       const to = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, s: Math.exp(Math.log(a.s) * (1 - t) + Math.log(b.s) * t) * lift, shift: card };
 
-      if (!cam || still) cam = { ...to };
+      if (!cam) cam = { ...to };
       const k = 1 - Math.exp(-dt * 8);
       cam.x += (to.x - cam.x) * k;
       cam.y += (to.y - cam.y) * k;
@@ -296,7 +295,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
         const e = cloudEls.current[n];
         if (e) e.style.transform = `translate(${(c.x - cam!.x * c.depth) * 0.45 + W * 0.2}px, ${(c.y - cam!.y * c.depth) * 0.45 + H * 0.45}px) scale(${c.s})`;
       });
-      near.current!.style.opacity = String(still ? 0 : Math.sin(Math.PI * t));
+      near.current!.style.opacity = String(Math.sin(Math.PI * t));
 
       const at = p < 0.5 ? -1 : Math.min(LAST - 1, Math.round(p) - 1);
       if (at !== live.current.focus) {
@@ -321,7 +320,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
           c.height = H;
         }
         ctx.clearRect(0, 0, W, H);
-        if (!still) {
+        {
           const time = now / 1000;
           ctx.fillStyle = at < 0 ? "#1d9e75" : live.current.colours[at];
           ctx.globalAlpha = 0.28;
@@ -345,7 +344,7 @@ export function Climb({ progress, states, here, openId, onOpen, colours, inSylla
   useEffect(() => {
     const was = before.current;
     before.current = states;
-    if (was === states || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (was === states) return;
     LAYOUT.forEach((l, r) =>
       l.stops.forEach((s, i) => {
         if (states[s.id] !== "covered" || was[s.id] === "covered") return;
