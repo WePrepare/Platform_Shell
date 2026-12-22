@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: the pilot video S1E05, plus drafts that staff
- * see until a person re-checks their source (S1E01, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -72,7 +72,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 89,
         },
       },
-      { code: "S1E02", title: "How does a name become a machine?", concept: "DNS, TCP/UDP, HTTP" },
+      {
+        code: "S1E02",
+        title: "How does a name become a machine?",
+        concept: "DNS, TCP/UDP, HTTP",
+        draft: true,
+        video: {
+          src: "/media/S1E02.mp4",
+          poster: "/media/S1E02_poster.jpg",
+          blurb:
+            "DNS, told through Cloudflare's launch of its 1.1.1.1 resolver (1 Apr 2018). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 87 seconds.",
+          seconds: 87,
+        },
+      },
       { code: "S1E03", title: "Why three ways to ask for the same data?", concept: "REST, gRPC, GraphQL" },
       { code: "S1E06", title: "What does 99.9% really cost you?", concept: "Latency, throughput, the nines" },
       { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
