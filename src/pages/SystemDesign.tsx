@@ -2,8 +2,9 @@
  * `/system-design`: the System Design IRL series (M08's story track).
  *
  * One concept per episode, told through how a real company met a real problem.
- * Only what exists is shown as out: the pilot video S1E05, and S4E05 (a draft
- * until a person re-checks its source). Every season without an episode out
+ * Only what exists is shown as out: the pilot video S1E05, plus drafts that staff
+ * see until a person re-checks their source (S1E01, S2E07, S4E05, S5E05; made with the reel kit
+ * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
  * 18 waiting on a source).
@@ -48,6 +49,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
     title: "How the internet serves you",
     episodes: [
       {
+        code: "S1E01",
+        title: "You tap Order. What actually happens?",
+        concept: "The request journey",
+        draft: true,
+        video: {
+          src: "/media/S1E01.mp4",
+          poster: "/media/S1E01_poster.jpg",
+          blurb:
+            "The journey of one request, told through Zomato Engineering's post on New Year's Eve 2023 (29 Feb 2024). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 78 seconds.",
+          seconds: 78,
+        },
+      },
+      {
         code: "S1E05",
         title: "How many messages is a lot?",
         concept: "Back-of-envelope estimation",
@@ -58,12 +72,36 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 89,
         },
       },
-      { code: "S1E01", title: "You tap Order. What actually happens?", concept: "The request journey" },
       { code: "S1E02", title: "How does a name become a machine?", concept: "DNS, TCP/UDP, HTTP" },
       { code: "S1E03", title: "Why three ways to ask for the same data?", concept: "REST, gRPC, GraphQL" },
       { code: "S1E06", title: "What does 99.9% really cost you?", concept: "Latency, throughput, the nines" },
       { code: "S1E07", title: "Can one database pair run a stock broker?", concept: "One master, one replica" },
       { code: "S1E08", title: "Capstone: draw version 0", concept: "Redraw it on the canvas" },
+    ],
+  },
+  {
+    season: 2,
+    title: "Your first scale-up",
+    episodes: [
+      {
+        code: "S2E07",
+        title: "Remembering the answer",
+        concept: "Caching",
+        draft: true,
+        video: {
+          src: "/media/S2E07.mp4",
+          poster: "/media/S2E07_poster.jpg",
+          blurb:
+            "Look-aside caching and the thundering herd, told through Facebook's paper \"Scaling Memcache at Facebook\" (NSDI 2013). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 83 seconds.",
+          seconds: 83,
+        },
+      },
+      { code: "S2E01", title: "A famous site runs on very few servers. How?", concept: "Vertical vs horizontal scaling" },
+      { code: "S2E02", title: "Who decides which server gets your request?", concept: "Load balancing" },
+      { code: "S2E05", title: "Rows or documents: how Discord chose", concept: "SQL vs NoSQL" },
+      { code: "S2E06", title: "The index that costs you consistency", concept: "Indexing and transactions" },
+      { code: "S2E08", title: "Bringing the video closer", concept: "CDN" },
+      { code: "S2E09", title: "Capstone: scale the v0", concept: "Redraw it on the canvas" },
     ],
   },
   {
@@ -93,17 +131,44 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
       { code: "S4E10", title: "Capstone: match riders and drivers", concept: "Redraw it on the canvas" },
     ],
   },
+  {
+    season: 5,
+    title: "When things break",
+    episodes: [
+      {
+        code: "S5E05",
+        title: "When 25 million fans tap at once",
+        concept: "Traffic spikes and pre-scaling",
+        draft: true,
+        video: {
+          src: "/media/S5E05.mp4",
+          poster: "/media/S5E05_poster.jpg",
+          blurb:
+            "Pre-scaling and game days, told through Hotstar's AWS re:Invent 2019 slides on 25 million concurrent viewers. Voiceover and captions. A draft: its source has not been re-checked by a person yet. 82 seconds.",
+          seconds: 82,
+        },
+      },
+      { code: "S5E01", title: "43 seconds that became 24 hours", concept: "Failover" },
+      { code: "S5E02", title: "Retrying makes it worse", concept: "Retries, backoff with jitter" },
+      { code: "S5E03", title: "Stop calling the thing that's down", concept: "Circuit breakers" },
+      { code: "S5E04", title: "Charged twice?", concept: "Idempotency" },
+      { code: "S5E06", title: "Fail gracefully, not completely", concept: "Graceful degradation" },
+      { code: "S5E07", title: "The saga that Uber moved away from", concept: "Sagas vs a consistent database" },
+      { code: "S5E09", title: "Break it on purpose", concept: "Chaos engineering" },
+      { code: "S5E10", title: "One regex took down the internet", concept: "Learning from a postmortem" },
+    ],
+  },
 ];
 
 /**
  * The shelves a viewer sees. A draft (its source not yet re-checked by a person) is for staff to review, not
  * for students: Season 4 showed students a "Draft" tile (21 Dec live run, #89), where every other module keeps
- * a draft back until it is approved. A season is on the shelf when it has an episode out for this viewer.
+ * a draft back until it is approved. A student sees a draft episode as one that isn't out yet: its tile stays,
+ * without the video or the "Draft" mark. A season is on the shelf when it has an episode out for this viewer.
  */
 function shelvesFor(staff: boolean) {
-  return SHELVES.map((sh) => ({ ...sh, episodes: sh.episodes.filter((e) => staff || !e.draft) })).filter((sh) =>
-    sh.episodes.some((e) => e.video),
-  );
+  const forViewer = (e: Episode): Episode => (staff || !e.draft ? e : { code: e.code, title: e.title, concept: e.concept });
+  return SHELVES.map((sh) => ({ ...sh, episodes: sh.episodes.map(forViewer) })).filter((sh) => sh.episodes.some((e) => e.video));
 }
 
 
