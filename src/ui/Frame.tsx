@@ -374,9 +374,11 @@ export function Frame({
     document.title = where ? `${where} · WePrepare` : "WePrepare";
   }, [where]);
 
-  // Cmd+K / Ctrl+K anywhere; "/" when not already typing.
+  // Cmd+K / Ctrl+K anywhere; "/" when not already typing. Not in a focus screen (24 Dec audit, A24): the room
+  // removes its distractions and their shortcuts, so "/" typed into an answer can't open a menu over it.
   const [palette, setPalette] = useState(false);
   useEffect(() => {
+    if (focus) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const typing = isTypingTarget(event.target);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -394,12 +396,13 @@ export function Frame({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_PALETTE, onOpen);
     };
-  }, []);
+  }, [focus]);
 
   const navigate = useNavigate();
   const [shortcuts, setShortcuts] = useState(false);
   const openShortcuts = useCallback(() => setShortcuts(true), []);
-  useShortcuts(openShortcuts, !palette && !shortcuts);
+  // The keyboard shortcuts (go to a page, open the list) stay off in a focus screen too (A24).
+  useShortcuts(openShortcuts, !focus && !palette && !shortcuts);
   // The rail folds to icons only; the choice is remembered.
   const [folded, setFolded] = useState(() => {
     try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
@@ -699,6 +702,9 @@ export function Frame({
                 </div>
               )}
               {focus && candidateIdOf(session) && <RoomKeyLink candidate={candidateIdOf(session)} />}
+              {/* A24: a focus screen keeps only what the interview needs; search, colours, the theme switch and
+                  the way to Settings wait until it's over (the student's theme itself is kept). */}
+              {!focus && (
               <button
                 type="button"
                 data-tour="search"
@@ -709,6 +715,8 @@ export function Frame({
                 <span className="flex-1 text-left">Search or jump to...</span>
                 <span className="kbd">{MOD}K</span>
               </button>
+              )}
+              {!focus && (
               <div className="ml-auto flex items-center gap-1.5 md:ml-2">
                 <button
                   type="button"
@@ -745,6 +753,7 @@ export function Frame({
                   </Link>
                 )}
               </div>
+              )}
             </div>
           </header>
 
