@@ -227,7 +227,7 @@ export function WelcomeFinish({
           {/* Always laid out, so the promise above doesn't move when the choice appears. */}
           <div className={`wf-choice ${choice ? "wf-on" : ""}`} aria-hidden={!choice}>
             <p className="wf-choice-q">Your first interview is ready when you are.</p>
-            <p className="wf-choice-d">15 minutes of practice, with hints on. You'll leave with notes on every answer.</p>
+            <p className="wf-choice-d">10 minutes of practice, with hints on. You'll leave with notes on every answer.</p>
             <div className="wf-choice-buttons">
               <button type="button" onClick={onStart} disabled={!choice || starting} className="bg-brand-gradient inline-flex h-11 items-center rounded-xl px-7 text-sm font-semibold text-white shadow-glow disabled:opacity-50">
                 {starting ? "Building your first interview…" : "Start my first interview"}

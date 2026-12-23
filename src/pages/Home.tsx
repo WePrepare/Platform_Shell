@@ -50,6 +50,9 @@ import {
   api,
   Icon,
   STATE_LABEL,
+  ServiceDown,
+  count,
+  formatMinutes,
   SkeletonCards,
   candidateIdOf,
   isStaff,
@@ -97,25 +100,22 @@ import { JOURNEY, type Stage } from "../lib/journey";
 import { checkpointIds } from "../roadmap";
 import {
   GOAL_OPTIONS,
-  bestStreak,
-  currentStreak,
   measuredOverTime,
-  practiceDays,
   practised as answeredIn,
   readGoal,
-  recentDays,
   thisWeek,
+  weeksKept,
   writeGoal,
 } from "../lib/practice";
 import { AiKeyNotice } from "../ui/AiKeyNotice";
-import { Flame } from "../ui/Frame";
 import { dayKey, instant } from "../lib/practice";
 
 /* ─────────────────────────── small visual parts ─────────────────────────── */
 
 function greeting(): string {
   const h = new Date().getHours();
-  if (h < 5) return "Up late";
+  // Not "Up late" (24 Dec audit, A35): a greeting doesn't judge when someone practises.
+  if (h < 5) return "Hello";
   if (h < 12) return "Good morning";
   if (h < 17) return "Good afternoon";
   return "Good evening";
@@ -196,8 +196,9 @@ const STATE_FILL: Record<string, string> = {
 
 const LIVE_STATUSES = new Set(["live", "paused"]);
 
-/** The gentlest real start: 15 minutes of Practice — hints on, a retry allowed. */
-const FIRST_INTERVIEW = "/mock?minutes=15&mode=practice";
+/** The gentlest real start: 10 minutes of Practice, hints on, a retry allowed (24 Dec audit, A43; /mock accepts 10
+ *  from Mock_Interview_Engine's audit/phase0 on). */
+const FIRST_INTERVIEW = "/mock?minutes=10&mode=practice";
 
 /* ────────────────────────────── the cards ─────────────────────────────── */
 
@@ -279,19 +280,28 @@ function FocusCard({
           Practise for <span className="text-gradient">{drive.label}</span>
         </>
       ),
-      body: drive.drive_id
-        ? "An interview planned from what this drive asks for — the closest thing to the real one you can sit today."
-        : "Your drive is close. A full interview today — and pick the drive in Settings to plan from what it asks for.",
+      // Copy that agrees with the date (24 Dec audit, A35 and S6's small part): never "a full interview today" the
+      // night before, never "close" four weeks out, and no Settings hint once the drive is already here.
+      body:
+        driveDays === 0
+          ? "Your drive is today. A short warm-up at most: you know more than you think."
+          : driveDays === 1
+            ? "Your drive is tomorrow. One easy round, or rest. Sleep is part of the plan."
+            : drive.drive_id
+              ? "An interview planned from what this drive asks for: the closest thing to the real one you can sit today."
+              : driveDays! <= 14
+                ? "Your drive is close. A full interview in its format is the best use of today."
+                : `${driveDays} days to go. An interview in its format each week keeps you ready.`,
       cta: "Practise for this drive",
       to: driveLink,
       icon: "building",
-      why: "Your nearest drive comes first while it's two weeks away or closer.",
+      why: "Your nearest drive comes first while it's a month away or closer.",
     };
   } else if (!practised) {
     focus = {
       eyebrow: "Start here",
       title: "Take your first interview",
-      body: "15 minutes of practice: hints on, and you can try a question again. You leave with notes on every answer — where your reasoning held, and where it stopped.",
+      body: "10 minutes of practice: hints on, and you can try a question again. You leave with notes on every answer — where your reasoning held, and where it stopped.",
       cta: "Start my first interview",
       to: FIRST_INTERVIEW,
       icon: "mic",
@@ -325,7 +335,7 @@ function FocusCard({
     focus = {
       eyebrow: "Today's focus",
       title: "Keep your momentum",
-      body: "One interview today keeps your streak and gives your skill graph new evidence to work with.",
+      body: "One interview today counts toward your week and gives your skill graph new evidence to work with.",
       cta: "Start an interview",
       to: "/mock",
       icon: "mic",
@@ -459,12 +469,12 @@ function WhatYouGetCard() {
           </div>
         </li>
         <li>
-          <p className="text-sm font-medium text-ink">A streak that counts real days</p>
-          <div className="mt-2.5 flex gap-1" aria-hidden>
-            {Array.from({ length: 7 }, (_, i) => (
+          <p className="text-sm font-medium text-ink">A week at the pace you choose</p>
+          <div className="mt-2.5 flex gap-2" aria-hidden>
+            {Array.from({ length: 5 }, (_, i) => (
               <span
                 key={i}
-                className={`h-4 flex-1 rounded-[4px] ${i === 6 ? "bg-brand" : "border border-line bg-surface-sunken"}`}
+                className={`h-4 w-4 rounded-full ${i < 3 ? "bg-brand" : "border-2 border-dashed border-line-strong"}`}
               />
             ))}
           </div>
@@ -487,86 +497,47 @@ function HabitCard({
   const saveProfile = useSaveProfile(candidate);
   const [picked, setGoal] = useState<number | null>(null);
   const goal = picked ?? profile?.weekly_goal ?? readGoal();
-  const days = useMemo(() => practiceDays(sessions), [sessions]);
-  const streak = currentStreak(days);
-  const best = bestStreak(days);
+  // The week the student chose, not a daily streak (24 Dec audit, A37b, the owner's decision): rest days are part
+  // of the plan, a missed week is never a failure, and weeks kept only ever add up.
   const week = thisWeek(sessions);
-  const strip = recentDays(days, 14);
+  const kept = weeksKept(sessions, goal);
+  const left = Math.max(0, goal - week);
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <CardLabel icon="calendar">Practice streak</CardLabel>
-          {streak > 0 ? (
-            <p className="mt-3 flex items-center gap-2">
-              <span className="text-reported">
-                <Flame lit size={26} />
-              </span>
-              <span className="text-4xl font-semibold tracking-tight text-ink" data-numeric>
-                {streak}
-              </span>
-              <span className="text-sm text-ink-faint">day{streak === 1 ? "" : "s"}</span>
-            </p>
-          ) : (
-            // Zero is an invitation, not a score.
-            <p className="mt-3 flex items-center gap-2.5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl border border-dashed border-line-strong text-ink-faint">
-                <Flame lit={false} size={20} />
-              </span>
-              <span className="text-lg leading-tight font-semibold text-ink">
-                Start a streak
-                <span className="block text-xs font-normal text-ink-faint">one interview today</span>
-              </span>
-            </p>
-          )}
-          {best > 0 && (
-            <p className="mt-1 text-xs text-ink-faint">Best: {best} day{best === 1 ? "" : "s"}</p>
-          )}
-        </div>
-        <div className="relative grid place-items-center">
-          <Ring value={week} of={goal} />
-          {/* Past the goal it says so; "4/3" read as a counting bug. */}
-          <span className="absolute text-center leading-tight">
-            {week >= goal ? (
-              <>
-                <span className="flex items-center justify-center gap-0.5 text-lg font-semibold text-ink" data-numeric>
-                  {week}
-                  <Icon name="check" size={14} className="text-confirmed" />
-                </span>
-                <span className="block text-[0.625rem] text-ink-faint">goal met</span>
-              </>
-            ) : (
-              <>
-                <span className="block text-lg font-semibold text-ink" data-numeric>
-                  {week}
-                  <span className="text-ink-faint">/{goal}</span>
-                </span>
-                <span className="block text-[0.625rem] text-ink-faint">this week</span>
-              </>
-            )}
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-5 flex gap-1" aria-label="The last 14 days">
-        {strip.map((day) => (
+      <CardLabel icon="calendar">Your week</CardLabel>
+      <div className="mt-4 flex items-center gap-2" role="img" aria-label={`${Math.min(week, goal)} of ${goal} practice sessions this week`}>
+        {Array.from({ length: goal }, (_, i) => (
           <span
-            key={day.key}
-            title={`${day.date.toDateString()}${day.practised ? " — practised" : ""}`}
-            className={`h-6 flex-1 rounded-[5px] ${
-              day.practised ? "bg-brand" : "border border-line bg-surface-sunken"
-            } ${day.key === strip[strip.length - 1]!.key ? "ring-1 ring-brand-line ring-offset-0" : ""}`}
+            key={i}
+            // A02: a kept week is earned, so its dots take the earned ink; a week under way keeps the brand.
+            className={`h-4 w-4 rounded-full ${i < week ? (left === 0 ? "bg-earned" : "bg-brand") : "border-2 border-dashed border-line-strong"}`}
           />
         ))}
+        {week > goal && (
+          <span className="text-xs font-medium text-ink-soft" data-numeric>
+            +{week - goal}
+          </span>
+        )}
       </div>
-      <p className="mt-2 flex justify-between text-[0.6875rem] text-ink-faint">
-        <span>2 weeks ago</span>
-        <span>today</span>
+      <p className="mt-3 text-2xl font-semibold tracking-tight text-ink" data-numeric>
+        {Math.min(week, goal)} of {goal}
+        <span className="ml-2 text-sm font-normal text-ink-soft">practice sessions</span>
       </p>
+      <p className="mt-1 text-sm text-ink-soft">
+        {left === 0 ? <span className="font-medium text-earned">Week kept.</span> : `${left} more to keep your week.`}
+      </p>
+      {kept > 0 && (
+        <p className="mt-3 text-sm text-ink" data-numeric>
+          <span className="font-semibold">
+            {kept} week{kept === 1 ? "" : "s"} kept
+          </span>
+          <span className="text-ink-faint"> · since you joined</span>
+        </p>
+      )}
 
       <div className="mt-5 flex items-center gap-2 border-t border-line pt-4">
-        <span className="text-xs text-ink-faint">Weekly goal</span>
+        <span className="text-xs text-ink-faint">Sessions a week</span>
         <div className="ml-auto flex gap-1">
           {GOAL_OPTIONS.map((option) => (
             <button
@@ -587,9 +558,7 @@ function HabitCard({
           ))}
         </div>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-faint">
-        Miss a day and the streak starts again. What you've learnt doesn't.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-faint">Rest days are part of the plan. A missed week takes nothing away.</p>
     </Card>
   );
 }
@@ -727,7 +696,8 @@ function LastInterviewCard({ sessions, className = "" }: { sessions: SessionSumm
           </p>
           <p className="mt-0.5 text-xs text-ink-faint">
             {report.data
-              ? `${questions.length} question${questions.length === 1 ? "" : "s"} · ${Math.max(1, Math.round(report.data.minutes_used))} of ${report.data.minutes_planned} min`
+              // A07: the length on its own, never a fraction of the chosen one ("2 of 10 min" reads as a mark).
+              ? `${count(questions.length, "question")} · ${formatMinutes(Math.max(1, Math.round(report.data.minutes_used)))}`
               : "Reading the notes…"}
           </p>
           {counts.length > 0 && (
@@ -926,7 +896,8 @@ function MilestonesCard({ candidate, sessions }: { candidate: string; sessions: 
             key={m.id}
             title={m.earned ? `${m.title} — ${m.detail}` : `Not yet: ${m.detail}`}
             className={`grid h-10 w-10 place-items-center rounded-xl ${
-              m.earned ? "bg-reported-soft text-reported" : "border border-dashed border-line text-ink-faint/60"
+              // A02: earned ink, not "Partly correct"'s amber.
+              m.earned ? "bg-earned-soft text-earned" : "border border-dashed border-line text-ink-faint/60"
             }`}
           >
             <Icon name={m.earned ? "star" : "minus"} size={16} />
@@ -1399,6 +1370,51 @@ function Platform({ staff = false }: { staff?: boolean }) {
 
 /* ─────────────────────────────── the page ─────────────────────────────── */
 
+/**
+ * The More fold (24 Dec audit, A34): Today in AI, courses, the goal, the skill graph, the question bank and the
+ * cohort, under the student's own next step. Closed for a student's first seven days, open after; once the
+ * student opens or closes it, that choice is kept.
+ */
+const MORE_KEY = "wp:today-more";
+function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children: ReactNode }) {
+  const first = sessions.reduce<number | null>((min, s) => {
+    const t = s.started_at ? Date.parse(s.started_at) : NaN;
+    return Number.isFinite(t) && (min === null || t < min) ? t : min;
+  }, null);
+  const settled = first !== null && Date.now() - first > 7 * 86_400_000;
+  const [open, setOpen] = useState<boolean>(() => {
+    try {
+      const kept = localStorage.getItem(MORE_KEY);
+      if (kept === "open") return true;
+      if (kept === "closed") return false;
+    } catch {
+      /* storage blocked: fall back to the default */
+    }
+    return settled;
+  });
+  return (
+    <details
+      className="mt-7"
+      open={open}
+      onToggle={(e) => {
+        const now = (e.currentTarget as HTMLDetailsElement).open;
+        setOpen(now);
+        try {
+          localStorage.setItem(MORE_KEY, now ? "open" : "closed");
+        } catch {
+          /* fine: it just isn't remembered */
+        }
+      }}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 border-t border-line pt-5 text-sm font-medium text-ink-soft hover:text-ink">
+        <Icon name={open ? "chevronUp" : "chevronDown"} size={15} />
+        {open ? "Less" : "More: Today in AI, your courses, your goal, your skill graph and question bank"}
+      </summary>
+      <div className="mt-5 space-y-5">{children}</div>
+    </details>
+  );
+}
+
 function TodayInAiCard() {
   const edition = useEdition(null);
   const latest = edition.data;
@@ -1408,11 +1424,11 @@ function TodayInAiCard() {
   }).format(new Date(latest.date));
 
   return (
-    <section aria-labelledby="today-in-ai" className="panel mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+    <section aria-labelledby="today-in-ai" className="panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div className="min-w-0">
         <h2 id="today-in-ai" className="text-sm font-semibold text-ink">Today in AI</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          {lead ? <>{date} edition · {lead.headline}</> : edition.isPending ? "Loading the latest briefing…" : "Browse the AI research briefings."}
+          {lead ? <>{date} edition · {lead.headline}</> : edition.isPending ? "Loading the latest briefing…" : edition.isError ? "Today's briefing isn't answering right now. It comes back by itself." : "Browse the AI research briefings."}
         </p>
       </div>
       <Link to={m09Paths.today()} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand hover:underline">
@@ -1462,10 +1478,12 @@ export function Home() {
         {/* A quick start for people who already know the way, on a laptop
             only: the focus card has the button a new student needs, and a
             phone has the Interview tab in thumb reach. */}
+        {/* A quiet link, not a second filled button: the next-step card holds the page's one primary action
+            (24 Dec audit, A34). */}
         {practised && (
           <Link
             to="/mock"
-            className="hidden h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-line-strong lg:inline-flex"
+            className="hidden items-center gap-1.5 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline lg:inline-flex"
           >
             <Icon name="plus" size={15} />
             New interview
@@ -1483,58 +1501,81 @@ export function Home() {
       ) : (
         <Nudges candidate={candidate} profile={profile.data} />
       )}
-      <TodayInAiCard />
+      {/* Today in AI moved into the More fold, below the student's own next step (24 Dec audit, A34). Warnings
+          (the key, the nudges, a talk waiting) stay above and never fold. */}
 
       {history.isLoading ? (
         <SkeletonCards label="Loading your day" cards={3} className="mt-7" />
+      ) : history.isError ? (
+        // A91 (24 Dec audit): a failed read is not a first day. Without the history Today can't say what's
+        // next or how the week stands, so it says that, and shows only what doesn't depend on it.
+        <div className="mt-7 grid items-start gap-5 lg:grid-cols-3">
+          <ServiceDown
+            className="lg:col-span-3"
+            feature="Your interviews"
+            title="Your interviews didn't load just now"
+            stillWorks="Today can't show your week or your next step until they do. Nothing is lost, and your courses and drive are below."
+            onRetry={() => history.refetch().then((r) => !r.isError)}
+          />
+          {/* The goal and the drive share a row, so a lone drive card leaves no two empty columns (live walk). */}
+          <GoalsTodayCard className={nextDrive(profile.data?.drives ?? []) ? "lg:col-span-2" : "lg:col-span-3"} />
+          {nextDrive(profile.data?.drives ?? []) && <CountdownCard profile={profile.data} />}
+          <CoursesCard profile={profile.data} className="lg:col-span-3" />
+        </div>
       ) : !practised ? (
-        // First run: the next step, what it unlocks, and the setup — not five
-        // empty cards. Everything else appears once there is something in it.
-        <div className="stagger mt-7 grid gap-5 lg:grid-cols-3">
-          <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
-          <div className="space-y-5">
-            {nextDrive(profile.data?.drives ?? []) && <CountdownCard profile={profile.data} />}
+        // First run (24 Dec audit, A34): only the next step and the week. The rest waits in a closed fold.
+        <>
+          <div className="stagger mt-7 grid items-start gap-5 lg:grid-cols-3">
+            <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
             <WhatYouGetCard />
           </div>
-          {/* A goal set before the first interview: what it asks next. Nothing
-              when there is no goal (the card renders nothing). */}
-          <GoalsTodayCard className="lg:col-span-3" />
-          <CoursesCard profile={profile.data} className="lg:col-span-3" />
-          <TogetherStrip />
-        </div>
+          <MoreFold sessions={sessions}>
+            <TodayInAiCard />
+            {/* A goal set before the first interview: what it asks next. Nothing when there is no goal. */}
+            <GoalsTodayCard />
+            <CoursesCard profile={profile.data} />
+            <TogetherStrip />
+          </MoreFold>
+        </>
       ) : (
         // Returning: action · habit, then feedback · deadline, then progress ·
         // rewards, then the week's cohort. Same order down a phone.
         // Round 3 (2026-12-10): the week row ("This week", "Coming up", "Weekly progress") is gone -
         // each fact was already on the page once, in the streak card and the drive card - and cards
         // keep their own height (items-start) instead of stretching into empty boxes.
-        <div className="stagger mt-7 grid items-start gap-5 lg:grid-cols-3">
-          <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
-          <HabitCard candidate={candidate} profile={profile.data} sessions={sessions} />
-          {/* 2026-12-10: the one thing to fix from the last interview, before the week's numbers. */}
-          <OneThingCard sessions={sessions} className="lg:col-span-3" />
-          {/* 2026-12-03: the fortnight's report while it is under a week old (M24) — its headline and
-              its one thing; nothing otherwise. */}
-          <ReportsTodayCard className="lg:col-span-3" />
-          {/* What to practise next, after the one thing and the habit: the
-              student's own courses, ahead of feedback on the last interview. */}
-          <CoursesCard profile={profile.data} className="lg:col-span-3" />
-          {/* 2026-11-13: progress toward the goals the student set (M22) —
-              readiness and the next step, ahead of the whole skill graph. */}
-          <GoalsTodayCard className="lg:col-span-3" />
-          {/* Two stacks, not two rows: the question bank made its row's right side ~370 px taller than
-              the last interview beside it, and the left stood empty (21 Dec live run, #39). */}
-          <div className="space-y-5 lg:col-span-2">
-            <LastInterviewCard sessions={sessions} />
-            <GrowthCard candidate={candidate} />
+        // Returning (24 Dec audit, A34): the next step; the week and what's coming up beside it; the one thing
+        // from the last session; then everything else in a More fold, closed for the first seven days.
+        <>
+          <div className="stagger mt-7 grid items-start gap-5 lg:grid-cols-3">
+            <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
+            <div className="space-y-5">
+              <HabitCard candidate={candidate} profile={profile.data} sessions={sessions} />
+              {/* The drive once on the page, under "Coming up". */}
+              <CountdownCard profile={profile.data} />
+            </div>
+            {/* From your last session: the one thing to fix. */}
+            <OneThingCard sessions={sessions} className="lg:col-span-3" />
+            {/* 2026-12-03: the fortnight's report while it is under a week old (M24); nothing otherwise. */}
+            <ReportsTodayCard className="lg:col-span-3" />
           </div>
-          <div className="space-y-5">
-            <CountdownCard profile={profile.data} />
-            <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
-            <MilestonesCard candidate={candidate} sessions={sessions} />
-          </div>
-          <TogetherStrip />
-        </div>
+          <MoreFold sessions={sessions}>
+            <TodayInAiCard />
+            <CoursesCard profile={profile.data} />
+            <GoalsTodayCard />
+            {/* Two stacks, not two rows (21 Dec live run, #39). */}
+            <div className="grid items-start gap-5 lg:grid-cols-3">
+              <div className="space-y-5 lg:col-span-2">
+                <LastInterviewCard sessions={sessions} />
+                <GrowthCard candidate={candidate} />
+              </div>
+              <div className="space-y-5">
+                <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
+                <MilestonesCard candidate={candidate} sessions={sessions} />
+              </div>
+            </div>
+            <TogetherStrip />
+          </MoreFold>
+        </>
       )}
     </>
   );

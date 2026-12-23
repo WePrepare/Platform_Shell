@@ -4,7 +4,7 @@
  * and TCS Ninja are different interviews — and the date. Used by the welcome
  * step and by Settings, so both save the same shape to M04's profile.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 
 import { Icon } from "@ai/core";
 import type { ProfileDrive } from "@ai/m04";
@@ -20,12 +20,21 @@ function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** A drive typed into the picker but not added yet: the name, and its date if one is set. */
+export type PendingDrive = { label: string; date: string };
+
 export function DrivePicker({
   drives,
   onChange,
+  onPending,
+  addRef,
 }: {
   drives: ProfileDrive[];
   onChange: (drives: ProfileDrive[]) => void;
+  /** Told whenever something is typed but not added, so the page's own button can add it instead of losing it (24 Dec audit, A15). */
+  onPending?: (pending: PendingDrive | null) => void;
+  /** Set to a function that adds the pending drive and returns the new list (null when there is nothing complete to add). */
+  addRef?: MutableRefObject<(() => ProfileDrive[] | null) | null>;
 }) {
   const [q, setQ] = useState("");
   const [company, setCompany] = useState<Company | null>(null);
@@ -35,6 +44,8 @@ export function DrivePicker({
   const search = useCompanySearch(q);
   const variants = useDriveVariants(company?.id);
   const dateRef = useRef<HTMLInputElement>(null);
+  // The list shows only while the company field has focus, so it never stays open over the date (24 Dec audit, A15).
+  const [focused, setFocused] = useState(false);
 
   const companyName = company?.canonical_name ?? typed;
   // Closed once a company is chosen either way — from M15's list or typed. It
@@ -42,7 +53,7 @@ export function DrivePicker({
   // left the list open over the date, and looked like it did nothing.
   const searching = Boolean(q.trim()) && !companyName;
   const results = searching ? (search.data ?? []).slice(0, 6) : [];
-  const open = searching && (results.length > 0 || !search.isLoading);
+  const open = searching && focused && (results.length > 0 || !search.isLoading);
 
   const pick = (c: Company | null) => {
     if (c) setCompany(c);
@@ -51,7 +62,9 @@ export function DrivePicker({
     requestAnimationFrame(() => dateRef.current?.focus());
   };
   const chosen = (variants.data ?? []).find((v) => v.id === variant);
-  const label = companyName ? (chosen ? `${companyName} · ${chosen.name}` : companyName) : "";
+  // A name typed and not picked from the list is still a company: "Add drive" takes it as typed (24 Dec audit, A15).
+  const name = companyName ?? (q.trim() || null);
+  const label = name ? (chosen ? `${name} · ${chosen.name}` : name) : "";
 
   const reset = () => {
     setQ("");
@@ -61,15 +74,20 @@ export function DrivePicker({
     setDate("");
   };
 
-  const add = () => {
-    if (!label || !date) return;
-    onChange(
-      [...drives, { label, date, company_id: company?.id ?? null, drive_id: chosen?.id ?? null }].sort((a, b) =>
-        a.date.localeCompare(b.date),
-      ),
+  const add = (): ProfileDrive[] | null => {
+    if (!label || !date) return null;
+    const next = [...drives, { label, date, company_id: company?.id ?? null, drive_id: chosen?.id ?? null }].sort((a, b) =>
+      a.date.localeCompare(b.date),
     );
+    onChange(next);
     reset();
+    return next;
   };
+  if (addRef) addRef.current = add;
+  useEffect(() => {
+    onPending?.(label ? { label, date } : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [label, date]);
 
   return (
     <div className="space-y-4">
@@ -134,6 +152,8 @@ export function DrivePicker({
                 className={`${input} mt-1.5`}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && q.trim()) {
                     e.preventDefault();
@@ -151,7 +171,11 @@ export function DrivePicker({
             </label>
           )}
           {open ? (
-            <ul className="panel absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto p-1 shadow-raised">
+            // mousedown would take focus from the field and close the list before the click lands.
+            <ul
+              className="panel absolute inset-x-0 top-full z-20 mt-1 max-h-60 overflow-y-auto p-1 shadow-raised"
+              onMouseDown={(e) => e.preventDefault()}
+            >
               {results.map((c) => (
                 <li key={c.id}>
                   <button

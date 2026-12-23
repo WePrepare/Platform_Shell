@@ -9,26 +9,56 @@
       content="WePrepare is interview practice for students preparing for campus placements, with an AI panel that follows up on what you actually said."
     />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="theme-color" content="#07080b" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#f9fafc" media="(prefers-color-scheme: light)" />
-    <!-- The theme before the first paint. The stylesheet arrives in <head>,
-         but lib/theme.ts runs with the module script, after the page has
-         painted once in the light tokens. Same rule: ?theme= wins, then the
-         saved choice, dark by default. -->
+    <!-- The page's own colours, so the browser bar matches before anything loads (A72, 24 Dec audit:
+         #07080b and #f9fafc matched neither theme). Updated when the student switches theme. -->
+    <meta name="theme-color" content="#0c1110" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f8f4" media="(prefers-color-scheme: light)" />
+    <!-- The theme before the first paint, by the same rule as lib/theme.ts: ?theme= wins, then the saved
+         choice, then the system setting, light as the fallback. It used to fall back to dark here while the
+         app fell back to light, so a new visitor on a light system saw a dark flash, then a flip (A72). -->
     <script>
       try {
         var asked = new URLSearchParams(location.search).get("theme");
+        var saved = null;
+        try { saved = localStorage.getItem("ai.theme"); } catch (e) {}
+        var system = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme =
-          asked === "light" || asked === "dark"
-            ? asked
-            : localStorage.getItem("ai.theme") === "light"
-              ? "light"
-              : "dark";
-      } catch (e) {}
+          asked === "light" || asked === "dark" ? asked : saved === "light" || saved === "dark" ? saved : system;
+      } catch (e) {
+        document.documentElement.dataset.theme = "light";
+      }
     </script>
+    <!-- Something to see in the first paint (A72): the page colour and the mark, not a white screen while the
+         app's scripts arrive (11 s on a slow connection on 23 Dec). React replaces it on its first render. -->
+    <style>
+      html { background: #f7f8f4; color: #192d28; }
+      html[data-theme="dark"] { background: #0c1110; color: #eceee8; }
+      #boot { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px;
+        font: 500 15px/1.4 "Albert Sans", system-ui, "Segoe UI", sans-serif; }
+      #boot img { width: 44px; height: auto; }
+      #boot-slow { min-height: 22px; font-weight: 400; font-size: 14px; opacity: 0.75; }
+      #boot-slow a { color: inherit; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" role="status">
+        <img src="/logo.png" alt="" />
+        <span>WePrepare</span>
+        <span id="boot-slow"></span>
+      </div>
+    </div>
+    <script>
+      // Said only if the app is still not here: a slow connection gets words, then a way out (A72).
+      setTimeout(function () {
+        var slow = document.getElementById("boot-slow");
+        if (slow) slow.textContent = "Still loading. Slow connection?";
+      }, 4000);
+      setTimeout(function () {
+        var slow = document.getElementById("boot-slow");
+        if (slow) slow.innerHTML = 'Still loading. <a href="">Reload</a>';
+      }, 10000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

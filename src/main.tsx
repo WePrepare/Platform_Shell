@@ -425,6 +425,10 @@ function useInRoom(): boolean {
   // ordinary page, and a student on it needs the menu to go anywhere else.
   const gd = useGroupDiscussionStatus(location.pathname === "/gd");
   if (sid) return !notes && status !== "ended";
+  // A21 (24 Dec audit): quiet on the plan too (the tour offer opened over "Start the interview") and in a timed
+  // aptitude section, where a bubble costs the student seconds.
+  if (/^\/mock\/[0-9a-f-]{36}\/plan$/.test(location.pathname)) return true;
+  if (/^\/oa\/attempt\/[^/]+$/.test(location.pathname)) return true;
   if (/^\/viva\/[^/]+$/.test(location.pathname)) return !/^\/viva\/(new|progress)$/.test(location.pathname);
   return isM09Room(location.pathname) || (location.pathname === "/gd" && !gd.offline);
 }

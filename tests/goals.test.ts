@@ -29,9 +29,13 @@ check("the next drive skips past ones and takes the soonest", nextDrive(drives, 
 check("no upcoming drive is null", nextDrive([{ label: "Past", date: "2026-09-30" }], today), null);
 
 const at = (d: string) => ({ started_at: `${d}T10:00:00`, status: "ended" });
-const earned = milestones([at("2026-10-01"), at("2026-10-02"), at("2026-10-03"), { started_at: null, status: "planned" }], 0);
+const earned = milestones([at("2026-10-01"), at("2026-10-02"), at("2026-10-03"), { started_at: null, status: "planned" }], 0, 3);
 check("first interview earned", earned.find((m) => m.id === "first")?.earned, true);
-check("three days running earned", earned.find((m) => m.id === "streak3")?.earned, true);
+// Weeks, not days in a row (24 Dec audit, A37b): three sessions in one week at a pace of 3 keeps the week.
+check("a week kept at the chosen pace is earned", earned.find((m) => m.id === "week1")?.earned, true);
+check("the same week at a pace of 5 is not kept yet", milestones([at("2026-10-01"), at("2026-10-02"), at("2026-10-03")], 0, 5).find((m) => m.id === "week1")?.earned, false);
+// Pressing Start earns nothing (A89/CL50): an interview opened with no answer doesn't count.
+check("an opened interview with no answer earns no milestone", milestones([{ started_at: "2026-10-01T10:00:00", status: "ended", answers: 0 }], 0, 3).find((m) => m.id === "first")?.earned, false);
 check("five interviews shows progress, planned sessions not counted", earned.find((m) => m.id === "five")?.progress, [3, 5]);
 check("no solid topic yet", earned.find((m) => m.id === "solid")?.earned, false);
 

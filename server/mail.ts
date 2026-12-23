@@ -18,7 +18,9 @@ export interface CodeDeliveryOptions {
  * the AWS role), else through SMTP when SMTP_HOST is set; keep the current outbox delivery when neither is.
  * Either transport falls back to the outbox when a send fails.
  */
-export function createCodeDelivery(options: CodeDeliveryOptions): (email: string, code: string) => Promise<void> | void {
+export function createCodeDelivery(
+  options: CodeDeliveryOptions,
+): (email: string, code: string) => Promise<void | false> | void {
   const env = options.env ?? process.env;
   const host = env.SMTP_HOST?.trim();
   const mailFrom = env.MAIL_FROM?.trim();
@@ -61,6 +63,9 @@ export function createCodeDelivery(options: CodeDeliveryOptions): (email: string
     } catch (error) {
       (options.warn ?? console.warn)(`[auth] email delivery failed to ${recipient}: ${(error as Error).message}`);
       fallback(recipient, code);
+      // A86 (24 Dec audit, Codex CX37): a configured mail server that refused is a failed send, not a sent code.
+      // The outbox copy stays for an operator; the student is told to try again instead of searching spam.
+      return false;
     }
   };
 }

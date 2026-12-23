@@ -114,6 +114,28 @@ export function thisWeek(sessions: PracticeSession[], today = new Date()): numbe
   }).length;
 }
 
+/**
+ * Weeks kept (24 Dec audit, A37b, the owner's decision): a week, Monday to Sunday in the student's own time,
+ * counts when it holds at least `goal` practised sessions. The count only ever adds a week: a missed week is
+ * simply not counted, never a failure, and nothing earlier is taken away. The week a student joined counts if
+ * it was kept, and is not shown otherwise. This week counts once it is kept.
+ * Known gap: a past week is judged against today's goal; keeping each week's own goal needs it stored (M04).
+ */
+export function weeksKept(sessions: PracticeSession[], goal: number, today = new Date()): number {
+  const perWeek = new Map<string, number>();
+  const end = dayKey(today);
+  for (const s of sessions) {
+    if (!practised(s)) continue;
+    const day = instant(s.started_at!);
+    if (dayKey(day) > end) continue;
+    const monday = dayKey(addDays(day, -((day.getDay() + 6) % 7)));
+    perWeek.set(monday, (perWeek.get(monday) ?? 0) + 1);
+  }
+  let kept = 0;
+  for (const count of perWeek.values()) if (count >= goal) kept += 1;
+  return kept;
+}
+
 /* ── the weekly goal: the student's own number, kept in this browser ─────── */
 
 const GOAL_KEY = "ai.weeklyGoal";

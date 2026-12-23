@@ -93,4 +93,75 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
   assert.equal(here.data.get(PENDING), undefined);
 }
 
+// 24 Dec audit, A83 (Codex CX36): where a draft is kept is said, never implied.
+{
+  const here = browser();
+  const acct = account();
+  const store = createPracticeStore(here, acct.remote);
+  let calls = 0;
+  store.subscribe(() => calls++);
+  store.setItem("buf:a:python", "x");
+  assert.equal(store.where("buf:a:python"), "device");
+  await settle();
+  assert.equal(store.where("buf:a:python"), "account");
+  assert.ok(calls > 0);
+}
+
+// A refused send: on this device only, and Retry sends it when the account is back.
+{
+  const here = browser();
+  const acct = account({}, { down: true });
+  const store = createPracticeStore(here, acct.remote);
+  store.setItem("buf:a:python", "x");
+  await settle();
+  assert.equal(store.where("buf:a:python"), "device");
+  acct.setDown(false);
+  store.retry();
+  await settle();
+  assert.equal(store.where("buf:a:python"), "account");
+  assert.equal(acct.data.get("buf:a:python"), "x");
+}
+
+// Blocked browser storage and a refused send: only in this tab.
+{
+  const memory = new Set<string>();
+  const here = browser();
+  const blocked: Backing = { ...here, set: (k, v) => { memory.add(k); here.data.set(k, v); }, durable: (k) => !memory.has(k) };
+  const store = createPracticeStore(blocked, account({}, { down: true }).remote);
+  store.setItem("buf:a:python", "x");
+  await settle();
+  assert.equal(store.where("buf:a:python"), "tab");
+}
+
+// An older request that finishes last never wins: sends for one key go one at a time, newest last.
+{
+  const here = browser();
+  const landed: string[] = [];
+  const releases: (() => void)[] = [];
+  const slow: Remote = {
+    list: async () => ({}),
+    put: (_k, v) => new Promise<void>((done) => releases.push(() => { landed.push(v); done(); })),
+  };
+  const store = createPracticeStore(here, slow);
+  store.setItem("buf:a:python", "one");
+  store.setItem("buf:a:python", "two");
+  store.setItem("buf:a:python", "three");
+  assert.equal(releases.length, 1, "only one send in flight");
+  releases[0]();
+  await settle();
+  assert.equal(store.where("buf:a:python"), "device", "not saved to the account before the newest text lands");
+  assert.equal(releases.length, 2, "the newest text waits, the middle one is skipped");
+  releases[1]();
+  await settle();
+  assert.deepEqual(landed, ["one", "three"]);
+  assert.equal(store.where("buf:a:python"), "account");
+}
+
+// A guest's drafts are on this device.
+{
+  const store = createPracticeStore(browser(), null);
+  store.setItem("buf:a:python", "x");
+  assert.equal(store.where("buf:a:python"), "device");
+}
+
 console.log("practiceStore: ok");

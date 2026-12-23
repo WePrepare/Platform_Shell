@@ -12,6 +12,7 @@ import {
   gradeScale,
   gradeStart,
   handlesFromLinks,
+  notGraded,
   neededLine,
   prepLine,
   satCourses,
@@ -164,3 +165,17 @@ check("consent stays free to refuse", stillNeeded("consent", blank), []);
 check("the line", neededLine(["your CGPA", "your programme", "your semester"]), "Still needed: your CGPA, your programme and your semester.");
 check("the line, one thing", neededLine(["your name"]), "Still needed: your name.");
 check("the line, nothing", neededLine([]), "");
+
+// 24 Dec audit, A14: "Not graded yet / don't remember" answers the course and counts for nothing.
+check("not graded comes from M04", notGraded({ ...curriculum, not_graded: "NOT_GRADED" } as typeof curriculum), "NOT_GRADED");
+check("an older M04 offers no such answer", notGraded(curriculum), null);
+check(
+  "not graded is never a best grade",
+  bestGrades({ C1: "NOT_GRADED", C2: "O" }, (c) => titles.get(c), gradeScale(curriculum)).map((g) => g.grade),
+  ["O"],
+);
+check(
+  "not graded still answers the course",
+  stillNeeded("grades", { ...blank, gradable: ["C1", "C2"], grades: { C1: "NOT_GRADED", C2: "A" } }),
+  [],
+);

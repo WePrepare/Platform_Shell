@@ -40,13 +40,12 @@ import {
   type Session,
 } from "@ai/core";
 import { useProfile, useProfilePhoto } from "@ai/m04";
-import { SelfPhotoContext, useHistory } from "@ai/m06";
+import { SelfPhotoContext } from "@ai/m06";
 import { HostShellContext, type HostShell, type RailPayload } from "@ai/m15";
 import { openRovix, startTour } from "@ai/m21";
 
 import { readEmail } from "../lib/account";
 import { useSignOut } from "./useSignOut";
-import { currentStreak, practiceDays } from "../lib/practice";
 import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
 import { toggleTheme, useTheme } from "../lib/theme";
 import { AccentButton } from "./AccentPicker";
@@ -171,31 +170,8 @@ function ThemeToggle() {
   );
 }
 
-/**
- * The practice streak, always in view for a student - Duolingo's most
- * effective retention surface is the counter you see before you decide what
- * to do. Counted from sessions M06 recorded as started; nothing estimated.
- */
-function StreakChip() {
-  const history = useHistory(120);
-  const streak = currentStreak(practiceDays(history.data ?? []));
-  if (!history.data) return null;
-  return (
-    <Link
-      to="/"
-      title={streak ? `${streak}-day practice streak` : "No practice streak yet - one interview starts it"}
-      aria-label={streak ? `${streak}-day practice streak` : "No practice streak yet"}
-      className={`flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold ${
-        streak
-          ? "border-reported-line bg-reported-soft text-reported"
-          : "border-line text-ink-faint hover:text-ink-soft"
-      }`}
-    >
-      <Flame lit={streak > 0} />
-      <span data-numeric>{streak}</span>
-    </Link>
-  );
-}
+/* The top bar's daily-streak chip is gone (24 Dec audit, A37b, the owner's decision): the habit is the week the
+   student chose, shown on Today. */
 
 /** A flame, drawn here: core's icon set has no flame, and one icon is not a release. */
 export function Flame({ lit, size = 14 }: { lit: boolean; size?: number }) {
@@ -278,23 +254,6 @@ function AccountCard() {
   );
 }
 
-/** The practice streak, as a small count on Today (same source as the top-bar chip). */
-function StreakBadge() {
-  const session = useSession();
-  return candidateIdOf(session) ? <StreakCount /> : null;
-}
-function StreakCount() {
-  const history = useHistory(120);
-  const streak = currentStreak(practiceDays(history.data ?? []));
-  if (!history.data || streak < 1) return null;
-  return (
-    <span className="rail-badge" title={`${streak}-day practice streak`}>
-      <Flame lit size={11} />
-      {streak}
-    </span>
-  );
-}
-
 function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean; pill: boolean }) {
   return (
     <NavLink
@@ -330,7 +289,6 @@ function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean;
         className={`relative ${active ? "text-rail-ink" : "text-rail-ink-soft group-hover:text-rail-ink"}`}
       />
       <span className="rail-label relative truncate">{item.label}</span>
-      {item.to === "/" && <StreakBadge />}
     </NavLink>
   );
 }
@@ -416,9 +374,11 @@ export function Frame({
     document.title = where ? `${where} · WePrepare` : "WePrepare";
   }, [where]);
 
-  // Cmd+K / Ctrl+K anywhere; "/" when not already typing.
+  // Cmd+K / Ctrl+K anywhere; "/" when not already typing. Not in a focus screen (24 Dec audit, A24): the room
+  // removes its distractions and their shortcuts, so "/" typed into an answer can't open a menu over it.
   const [palette, setPalette] = useState(false);
   useEffect(() => {
+    if (focus) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const typing = isTypingTarget(event.target);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -436,12 +396,13 @@ export function Frame({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_PALETTE, onOpen);
     };
-  }, []);
+  }, [focus]);
 
   const navigate = useNavigate();
   const [shortcuts, setShortcuts] = useState(false);
   const openShortcuts = useCallback(() => setShortcuts(true), []);
-  useShortcuts(openShortcuts, !palette && !shortcuts);
+  // The keyboard shortcuts (go to a page, open the list) stay off in a focus screen too (A24).
+  useShortcuts(openShortcuts, !focus && !palette && !shortcuts);
   // The rail folds to icons only; the choice is remembered.
   const [folded, setFolded] = useState(() => {
     try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
@@ -741,6 +702,9 @@ export function Frame({
                 </div>
               )}
               {focus && candidateIdOf(session) && <RoomKeyLink candidate={candidateIdOf(session)} />}
+              {/* A24: a focus screen keeps only what the interview needs; search, colours, the theme switch and
+                  the way to Settings wait until it's over (the student's theme itself is kept). */}
+              {!focus && (
               <button
                 type="button"
                 data-tour="search"
@@ -751,6 +715,8 @@ export function Frame({
                 <span className="flex-1 text-left">Search or jump to...</span>
                 <span className="kbd">{MOD}K</span>
               </button>
+              )}
+              {!focus && (
               <div className="ml-auto flex items-center gap-1.5 md:ml-2">
                 <button
                   type="button"
@@ -761,7 +727,6 @@ export function Frame({
                   <Icon name="search" size={17} />
                 </button>
                 <span data-tour="corner" className="flex items-center gap-1.5">
-                  {candidateIdOf(session) && <StreakChip />}
                   {/* On a phone the row has room for the picture or the
                       colour picker, not both; colours are in Settings too. */}
                   <span className="hidden sm:contents">
@@ -788,6 +753,7 @@ export function Frame({
                   </Link>
                 )}
               </div>
+              )}
             </div>
           </header>
 

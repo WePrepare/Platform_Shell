@@ -87,7 +87,8 @@ const shell = createShell({
   secret: "test-secret",
   staff: "ops@college.edu:admin",
   domains: "x.edu",
-  deliver: (email, code) => void (sent[email] = code),
+  // bounce@x.edu: a configured mail server that refuses (A86).
+  deliver: (email, code) => (email === "bounce@x.edu" ? false : void (sent[email] = code)),
   auditToken: "audit-token",
   identitySecret: "identity-secret",
   log: (line) => void logged.push(line),
@@ -175,6 +176,10 @@ check(
   [403, "Use an email address ending in @x.edu to sign in.", null],
 );
 check("a code is sent", (await post("/auth/code", { email: "riya@x.edu" })).status, 202);
+// A86 (24 Dec audit): a refused send is never "sent", and asking again isn't held to the 30 s resend wait.
+const bounced = await post("/auth/code", { email: "bounce@x.edu" });
+check("a refused email is not reported as sent", [bounced.status, bounced.json?.detail], [503, "We couldn't send the code just now. Try again in a minute."]);
+check("and it can be asked again at once", (await post("/auth/code", { email: "bounce@x.edu" })).status, 503);
 const wrong = await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] === "000000" ? "111111" : "000000" });
 check("a wrong code is refused with a next step", [wrong.status, wrong.json?.detail], [401, "That code isn't right. Check the six digits and try again."]);
 const verified = await post("/auth/verify", { email: "riya@x.edu", code: sent["riya@x.edu"] });

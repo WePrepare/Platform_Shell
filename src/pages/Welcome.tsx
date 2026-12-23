@@ -74,6 +74,7 @@ import {
   bestGrades,
   cgpaFrom,
   gradeScale,
+  notGraded,
   handlesFromLinks,
   prepLine,
   satCourses,
@@ -84,16 +85,36 @@ import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
 import { aimValue, whereValue } from "../lib/candidatePass";
 import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
 import { CoursePicker } from "../ui/CoursePicker";
-import { DrivePicker } from "../ui/DrivePicker";
+import { DrivePicker, type PendingDrive } from "../ui/DrivePicker";
 import { CandidatePass } from "../ui/CandidatePass";
 import { WelcomeFinish, type OwnWords, type SheetSection } from "../ui/WelcomeFinish";
 
-function Step({ milestone, cheer, children }: { milestone: number; cheer: string; children: ReactNode }) {
+function Step({
+  milestone,
+  cheer,
+  onBack,
+  children,
+}: {
+  milestone: number;
+  cheer: string;
+  /** The step before, with every answer kept (24 Dec audit, A84: no step had a way back). */
+  onBack?: () => void;
+  children: ReactNode;
+}) {
   return (
     <div className="wl-panel">
       <span className="wl-ghost" aria-hidden="true">
         {milestone + 1}
       </span>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-3 inline-flex h-9 items-center gap-1.5 rounded-lg pr-2 text-sm text-ink-soft hover:text-ink"
+        >
+          <Icon name="arrowRight" size={15} className="rotate-180" /> Back
+        </button>
+      )}
       <p className="wl-chip">
         Milestone {milestone + 1} of {MILESTONES.length} · {MILESTONES[milestone]}
       </p>
@@ -128,8 +149,9 @@ function Skip({ onClick, children = "Skip for now" }: { onClick: () => void; chi
 const field =
   "mt-1.5 block h-11 w-full rounded-lg border border-line bg-surface px-3 text-[0.9375rem] text-ink outline-none focus:border-brand";
 
-/** The gentlest real start, and what Today's "Start my first interview" opens too. */
-const FIRST_INTERVIEW = { minutes: 15, mode: "practice" } as const;
+/** The gentlest real start, and what Today's "Start my first interview" opens too. Ten minutes, not 15
+ *  (24 Dec audit, A43): session one should be easy to finish; the planner still keeps one full question. */
+const FIRST_INTERVIEW = { minutes: 10, mode: "practice" } as const;
 /** How long the last step waits for M22 to set the first goal before moving on without it. */
 const GOAL_WAIT_MS = 12_000;
 /** M01 is still reading the file: ask again shortly. */
@@ -189,6 +211,9 @@ export function Welcome() {
   // The pace is chosen, not defaulted: the 3 a fresh profile holds is nobody's answer.
   const [paceChosen, setPaceChosen] = useState(false);
   const [resumeId, setResumeId] = useState<string | undefined>();
+  // A drive typed into the picker but not added: the step's button adds it rather than dropping it (A15).
+  const [pendingDrive, setPendingDrive] = useState<PendingDrive | null>(null);
+  const addDriveRef = useRef<(() => ProfileDrive[] | null) | null>(null);
   // The last page: three answers in the student's own words, and where Go leads once the stamp has played.
   const [words, setWords] = useState<OwnWords>({ self: "", weprepare: "", help: "" });
   // What was last sent to M03, so going back and forward doesn't send it twice.
@@ -237,6 +262,24 @@ export function Welcome() {
     const own = saved.own_words ?? {};
     setWords({ self: own.self ?? "", weprepare: own.weprepare ?? "", help: own.help ?? "" });
   }, [profile.data]);
+
+  // Each step opens at its top, its heading focused (24 Dec audit, A12): leaving a long step kept the scroll
+  // position, so the grades step opened mid-list with its heading off screen.
+  const firstShown = useRef(true);
+  useEffect(() => {
+    if (firstShown.current) {
+      firstShown.current = false;
+      return;
+    }
+    // Instant, not the page's smooth scroll: a smooth scroll from the bottom of a long step was cut short as the
+    // next step rendered, and the step opened part-way down (24 Dec live walk; A66: navigation is instant).
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const heading = document.querySelector<HTMLElement>(".wl-panel h1, .wf-a4 h1, h1");
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+    }
+  }, [step, done]);
 
   /* ── the resume: read, then confirmed ─────────────────────────────────────── */
 
@@ -319,6 +362,7 @@ export function Welcome() {
   const known = curricula.data?.find((c) => c.id === curriculumId);
   const index = courseIndex(curriculum.data);
   const scale = gradeScale(curriculum.data);
+  const ungraded = notGraded(curriculum.data);
   const graded = bestGrades(grades, (code) => index.get(code)?.title, scale);
   const drive = nextDrive(drives);
 
@@ -351,9 +395,14 @@ export function Welcome() {
    * saved. M04 keeps the fields it is not sent and never un-stamps a welcome,
    * so a draft is safe; coming back resumes from it (the seeding above).
    */
-  const next = () => {
-    save.mutate(answers());
+  const next = (overrides: Partial<ReturnType<typeof answers>> = {}) => {
+    save.mutate({ ...answers(), ...overrides });
     setStep(at + 1);
+  };
+  /** One step back, answers kept and saved (A84). */
+  const back = () => {
+    save.mutate(answers());
+    setStep(Math.max(0, at - 1));
   };
 
   /** The handles go to M03, which reads the public profiles in the background; the repo starts its analysis. */
@@ -428,7 +477,8 @@ export function Welcome() {
       {
         // Straight to the plan: the student sees what they'll be asked, then starts.
         onSuccess: (created) => navigate(`/mock/${created.id}/plan`, { replace: true }),
-        onError: () => navigate(`/mock?minutes=${FIRST_INTERVIEW.minutes}&mode=${FIRST_INTERVIEW.mode}`, { replace: true }),
+        // /mock reads only 15, 30 or 45 from the address, so the fallback asks for the nearest it understands.
+        onError: () => navigate(`/mock?minutes=15&mode=${FIRST_INTERVIEW.mode}`, { replace: true }),
       },
     );
 
@@ -438,7 +488,13 @@ export function Welcome() {
     academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated }),
     aimValue(role),
     whereValue({ handles, repo, justStarting }),
-    prepLine({ goal, drive: drive?.label ?? null, touched: done || key === "rhythm" || key === "consent" || drives.length > 0 }),
+    // The pace only once it has been chosen (A13: the pass said "3 sessions a week" before anyone picked a pace).
+    prepLine({
+      goal,
+      paceChosen: paceChosen || done,
+      drive: drive?.label ?? null,
+      touched: done || key === "rhythm" || key === "consent" || drives.length > 0,
+    }),
   ];
   const satCodes = new Set(sat.map((s) => s.course.code));
   const extra = [...new Set([...added, ...Object.keys(grades).filter((c) => !satCodes.has(c))])].filter((c) => index.has(c));
@@ -528,7 +584,7 @@ export function Welcome() {
       const i = steps.findIndex((k) => MILESTONE_OF[k] === m);
       setDone(false);
       setStep(Math.max(0, i));
-      window.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0, behavior: "instant" });
     };
     return (
       <>
@@ -665,7 +721,7 @@ export function Welcome() {
           </div>
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={next} disabled={needed.length > 0}>
+          <Next onClick={() => next()} disabled={needed.length > 0}>
             Next
           </Next>
           {stillLine}
@@ -700,9 +756,9 @@ export function Welcome() {
         </label>
         <p className="mt-2 text-xs text-ink-faint">It becomes your first goal, and we plan the way to it.</p>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={next}>Next</Next>
+          <Next onClick={() => next()}>Next</Next>
           {/* The one step the founders left skippable (2026-12-22): a role can be set on Your goals later. */}
-          <Skip onClick={next} />
+          <Skip onClick={() => next()} />
         </div>
       </>
     );
@@ -792,7 +848,7 @@ export function Welcome() {
           )}
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={next} disabled={needed.length > 0}>
+          <Next onClick={() => next()} disabled={needed.length > 0}>
             Next
           </Next>
           {stillLine}
@@ -825,7 +881,7 @@ export function Welcome() {
         </span>
         <select
           aria-label={`Your grade in ${title}`}
-          className="h-9 w-24 shrink-0 rounded-lg border border-line bg-surface px-2 text-sm text-ink outline-none focus:border-brand"
+          className={`h-9 ${ungraded ? "w-auto max-w-[16rem]" : "w-24"} shrink-0 rounded-lg border border-line bg-surface px-2 text-sm text-ink outline-none focus:border-brand`}
           value={grades[code] ?? ""}
           onChange={(e) => setGrades((g) => ({ ...g, [code]: e.target.value }))}
         >
@@ -835,6 +891,8 @@ export function Welcome() {
               {letter}
             </option>
           ))}
+          {/* A14 (the owner's call): an answer, not a skip; it never starts a topic harder or easier. */}
+          {ungraded && <option value={ungraded}>Not graded yet / don't remember</option>}
         </select>
       </li>
     );
@@ -844,6 +902,7 @@ export function Welcome() {
         <p className="mt-2 text-ink-soft">
           Give each grade as it is, good or bad. A low mark is never held against you: your answers decide where each
           subject goes. Where a grade is high, that subject's questions start harder.
+          {ungraded && " No grade yet, or you don't remember it? Choose “Not graded yet”: that subject starts where it would anyway."}
         </p>
         {curriculum.data ? (
           <div className="mt-6 space-y-6">
@@ -877,7 +936,7 @@ export function Welcome() {
           <SkeletonRows label="Loading your courses" rows={5} />
         )}
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <Next onClick={next} disabled={needed.length > 0}>
+          <Next onClick={() => next()} disabled={needed.length > 0}>
             Next
           </Next>
           {stillLine}
@@ -896,6 +955,8 @@ export function Welcome() {
         <div className="mt-6">
           <DrivePicker
             drives={drives}
+            onPending={setPendingDrive}
+            addRef={addDriveRef}
             onChange={(nextDrives) => {
               setDrives(nextDrives);
               const seen = new Map(companies.map((c) => [c.company_id ?? c.name, c]));
@@ -908,8 +969,30 @@ export function Welcome() {
           />
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          {/* "No drives yet" is an answer, not a skip: many students have none on the calendar. */}
-          <Next onClick={next}>{drives.length ? "Next" : "No drives yet"}</Next>
+          {/* A typed drive is added, never dropped (24 Dec audit, A15). "No drives yet" is an answer, not a skip,
+              and reads as a quiet link: a main button that says "No" reads as a refusal. */}
+          {pendingDrive ? (
+            <>
+              <Next
+                onClick={() => {
+                  const added = addDriveRef.current?.();
+                  if (added) next({ drives: added });
+                }}
+                disabled={!pendingDrive.date}
+              >
+                Add {pendingDrive.label} and continue
+              </Next>
+              {!pendingDrive.date && (
+                <p className="min-w-[12rem] flex-1 pl-2 text-sm leading-snug text-ink-faint">
+                  Still needed: the date of the {pendingDrive.label} drive, or clear the name to go on without it.
+                </p>
+              )}
+            </>
+          ) : drives.length ? (
+            <Next onClick={() => next()}>Continue</Next>
+          ) : (
+            <Skip onClick={() => next()}>No drives yet</Skip>
+          )}
         </div>
       </>
     );
@@ -963,7 +1046,7 @@ export function Welcome() {
         )}
         <div className="mt-8 flex flex-wrap items-center gap-2">
           {askConsent ? (
-            <Next onClick={next} disabled={needed.length > 0}>
+            <Next onClick={() => next()} disabled={needed.length > 0}>
               Next
             </Next>
           ) : (
@@ -1018,8 +1101,11 @@ export function Welcome() {
           >
             {grant.isPending || save.isPending || settingGoal ? "Saving…" : "Yes, save my progress"}
           </Next>
+          {/* One pending state for both choices (24 Dec audit, A81): "Not now" stayed clickable while "Yes" was
+              saving, so the sheet could say "not saved" with consent granted. */}
           <Skip
             onClick={() => {
+              if (grant.isPending || save.isPending || settingGoal) return;
               setDeclined(true);
               saveAll();
             }}
@@ -1043,8 +1129,37 @@ export function Welcome() {
         <Step
           milestone={MILESTONE_OF[key]}
           cheer={MILESTONE_OF[key] === 1 ? aimLine(role) : MILESTONE_OF[key] === 2 ? whereLine({ handles, repo, justStarting }) : ""}
+          onBack={at > 0 ? back : undefined}
         >
-          <div key={key}>{body}</div>
+          <div key={key}>
+            {/* A failed save is said where the student is, never only on the pass (24 Dec audit, A13): at the top of
+                the step, because the live walk found it below Next, off screen on the long courses step. */}
+            {(linkProfiles.isError || submitRepo.isError) && (
+              <p role="alert" className="mb-5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                We couldn't save your{" "}
+                {linkProfiles.isError && submitRepo.isError
+                  ? "coding profiles and GitHub repository"
+                  : linkProfiles.isError
+                    ? "coding profiles"
+                    : "GitHub repository"}{" "}
+                just now.
+                <button
+                  type="button"
+                  className="font-medium text-brand underline-offset-2 hover:underline"
+                  onClick={() => {
+                    const clean = Object.fromEntries(
+                      CODING_SITES.map((site) => [site, (handles[site] ?? "").trim()]).filter(([, v]) => v),
+                    );
+                    if (linkProfiles.isError && Object.keys(clean).length) linkProfiles.mutate(clean);
+                    if (submitRepo.isError && repo.trim()) submitRepo.mutate(repo.trim());
+                  }}
+                >
+                  Try again
+                </button>
+              </p>
+            )}
+            {body}
+          </div>
         </Step>
       </div>
     </>

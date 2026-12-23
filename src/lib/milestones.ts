@@ -77,6 +77,16 @@ export function gradeScale(curriculum: Curriculum | undefined): [string, number]
 }
 
 /**
+ * M04's answer for a course with no grade yet, or one the student doesn't remember (24 Dec audit, A14; the
+ * owner's call). It still answers the course, counts for nothing (it is on no scale, so `bestGrades` and M06's
+ * seeding pass over it), and comes from M04 so the shell never spells it. Null from an M04 that predates it.
+ */
+export function notGraded(curriculum: Curriculum | undefined): string | null {
+  const token = (curriculum as (Curriculum & { not_graded?: unknown }) | undefined)?.not_graded;
+  return typeof token === "string" && token ? token : null;
+}
+
+/**
  * The courses a student has already sat that teach something an interview asks, latest semester first:
  * every earlier semester's, or all eight once graduated. These are the ones a grade can start a topic from.
  */
@@ -148,9 +158,12 @@ export function whereLine(w: {
   return w.justStarting ? "We start from the basics and build up with you" : "";
 }
 
-export function prepLine(p: { goal: number; drive: string | null; touched: boolean }): string {
+export function prepLine(p: { goal: number; paceChosen?: boolean; drive: string | null; touched: boolean }): string {
   if (!p.touched) return "";
-  return [`${p.goal} session${p.goal === 1 ? "" : "s"} a week`, p.drive ? `${p.drive} next` : ""].filter(Boolean).join(" · ");
+  // The pace is shown once it is chosen, never the default nobody picked (24 Dec audit, A13). Callers that don't say
+  // (Settings, tests written before) keep the old behaviour.
+  const pace = p.paceChosen === false ? "" : `${p.goal} session${p.goal === 1 ? "" : "s"} a week`;
+  return [pace, p.drive ? `${p.drive} next` : ""].filter(Boolean).join(" · ");
 }
 
 /** What a grade does to its topics, in the student's words: M06's `difficulty.SEED_LEVELS`. */

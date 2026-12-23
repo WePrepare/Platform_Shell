@@ -34,6 +34,11 @@ let current: Theme = read();
 
 function apply(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
+  // The browser's bar takes the page's colour, also when the student's choice differs from the system's
+  // (A72, Canopy): index.html's two theme-color tags only follow the system setting.
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = theme === "dark" ? "#0c1110" : "#f7f8f4";
+  }
 }
 
 export function getTheme(): Theme {
