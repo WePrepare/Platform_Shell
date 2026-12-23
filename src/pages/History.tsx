@@ -10,7 +10,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import { Icon, PageHeader, ServiceDown, SkeletonRows, candidateIdOf, instant, relativeDays, useSession } from "@ai/core";
+import { Icon, PageHeader, ServiceDown, SkeletonRows, candidateIdOf, instant, plural, relativeDays, useSession } from "@ai/core";
 import { useMastery, useTrajectory } from "@ai/m04";
 import { needsWork, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
 
@@ -168,13 +168,14 @@ export function History() {
             <dt className="text-2xl font-semibold tracking-tight text-ink" data-numeric>
               {history.data ? started : "—"}
             </dt>
-            <dd className="text-xs text-ink-faint">interviews with answers</dd>
+            {/* A07: "1 interview", never "1 interviews". */}
+            <dd className="text-xs text-ink-faint">{plural(history.data ? started : 0, "interview")} with answers</dd>
           </div>
           <div>
             <dt className="text-2xl font-semibold tracking-tight text-ink" data-numeric>
               {trajectory.data ? movers.up.length : "—"}
             </dt>
-            <dd className="text-xs text-ink-faint">topics moved up</dd>
+            <dd className="text-xs text-ink-faint">{plural(trajectory.data ? movers.up.length : 0, "topic")} moved up</dd>
           </div>
         </dl>
       </PageHeader>

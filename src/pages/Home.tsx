@@ -51,6 +51,8 @@ import {
   Icon,
   STATE_LABEL,
   ServiceDown,
+  count,
+  formatMinutes,
   SkeletonCards,
   candidateIdOf,
   isStaff,
@@ -694,7 +696,8 @@ function LastInterviewCard({ sessions, className = "" }: { sessions: SessionSumm
           </p>
           <p className="mt-0.5 text-xs text-ink-faint">
             {report.data
-              ? `${questions.length} question${questions.length === 1 ? "" : "s"} · ${Math.max(1, Math.round(report.data.minutes_used))} of ${report.data.minutes_planned} min`
+              // A07: the length on its own, never a fraction of the chosen one ("2 of 10 min" reads as a mark).
+              ? `${count(questions.length, "question")} · ${formatMinutes(Math.max(1, Math.round(report.data.minutes_used)))}`
               : "Reading the notes…"}
           </p>
           {counts.length > 0 && (
