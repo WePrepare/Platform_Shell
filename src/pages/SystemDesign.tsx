@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: S1E05 (the pilot, rebuilt with the reel kit), plus drafts that staff
- * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E05, S2E06, S2E07, S2E08, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E05, S2E06, S2E07, S2E08, S2E09, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -221,7 +221,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 77,
         },
       },
-      { code: "S2E09", title: "Capstone: scale the v0", concept: "Redraw it on the canvas" },
+      {
+        code: "S2E09",
+        title: "Capstone: scale the v0",
+        concept: "Redraw it on the canvas",
+        draft: true,
+        video: {
+          src: "/media/S2E09.mp4",
+          poster: "/media/S2E09_poster.jpg",
+          blurb:
+            "Season 2's capstone: take version 0 past one machine, cheapest change first, checked against what Zerodha did (2021 post). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 86 seconds.",
+          seconds: 86,
+        },
+      },
     ],
   },
   {
