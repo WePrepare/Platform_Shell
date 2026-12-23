@@ -134,7 +134,9 @@ export function WelcomeFinish({
   return (
     <>
       {/* One A4 sheet, laid out like a resume. The stamp lands on it, near its foot, where the student is looking. */}
-      <article className={`wf-a4 ${pressed ? "wf-pressed" : ""}`}>
+      {/* A67 (24 Dec audit): once stamped, the sheet and its fields are inert, not a column of disabled controls a
+          keyboard or screen reader still walks through behind the ending. */}
+      <article className={`wf-a4 ${pressed ? "wf-pressed" : ""}`} inert={pressed}>
         <span className="cp-slot" aria-hidden="true" />
         {/* Four milestones behind them; the stamp punches the fifth. */}
         <PunchHoles punched={pressed ? MILESTONES.length : MILESTONES.length - 1} />
@@ -216,7 +218,7 @@ export function WelcomeFinish({
       </article>
 
       {/* The cross-check, then Go. */}
-      <div className="wf-check">
+      <div className="wf-check" inert={pressed}>
         <label className="wf-check-box">
           <input type="checkbox" checked={checked} disabled={pressed} onChange={(e) => setChecked(e.target.checked)} />
           I've checked my details, and they're right.
