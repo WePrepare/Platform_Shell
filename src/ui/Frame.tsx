@@ -47,6 +47,7 @@ import { openRovix, startTour } from "@ai/m21";
 import { readEmail } from "../lib/account";
 import { useSignOut } from "./useSignOut";
 import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
+import { rememberUse } from "../lib/lastUsed";
 import { toggleTheme, useTheme } from "../lib/theme";
 import { AccentButton } from "./AccentPicker";
 import { RoomKeyLink } from "./AiKeyNotice";
@@ -58,8 +59,8 @@ export interface FrameNavItem {
   to: string;
   label: string;
   icon: IconName;
-  /** Matched as a prefix so child routes keep the parent lit. */
-  match?: string;
+  /** Matched as a prefix so child routes keep the parent lit. A shelf (A56) lists every tool it holds. */
+  match?: string | string[];
 }
 
 export interface FrameNavGroup {
@@ -91,8 +92,9 @@ const OFF_MENU: FrameNavItem[] = [
 
 function isActive(item: FrameNavItem, pathname: string): boolean {
   if (item.to === "/") return pathname === "/";
+  const matches = item.match === undefined ? [] : Array.isArray(item.match) ? item.match : [item.match];
   return pathname === item.to || pathname.startsWith(`${item.to}/`) ||
-    (item.match ? pathname.startsWith(item.match) : false);
+    matches.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(prefix));
 }
 
 /** The item a page is under: the most specific match. With the question
@@ -255,8 +257,10 @@ function AccountCard() {
 }
 
 function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean; pill: boolean }) {
+  // A plain Link: NavLink sets aria-current from its own URL match and overrode ours, so a shelf (A56) whose tool
+  // was open (Practise on /code) lost its highlight and the sliding marker found nothing.
   return (
-    <NavLink
+    <Link
       to={item.to}
       aria-current={active ? "page" : undefined}
       title={item.label}
@@ -289,17 +293,23 @@ function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean;
         className={`relative ${active ? "text-rail-ink" : "text-rail-ink-soft group-hover:text-rail-ink"}`}
       />
       <span className="rail-label relative truncate">{item.label}</span>
-    </NavLink>
+    </Link>
   );
 }
 
 export function Frame({
   groups,
   tabs,
+  places,
   focus = false,
   children,
 }: {
   groups: FrameNavGroup[];
+  /**
+   * Every page a person can go to (24 Dec audit, A56): the rail shows a few places and the shelves hold the
+   * rest, so the page's name, the tab title and the command palette come from this list. Defaults to the rail.
+   */
+  places?: FrameNavItem[];
   /** The phone's tab bar: the four places this person goes most, then More. */
   tabs: FrameNavItem[];
   /**
@@ -347,6 +357,12 @@ export function Frame({
   const platformPaths = new Set(["/", ...items.map((item) => item.to)]);
   const sections = (rail?.sections ?? []).filter((section) => !platformPaths.has(section.to));
   const current = activeItem(items, location.pathname) ?? activeItem(OFF_MENU, location.pathname);
+  // The page itself, which may live on a shelf: it names the top bar and the tab, and is "last used" (A56).
+  const everywhere = places ?? items;
+  const page = activeItem(everywhere, location.pathname) ?? current;
+  useEffect(() => {
+    if (page?.to && page.to !== "/") rememberUse(page.to);
+  }, [page?.to]);
 
   // #22: the rail folds what this student has not opened yet (lib/railFold.ts).
   const [visited, setVisited] = useState<Set<string>>(readVisited);
@@ -369,7 +385,7 @@ export function Frame({
   // The tab says where you are (2026-10-16). Every page was "AI Interviewer"
   // in the tab strip, in Back's history menu, and in what a screen reader
   // announces on a navigation. A company page publishes its company's name.
-  const where = rail?.context?.title ?? current?.label;
+  const where = rail?.context?.title ?? page?.label;
   useEffect(() => {
     document.title = where ? `${where} · WePrepare` : "WePrepare";
   }, [where]);
@@ -459,7 +475,8 @@ export function Frame({
 
 
   const paletteItems: PaletteItem[] = [
-    ...items.map((item) => ({
+    // Every place, not only the rail's: Ctrl+K still reaches every screen (A56).
+    ...everywhere.map((item) => ({
       id: `go:${item.to}`,
       group: "Go to",
       label: item.label,
@@ -721,10 +738,11 @@ export function Frame({
                   <Icon name="sparkles" size={16} />
                 </span>
               </Link>
-              {current && (
+              {/* The page itself, which may live on a shelf (A56): "Live coding", not "Practise". */}
+              {page && (
                 <div className="flex min-w-0 items-center gap-2 text-sm">
-                  <Icon name={current.icon} size={16} className="shrink-0 text-ink-faint" />
-                  <span className="truncate font-medium text-ink">{current.label}</span>
+                  <Icon name={page.icon} size={16} className="shrink-0 text-ink-faint" />
+                  <span className="truncate font-medium text-ink">{page.label}</span>
                 </div>
               )}
               {focus && candidateIdOf(session) && <RoomKeyLink candidate={candidateIdOf(session)} />}
@@ -807,11 +825,11 @@ export function Frame({
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
           {tabs.map((tab) => {
             const on = isActive(tab, location.pathname);
             return (
-              <NavLink
+              <Link
                 key={tab.to}
                 to={tab.to}
                 aria-current={on ? "page" : undefined}
@@ -821,7 +839,7 @@ export function Frame({
               >
                 <Icon name={tab.icon} size={20} />
                 {tab.label}
-              </NavLink>
+              </Link>
             );
           })}
           <button

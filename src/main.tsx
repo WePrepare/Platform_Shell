@@ -69,6 +69,7 @@ import { QuestionReview } from "./pages/QuestionReview";
 import { GroupDiscussion, useGroupDiscussionStatus } from "./pages/GroupDiscussion";
 import { Help } from "./pages/Help";
 import { History } from "./pages/History";
+import { Shelf, type ShelfTool } from "./pages/Shelf";
 import { Home } from "./pages/Home";
 import { NotBuilt } from "./pages/NotBuilt";
 import { NotFound } from "./pages/NotFound";
@@ -116,72 +117,91 @@ const LIBRARY: FrameNavItem = { to: "/library", label: "Course library", icon: "
 
 /* One icon a page (21 Dec live run, #146): folded, the rail is only icons, and Today and Your mentor
    were the same compass, Live coding and the DSA route map the same brackets, and four more pairs. */
+/*
+  The rail: seven places, not twenty-four (24 Dec audit, A56; agreed as a trial). Practise, Progress and Prepare are
+  shelf pages (pages/Shelf.tsx) holding the tools that used to fill the rail, so a new module gets a row there, not a
+  rail item. "My answers" and History sit with Interview (the agreed amendment). STUDENT_PLACES keeps every page for
+  the top bar's name, the tab title and Ctrl+K, which still reaches every screen.
+*/
+const PRACTISE_TOOLS: ShelfTool[] = [
+  // M14, framed from its own app (pages/GroupDiscussion.tsx).
+  { to: "/gd", label: "Group discussion", icon: "users", line: "Three to five AI peers, one topic, and your turn to speak." },
+  // M20: examined on your own course material — a lab exam, a viva voce.
+  { to: "/viva", label: "Viva practice", icon: "student", line: "Questioned on your own course material, like a lab viva." },
+  // M07 (2026-11-04): write code, run it in the sandbox, get scored (pages/LiveCodingPage.tsx).
+  { to: "/code", label: "Live coding", icon: "code", line: "Write the code, run the tests, and talk through your approach." },
+  // M17: short spoken drills on the one habit that costs you most (pages from @ai/m17).
+  { to: "/coach", label: "Communication coach", icon: "quote", line: "Short spoken drills on the habit that costs you most." },
+  { to: "/oa", label: "Aptitude practice", icon: "scales", line: "Timed sections, the way an online assessment runs them." },
+  // M08's story track (pages/SystemDesign.tsx): the System Design IRL series, and a Practice tab framing M08's canvas.
+  { to: "/system-design", label: "System design", icon: "monitor", line: "Episodes from real systems, then design one yourself." },
+];
+const PROGRESS_TOOLS: ShelfTool[] = [
+  // M24 (2026-12-03): the Fortnight and Monthly Reports, every 2nd and 4th Monday by default.
+  { to: "/reports", label: "Your reports", icon: "chart", line: "Your fortnight and your month, in words." },
+  { to: "/skills", label: "Skill graph", icon: "graph", line: "Every topic you've been asked, with your own answer behind each." },
+  // M07 (2026-11-03): the whole of DSA as a route map, mapped to the student's syllabus ("route map", not "roadmap", #22).
+  { to: "/roadmap", label: "DSA route map", icon: "cornerDownRight", line: "Data structures and algorithms, mapped to your syllabus." },
+];
+const PREPARE_TOOLS: ShelfTool[] = [
+  { to: "/companies", label: "Companies", icon: "building", line: "How each company interviews, from students who sat it." },
+  { to: "/jd", label: "Job description", icon: "listChecks", line: "Paste a job description and see what it asks of you." },
+  { to: "/resume", label: "Resume", icon: "document", line: "Your resume as the panel reads it." },
+  { to: "/library", label: "Course library", icon: "layers", line: "Your courses and their material, by semester." },
+  { to: m09Paths.today(), label: "Today in AI", icon: "zap", line: "The day's top AI research, for AI-lab interviews." },
+  { to: "/github", label: "GitHub projects", icon: "gitBranch", line: "Your repositories, and what a panel will ask about them." },
+  // M18: see what a proctored test would notice, and your own sessions.
+  { to: "/integrity", label: "Integrity check", icon: "shield", line: "See what a proctored test would notice." },
+];
+const shelfMatch = (tools: ShelfTool[]) => tools.map((tool) => tool.to);
+const INTERVIEW: FrameNavItem = { to: "/mock", label: "Interview", icon: "mic", match: ["/answers", "/turns", "/history"] };
 const STUDENT_NAV: FrameNavGroup[] = [
   {
     label: "",
     items: [
       TODAY,
-      // M22 (2026-11-13): the career goal every other page works toward —
-      // its roadmap, its knowledge graph and its own interviews.
+      // M22 (2026-11-13): the career goal every other page works toward.
       { to: "/goals", label: "Your goals", icon: "target" },
-      { to: "/mock", label: "Mock interview", icon: "mic" },
-      // M14, framed from its own app (pages/GroupDiscussion.tsx).
-      { to: "/gd", label: "Group discussion", icon: "users" },
-      // M20: examined on your own course material — a lab exam, a viva voce.
-      { to: "/viva", label: "Viva practice", icon: "student" },
-      // M07 (2026-11-04): write code, run it in the sandbox, get scored (pages/LiveCodingPage.tsx).
-      { to: "/code", label: "Live coding", icon: "code" },
-      // M17: short spoken drills on the one habit that costs you most (pages from @ai/m17).
-      { to: "/coach", label: "Communication coach", icon: "quote", match: "/coach" },
-      // M08's story track (pages/SystemDesign.tsx): the System Design IRL series, and a Practice tab that frames M08's canvas (its own server, 8787).
-      { to: "/system-design", label: "System design", icon: "monitor" },
-    ],
-  },
-  {
-    label: "Progress",
-    items: [
-      // M16 (2026-10-29): the talk after the report card — someone going
-      // through how it went, what to work on, and holding you to a plan.
+      INTERVIEW,
+      // M16 (2026-10-29): the talk after the report card.
       { to: "/counsel", label: "Your mentor", icon: "sparkles" },
-      // M24 (2026-12-03): the Fortnight and Monthly Reports, every 2nd and 4th Monday by default.
-      { to: "/reports", label: "Your reports", icon: "chart", match: "/reports" },
-      // A student's "evaluation" is their own marked answers (2026-10-04).
-      // M13's bench, which this used to open, is a staff tool now.
-      { to: "/answers", label: "My answers", icon: "checkCircle", match: "/turns" },
-      // M06's library (2026-10-23): questions starred, and the ones an
-      // interview marked worth another go — practised again from there.
-      { to: "/mock/library", label: "Question library", icon: "star" },
-      { to: "/skills", label: "Skill graph", icon: "graph" },
-      // M07 (2026-11-03): the whole of DSA as a route map, mapped to the student's syllabus.
-      // "Route map", not "roadmap": the goal's Roadmap tab is the plan (#22).
-      { to: "/roadmap", label: "DSA route map", icon: "cornerDownRight" },
-      // M20's progress page (/viva/progress) is reached from Viva practice:
-      // one viva entry, not two (good_and_bads #22, 2026-11-22).
-      { to: "/history", label: "History", icon: "clock" },
-    ],
-  },
-  {
-    label: "Prepare",
-    items: [
-      COMPANIES,
-      JD,
-      { to: m09Paths.today(), label: "Today in AI", icon: "zap", match: m09Paths.home },
-      { to: "/oa", label: "Aptitude practice", icon: "scales", match: "/oa" },
-      { to: "/resume", label: "Resume", icon: "document", match: "/resumes" },
-      LIBRARY,
-      // M18: see what a proctored test would notice, and your own sessions.
-      { to: "/integrity", label: "Integrity check", icon: "shield" },
-      { to: "/github", label: "GitHub projects", icon: "gitBranch" },
+      { to: "/practise", label: "Practise", icon: "zap", match: shelfMatch(PRACTISE_TOOLS) },
+      { to: "/progress", label: "Progress", icon: "chart", match: shelfMatch(PROGRESS_TOOLS) },
+      { to: "/prepare", label: "Prepare", icon: "layers", match: [...shelfMatch(PREPARE_TOOLS), "/jds", "/resumes", m09Paths.home] },
     ],
   },
 ];
+/** Every page a student goes to: the rail's, the shelves' tools, and the pages inside Interview. */
+const STUDENT_PLACES: FrameNavItem[] = [
+  TODAY,
+  { to: "/goals", label: "Your goals", icon: "target" },
+  { to: "/mock", label: "Mock interview", icon: "mic" },
+  // M06's library (2026-10-23): questions starred, and the ones an interview marked worth another go.
+  { to: "/mock/library", label: "Question library", icon: "star" },
+  // A student's "evaluation" is their own marked answers (2026-10-04).
+  { to: "/answers", label: "My answers", icon: "checkCircle", match: "/turns" },
+  { to: "/history", label: "History", icon: "clock" },
+  { to: "/counsel", label: "Your mentor", icon: "sparkles" },
+  { to: "/practise", label: "Practise", icon: "zap" },
+  ...PRACTISE_TOOLS.map(({ to, label, icon }) => ({ to, label, icon, ...(to === "/coach" ? { match: "/coach" } : to === "/oa" ? { match: "/oa" } : {}) })),
+  { to: "/progress", label: "Progress", icon: "chart" },
+  ...PROGRESS_TOOLS.map(({ to, label, icon }) => ({ to, label, icon, ...(to === "/reports" ? { match: "/reports" } : {}) })),
+  { to: "/prepare", label: "Prepare", icon: "layers" },
+  COMPANIES,
+  JD,
+  { to: m09Paths.today(), label: "Today in AI", icon: "zap", match: m09Paths.home },
+  { to: "/resume", label: "Resume", icon: "document", match: "/resumes" },
+  LIBRARY,
+  { to: "/github", label: "GitHub projects", icon: "gitBranch" },
+  { to: "/integrity", label: "Integrity check", icon: "shield" },
+];
 
 /** The phone's tab bar, per role: the four places each goes most. */
+// A56 (agreed amendment): Today, Interview, Practise, then More.
 const STUDENT_TABS: FrameNavItem[] = [
   TODAY,
-  { to: "/mock", label: "Interview", icon: "mic" },
-  { to: "/skills", label: "Skills", icon: "graph" },
-  COMPANIES,
+  INTERVIEW,
+  { to: "/practise", label: "Practise", icon: "zap", match: shelfMatch(PRACTISE_TOOLS) },
 ];
 const STAFF_TABS: FrameNavItem[] = [
   TODAY,
@@ -238,7 +258,7 @@ function Titled({ title, children }: { title: string; children: ReactNode }) {
   developer's status page under /mock is theirs.
 */
 const STUDENT_ONLY = [
-  ...STUDENT_NAV.flatMap((group) => group.items)
+  ...STUDENT_PLACES
     .filter((item) => item !== TODAY && item !== COMPANIES && item !== JD && item !== LIBRARY)
     .map((item) => item.to),
   "/resumes",
@@ -548,7 +568,7 @@ function App() {
 
   return (
     <>
-    <Frame groups={nav} tabs={staffRole ? STAFF_TABS : STUDENT_TABS} focus={inRoom}>
+    <Frame groups={nav} tabs={staffRole ? STAFF_TABS : STUDENT_TABS} places={staffRole ? undefined : STUDENT_PLACES} focus={inRoom}>
       <MockTargetsContext.Provider value={targets}>
       {/* Students can start model work from nested pages and deep links.
           Today places its own notice under the greeting. Keep rooms clear. */}
@@ -564,6 +584,10 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/history" element={<History />} />
+        {/* The shelves (24 Dec audit, A56). */}
+        <Route path="/practise" element={<Shelf title="Practise" intro="Every way to practise besides a mock interview. The two you used last are on top." tools={PRACTISE_TOOLS} />} />
+        <Route path="/progress" element={<Shelf title="Progress" intro="How you've been doing, from your reports to every topic you've answered." tools={PROGRESS_TOOLS} />} />
+        <Route path="/prepare" element={<Shelf title="Prepare" intro="What to read and set up before a drive: companies, the job, your resume and projects." tools={PREPARE_TOOLS} />} />
         <Route path="/answers" element={<Answers />} />
         <Route path="/help" element={<Help />} />
         <Route path="/system" element={<StaffOnly><System /></StaffOnly>} />
