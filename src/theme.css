@@ -1538,6 +1538,9 @@ main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacin
    jumped as you moved between pages. A page keeps its own width (comfortable line lengths); it just starts
    at the column's left edge, under the same top margin. */
 main.vt-page > div > * { margin-inline-start: 0; }
+/* ...but a focus screen (the room, the plan, a timed section) has no rail to line up with: left-aligned, the
+   room left ~400 px empty on its right at 1440 (owner, 24 Dec walk). There a page is centred in the column. */
+main.vt-page[data-focus] > div > * { margin-inline: auto; }
 /* Only a plain wrapper loses its own padding (round 4): a page drawn as a fragment puts its cards here too,
    and a card with an edge or a fill keeps its inside space (Tara's note on Today touched its own border).
    A .panel draws its edge in CSS, not in a class name, so it is named too: Today's "Today in AI" card

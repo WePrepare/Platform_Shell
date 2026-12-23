@@ -438,6 +438,25 @@ export function Frame({
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [location.pathname]);
 
+  // Focus follows the student (24 Dec audit, A67): on a page change, the new page's title takes the focus, so a
+  // keyboard or screen-reader user starts at the top of what they opened, not on <body>. Not on the first load.
+  // Keyed on the last path, not a "first run" flag: StrictMode runs effects twice on load, and a flag let the
+  // second run take the focus on the very first page (the skip link stopped being the first Tab stop).
+  const lastPath = useRef(location.pathname);
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return undefined;
+    lastPath.current = location.pathname;
+    // After the page has rendered its heading (modules mount a moment after the route changes).
+    const t = window.setTimeout(() => {
+      const heading = document.querySelector<HTMLElement>("main h1");
+      if (!heading || heading.contains(document.activeElement)) return;
+      if (document.activeElement && document.activeElement !== document.body && document.querySelector("main")?.contains(document.activeElement)) return;
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [location.pathname]);
+
 
   const paletteItems: PaletteItem[] = [
     ...items.map((item) => ({
@@ -560,6 +579,13 @@ export function Frame({
 
   return (
     <HostShellContext.Provider value={host}>
+      {/* A67: the first stop on every page, shown when it has the focus. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-raised"
+      >
+        Skip to content
+      </a>
       <TopProgress />
       <div
         className={focus ? "min-h-dvh [--shell-room-top:calc(3.5rem+1px)]" : "min-h-dvh lg:grid"}
@@ -758,6 +784,9 @@ export function Frame({
           </header>
 
           <main
+            id="main-content"
+            tabIndex={-1}
+            data-focus={focus ? "" : undefined}
             key={location.pathname}
             // `vt-page`: what a navigation cross-fades (theme.css, main.tsx).
             className="page-in vt-page min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-5 md:px-10 md:pt-10 lg:pb-10 xl:px-14"
