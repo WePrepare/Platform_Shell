@@ -49,7 +49,6 @@ import { useSignOut } from "./useSignOut";
 import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
 import { rememberUse } from "../lib/lastUsed";
 import { toggleTheme, useTheme } from "../lib/theme";
-import { AccentButton } from "./AccentPicker";
 import { RoomKeyLink } from "./AiKeyNotice";
 import { CommandPalette, type PaletteItem } from "./CommandPalette";
 import { isTypingTarget, ShortcutsDialog, useShortcuts } from "./Shortcuts";
@@ -771,11 +770,8 @@ export function Frame({
                   <Icon name="search" size={17} />
                 </button>
                 <span data-tour="corner" className="flex items-center gap-1.5">
-                  {/* On a phone the row has room for the picture or the
-                      colour picker, not both; colours are in Settings too. */}
-                  <span className="hidden sm:contents">
-                    <AccentButton />
-                  </span>
+                  {/* A57 (24 Dec audit): the top bar is search, theme and you. The colour picker lives in
+                      Settings > Appearance, where it always was too. */}
                   <ThemeToggle />
                 </span>
                 {/* Top-right, on every width (2026-11-17): the student's
