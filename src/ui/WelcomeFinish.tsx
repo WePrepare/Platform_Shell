@@ -9,13 +9,14 @@
  * So: one A4 sheet, laid out like a resume, with what the student told us under each of the four milestones, an Edit
  * beside each to go back to it, and their three answers in their own words. They tick that they have checked it; Go
  * saves the answers, and a rubber stamp comes down on the sheet, presses, and lifts away, leaving "Onboarded" with
- * "Welcome to WePrepare" written below it. The screen turns to the promise the website makes, as a ticket: the student
- * tears off "Academically qualified" and "Industry ready" stays (2026-12-23). Then it asks: start the first interview now, or not now (home). Styles: `.wf-*` in theme.css.
+ * "Welcome to WePrepare" written below it. The screen turns to the promise the website makes, as a sheet of paper that folds into a
+ * plane and flies to "Industry ready" (`TakeoffPlane.tsx`, 2026-12-24, in place of the ticket). Then it asks: start the first interview now, or not now (home). Styles: `.wf-*` in theme.css.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { MILESTONES } from "../lib/welcomeSteps";
 import { PunchHoles } from "./CandidatePass";
+import { TakeoffPlane } from "./TakeoffPlane";
 
 export type OwnWords = { self: string; weprepare: string; help: string };
 
@@ -30,8 +31,6 @@ export const OWN_WORDS_ASKED: { key: keyof OwnWords; label: string; hint: string
 
 /** How long the stamping takes (down, press, lift, the imprint and the welcome written below it). */
 const STAMP_MS = 2600;
-/** When the choice appears under the ticket, once the stub has fallen away. */
-const CHOICE_MS = 700;
 
 /** The rubber stamp itself: a lacquered handle with a highlight, a collar, a block and a gold rubber pad, drawn in a
  *  three-quarter view and shaded so it reads as an object. Its pad's bottom edge is the point that meets the paper. */
@@ -110,7 +109,7 @@ export function WelcomeFinish({
   const [stage, setStage] = useState<"sheet" | "stamp" | "promise">("sheet");
   const [checked, setChecked] = useState(false);
   const [choice, setChoice] = useState(false);
-  const [torn, setTorn] = useState(false);
+  const land = useCallback(() => setChoice(true), []);
   const pressed = stage !== "sheet";
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -119,11 +118,7 @@ export function WelcomeFinish({
       const t = window.setTimeout(() => setStage("promise"), STAMP_MS);
       return () => window.clearTimeout(t);
     }
-    if (torn) {
-      const t = window.setTimeout(() => setChoice(true), CHOICE_MS);
-      return () => window.clearTimeout(t);
-    }
-  }, [stage, torn]);
+  }, [stage]);
 
   const go = () => {
     if (pressed || !checked) return;
@@ -228,23 +223,7 @@ export function WelcomeFinish({
 
       {stage === "promise" && (
         <div className="wf-bridge" role="status" aria-live="polite">
-          {/* A ticket: the student tears off what they came in as, and keeps what they're here to be. */}
-          <div className={`wf-ticket ${torn ? "wf-torn" : ""}`}>
-            {/* The owner's words, read as where the student is and where they're heading, never as a status they
-                already hold (24 Dec audit, A19, decided): solid letters, no "Arrived" later. */}
-            <button type="button" className="wf-stub" onClick={() => setTorn(true)} disabled={torn} aria-label="Tear off Academically qualified">
-              <span className="wf-ticket-label">Where you are</span>
-              Academically
-              <br />
-              qualified
-            </button>
-            <div className="wf-ticket-main">
-              <span className="wf-ticket-label">{torn ? "Your destination" : "Where you're heading"}</span>
-              <span>Industry ready</span>
-              {torn && <span className="wf-ticket-next">Your first interview is the next step.</span>}
-            </div>
-          </div>
-          <p className="wf-tear-hint">{torn ? "" : "Tear off the stub"}</p>
+          <TakeoffPlane onLanded={land} />
           {/* Always laid out, so the promise above doesn't move when the choice appears. */}
           <div className={`wf-choice ${choice ? "wf-on" : ""}`} aria-hidden={!choice}>
             <p className="wf-choice-q">Your first interview is ready when you are.</p>
