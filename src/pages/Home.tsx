@@ -1465,9 +1465,10 @@ export function Home() {
               Try again
             </button>
           </div>
+          {/* The goal and the drive share a row, so a lone drive card leaves no two empty columns (live walk). */}
+          <GoalsTodayCard className={nextDrive(profile.data?.drives ?? []) ? "lg:col-span-2" : "lg:col-span-3"} />
           {nextDrive(profile.data?.drives ?? []) && <CountdownCard profile={profile.data} />}
           <CoursesCard profile={profile.data} className="lg:col-span-3" />
-          <GoalsTodayCard className="lg:col-span-3" />
         </div>
       ) : !practised ? (
         // First run: the next step, what it unlocks, and the setup — not five
