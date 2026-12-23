@@ -74,6 +74,7 @@ import {
   bestGrades,
   cgpaFrom,
   gradeScale,
+  notGraded,
   handlesFromLinks,
   prepLine,
   satCourses,
@@ -359,6 +360,7 @@ export function Welcome() {
   const known = curricula.data?.find((c) => c.id === curriculumId);
   const index = courseIndex(curriculum.data);
   const scale = gradeScale(curriculum.data);
+  const ungraded = notGraded(curriculum.data);
   const graded = bestGrades(grades, (code) => index.get(code)?.title, scale);
   const drive = nextDrive(drives);
 
@@ -877,7 +879,7 @@ export function Welcome() {
         </span>
         <select
           aria-label={`Your grade in ${title}`}
-          className="h-9 w-24 shrink-0 rounded-lg border border-line bg-surface px-2 text-sm text-ink outline-none focus:border-brand"
+          className={`h-9 ${ungraded ? "w-auto max-w-[16rem]" : "w-24"} shrink-0 rounded-lg border border-line bg-surface px-2 text-sm text-ink outline-none focus:border-brand`}
           value={grades[code] ?? ""}
           onChange={(e) => setGrades((g) => ({ ...g, [code]: e.target.value }))}
         >
@@ -887,6 +889,8 @@ export function Welcome() {
               {letter}
             </option>
           ))}
+          {/* A14 (the owner's call): an answer, not a skip; it never starts a topic harder or easier. */}
+          {ungraded && <option value={ungraded}>Not graded yet / don't remember</option>}
         </select>
       </li>
     );
@@ -896,6 +900,7 @@ export function Welcome() {
         <p className="mt-2 text-ink-soft">
           Give each grade as it is, good or bad. A low mark is never held against you: your answers decide where each
           subject goes. Where a grade is high, that subject's questions start harder.
+          {ungraded && " No grade yet, or you don't remember it? Choose “Not graded yet”: that subject starts where it would anyway."}
         </p>
         {curriculum.data ? (
           <div className="mt-6 space-y-6">

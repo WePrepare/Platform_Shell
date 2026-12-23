@@ -77,6 +77,16 @@ export function gradeScale(curriculum: Curriculum | undefined): [string, number]
 }
 
 /**
+ * M04's answer for a course with no grade yet, or one the student doesn't remember (24 Dec audit, A14; the
+ * owner's call). It still answers the course, counts for nothing (it is on no scale, so `bestGrades` and M06's
+ * seeding pass over it), and comes from M04 so the shell never spells it. Null from an M04 that predates it.
+ */
+export function notGraded(curriculum: Curriculum | undefined): string | null {
+  const token = (curriculum as (Curriculum & { not_graded?: unknown }) | undefined)?.not_graded;
+  return typeof token === "string" && token ? token : null;
+}
+
+/**
  * The courses a student has already sat that teach something an interview asks, latest semester first:
  * every earlier semester's, or all eight once graduated. These are the ones a grade can start a topic from.
  */
