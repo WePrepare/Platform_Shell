@@ -507,7 +507,8 @@ function HabitCard({
         {Array.from({ length: goal }, (_, i) => (
           <span
             key={i}
-            className={`h-4 w-4 rounded-full ${i < week ? "bg-brand" : "border-2 border-dashed border-line-strong"}`}
+            // A02: a kept week is earned, so its dots take the earned ink; a week under way keeps the brand.
+            className={`h-4 w-4 rounded-full ${i < week ? (left === 0 ? "bg-earned" : "bg-brand") : "border-2 border-dashed border-line-strong"}`}
           />
         ))}
         {week > goal && (
@@ -521,7 +522,7 @@ function HabitCard({
         <span className="ml-2 text-sm font-normal text-ink-soft">practice sessions</span>
       </p>
       <p className="mt-1 text-sm text-ink-soft">
-        {left === 0 ? "Week kept." : `${left} more to keep your week.`}
+        {left === 0 ? <span className="font-medium text-earned">Week kept.</span> : `${left} more to keep your week.`}
       </p>
       {kept > 0 && (
         <p className="mt-3 text-sm text-ink" data-numeric>
@@ -891,7 +892,8 @@ function MilestonesCard({ candidate, sessions }: { candidate: string; sessions: 
             key={m.id}
             title={m.earned ? `${m.title} — ${m.detail}` : `Not yet: ${m.detail}`}
             className={`grid h-10 w-10 place-items-center rounded-xl ${
-              m.earned ? "bg-reported-soft text-reported" : "border border-dashed border-line text-ink-faint/60"
+              // A02: earned ink, not "Partly correct"'s amber.
+              m.earned ? "bg-earned-soft text-earned" : "border border-dashed border-line text-ink-faint/60"
             }`}
           >
             <Icon name={m.earned ? "star" : "minus"} size={16} />

@@ -89,6 +89,16 @@
   --font-voice: "Newsreader", Georgia, serif;
   --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "Cascadia Code", monospace;
 
+  /* ── earned (24 Dec audit, A02; the owner's call) ─────────────────────────
+     Stamp-ink blue, used only for what a student has done: milestones, a kept week, the pass's punched
+     holes. Never a warning and never an evidence state, which keep reported, confirmed and contested
+     (milestones used reported's amber, the same as "Partly correct"). On the blue palettes (Slate, Nord,
+     Tokyo Night) it is plum, so it never reads as the brand. Only the Welcome stamp stays gold (--cp-gold).
+     Each value is chosen for the surface it sits on, so the pass, which inverts the page, sets its own. */
+  --color-earned: #2b4a8e;
+  --color-earned-soft: color-mix(in oklab, var(--color-earned) 11%, var(--color-surface));
+  --color-earned-line: color-mix(in oklab, var(--color-earned) 36%, var(--color-surface));
+
   /* Controls get a little more radius than Tailwind's default; panels get a
      lot more (`--radius-panel`). Square corners are most of "1980s". */
   --radius-md: 0.5rem;
@@ -298,6 +308,8 @@
     --color-reported: oklch(0.792 0.142 76);
     --color-reported-soft: oklch(0.272 0.052 76);
     --color-reported-line: oklch(0.402 0.082 76);
+
+    --color-earned: #a9bdf2; /* A02: the earned ink on a dark surface */
 
     --color-contested: oklch(0.742 0.162 25);
     --color-contested-soft: oklch(0.272 0.062 25);
@@ -1310,6 +1322,11 @@
 :root[data-palette="tokyo"]:not([data-accent]) .start-plan { color: var(--accent-on, #ffffff); }
 :root[data-palette="tokyo"][data-theme="dark"]:not([data-accent]) .start-plan { color: var(--accent-dark-on); }
 
+/* A02: on the blue palettes the earned ink is plum, so an achievement never reads as the brand. */
+:root[data-palette="slate"], :root[data-palette="nord"], :root[data-palette="tokyo"] { --color-earned: #713f76; }
+:root[data-palette="slate"][data-theme="dark"], :root[data-palette="nord"][data-theme="dark"],
+:root[data-palette="tokyo"][data-theme="dark"] { --color-earned: #e6b8e9; }
+
 :root[data-palette="monokai"] {
   --color-canvas: #faf9f5; --color-surface: #ffffff; --color-surface-sunken: #f0efe6;
   --color-line: #e2e0d2; --color-line-strong: #cbc8b2;
@@ -1633,6 +1650,7 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   --cp-bg: color-mix(in oklab, var(--color-brand) 24%, #08110e);
   --cp-accent: color-mix(in oklab, var(--color-brand) 45%, #c9ffe6);
   --cp-gold: #f2b84b;
+  --cp-earned: #a9bdf2; /* A02: the card is dark on the light page */
   --cp-ink: #eefaf5; --cp-ink-soft: #c3ddd3; --cp-ink-faint: #93b5a8;
   --cp-line: rgb(255 255 255 / 0.16); --cp-field: rgb(255 255 255 / 0.07); --cp-field-line: rgb(255 255 255 / 0.28);
 }
@@ -1641,10 +1659,18 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   --cp-bg: color-mix(in oklab, var(--color-brand) 10%, #f7faf8);
   --cp-accent: color-mix(in oklab, var(--color-brand) 30%, #0b4a37);
   --cp-gold: #8a5a00;
+  --cp-earned: #2b4a8e; /* A02: the card is light on the dark page */
   --cp-ink: #10241d; --cp-ink-soft: #2f4a41; --cp-ink-faint: #506a61;
   --cp-line: rgb(16 36 29 / 0.18); --cp-field: #ffffff; --cp-field-line: rgb(16 36 29 / 0.35);
 }
+/* A02: plum on the blue palettes, on the card as on the page, and again by the card's own surface. */
+:root[data-palette="slate"], :root[data-palette="nord"], :root[data-palette="tokyo"] { --cp-earned: #e6b8e9; }
+:root[data-theme="dark"][data-palette="slate"], :root[data-theme="dark"][data-palette="nord"],
+:root[data-theme="dark"][data-palette="tokyo"] { --cp-earned: #713f76; }
 .cp-card, .wf-a4 {
+  --color-earned: var(--cp-earned);
+  --color-earned-soft: color-mix(in oklab, var(--cp-earned) 16%, var(--cp-bg));
+  --color-earned-line: color-mix(in oklab, var(--cp-earned) 40%, var(--cp-bg));
   --color-ink: var(--cp-ink); --color-ink-soft: var(--cp-ink-soft); --color-ink-faint: var(--cp-ink-faint);
   --color-line: var(--cp-line); --color-brand: var(--cp-accent);
   background: var(--cp-bg); color: var(--color-ink);
@@ -1680,7 +1706,7 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
 .cp-now span { flex: none; color: var(--color-ink-faint); }
 .cp-holes { display: flex; gap: 0.6rem; margin-top: 0.75rem; }
 .cp-hole { width: 0.8rem; height: 0.8rem; border: 1.5px dashed var(--color-ink-faint); border-radius: 50%; }
-.cp-punched { border: 0; background: var(--color-canvas); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.45); animation: cp-punch 320ms cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+.cp-punched { border: 0; background: var(--color-canvas); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.45), 0 0 0 1.5px var(--color-earned); animation: cp-punch 320ms cubic-bezier(0.3, 1.8, 0.5, 1) both; }
 @keyframes cp-punch { from { transform: scale(1.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .cp-write { animation: cp-write 700ms ease-out both; }
 @keyframes cp-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
