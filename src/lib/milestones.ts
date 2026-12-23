@@ -148,9 +148,12 @@ export function whereLine(w: {
   return w.justStarting ? "We start from the basics and build up with you" : "";
 }
 
-export function prepLine(p: { goal: number; drive: string | null; touched: boolean }): string {
+export function prepLine(p: { goal: number; paceChosen?: boolean; drive: string | null; touched: boolean }): string {
   if (!p.touched) return "";
-  return [`${p.goal} session${p.goal === 1 ? "" : "s"} a week`, p.drive ? `${p.drive} next` : ""].filter(Boolean).join(" · ");
+  // The pace is shown once it is chosen, never the default nobody picked (24 Dec audit, A13). Callers that don't say
+  // (Settings, tests written before) keep the old behaviour.
+  const pace = p.paceChosen === false ? "" : `${p.goal} session${p.goal === 1 ? "" : "s"} a week`;
+  return [pace, p.drive ? `${p.drive} next` : ""].filter(Boolean).join(" · ");
 }
 
 /** What a grade does to its topics, in the student's words: M06's `difficulty.SEED_LEVELS`. */
