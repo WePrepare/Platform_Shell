@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: S1E05 (the pilot, rebuilt with the reel kit), plus drafts that staff
- * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E05, S2E06, S2E07, S2E08, S2E09, S3E01, S3E02, S3E03, S3E05, S3E08, S3E09, S4E01, S4E02, S4E03, S4E04, S4E05, S4E07, S4E08, S4E09, S4E10, S5E01, S5E02, S5E03, S5E04, S5E05, S5E06, S5E07, S5E09, S5E10, S6E01, S6E02, S6E03, S6E04, S6E07, S7E01, S7E02, S7E03; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E05, S2E06, S2E07, S2E08, S2E09, S3E01, S3E02, S3E03, S3E05, S3E08, S3E09, S4E01, S4E02, S4E03, S4E04, S4E05, S4E07, S4E08, S4E09, S4E10, S5E01, S5E02, S5E03, S5E04, S5E05, S5E06, S5E07, S5E09, S5E10, S6E01, S6E02, S6E03, S6E04, S6E07, S7E01, S7E02, S7E03, S7E04; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -680,7 +680,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 88,
         },
       },
-      { code: "S7E04", title: "Design ride-hailing", concept: "Full walkthrough" },
+      {
+        code: "S7E04",
+        title: "Design ride-hailing",
+        concept: "Full walkthrough",
+        draft: true,
+        video: {
+          src: "/media/S7E04.mp4",
+          poster: "/media/S7E04_poster.jpg",
+          blurb:
+            "A full ride-hailing walkthrough on the interview clock, anchored in Uber's posts on H3, Schemaless and its Fulfillment Platform. Voiceover and captions. A draft: its source has not been re-checked by a person yet. 88 seconds.",
+          seconds: 88,
+        },
+      },
     ],
   },
 ];
