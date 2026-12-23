@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: S1E05 (the pilot, rebuilt with the reel kit), plus drafts that staff
- * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E05, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -170,6 +170,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
         },
       },
       {
+        code: "S2E05",
+        title: "Rows or documents: how Discord chose",
+        concept: "SQL vs NoSQL",
+        draft: true,
+        video: {
+          src: "/media/S2E05.mp4",
+          poster: "/media/S2E05_poster.jpg",
+          blurb:
+            "Choosing a database by its workload, told through Discord's post \"How Discord Stores Billions of Messages\" (Jan 2017). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 88 seconds.",
+          seconds: 88,
+        },
+      },
+      {
         code: "S2E07",
         title: "Remembering the answer",
         concept: "Caching",
@@ -182,7 +195,6 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 83,
         },
       },
-      { code: "S2E05", title: "Rows or documents: how Discord chose", concept: "SQL vs NoSQL" },
       { code: "S2E06", title: "The index that costs you consistency", concept: "Indexing and transactions" },
       { code: "S2E08", title: "Bringing the video closer", concept: "CDN" },
       { code: "S2E09", title: "Capstone: scale the v0", concept: "Redraw it on the canvas" },
