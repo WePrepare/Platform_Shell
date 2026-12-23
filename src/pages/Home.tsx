@@ -196,8 +196,9 @@ const STATE_FILL: Record<string, string> = {
 
 const LIVE_STATUSES = new Set(["live", "paused"]);
 
-/** The gentlest real start: 15 minutes of Practice — hints on, a retry allowed. */
-const FIRST_INTERVIEW = "/mock?minutes=15&mode=practice";
+/** The gentlest real start: 10 minutes of Practice, hints on, a retry allowed (24 Dec audit, A43; /mock accepts 10
+ *  from Mock_Interview_Engine's audit/phase0 on). */
+const FIRST_INTERVIEW = "/mock?minutes=10&mode=practice";
 
 /* ────────────────────────────── the cards ─────────────────────────────── */
 
@@ -291,7 +292,7 @@ function FocusCard({
     focus = {
       eyebrow: "Start here",
       title: "Take your first interview",
-      body: "15 minutes of practice: hints on, and you can try a question again. You leave with notes on every answer — where your reasoning held, and where it stopped.",
+      body: "10 minutes of practice: hints on, and you can try a question again. You leave with notes on every answer — where your reasoning held, and where it stopped.",
       cta: "Start my first interview",
       to: FIRST_INTERVIEW,
       icon: "mic",
