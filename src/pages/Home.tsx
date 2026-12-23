@@ -97,25 +97,22 @@ import { JOURNEY, type Stage } from "../lib/journey";
 import { checkpointIds } from "../roadmap";
 import {
   GOAL_OPTIONS,
-  bestStreak,
-  currentStreak,
   measuredOverTime,
-  practiceDays,
   practised as answeredIn,
   readGoal,
-  recentDays,
   thisWeek,
+  weeksKept,
   writeGoal,
 } from "../lib/practice";
 import { AiKeyNotice } from "../ui/AiKeyNotice";
-import { Flame } from "../ui/Frame";
 import { dayKey, instant } from "../lib/practice";
 
 /* ─────────────────────────── small visual parts ─────────────────────────── */
 
 function greeting(): string {
   const h = new Date().getHours();
-  if (h < 5) return "Up late";
+  // Not "Up late" (24 Dec audit, A35): a greeting doesn't judge when someone practises.
+  if (h < 5) return "Hello";
   if (h < 12) return "Good morning";
   if (h < 17) return "Good afternoon";
   return "Good evening";
@@ -280,13 +277,22 @@ function FocusCard({
           Practise for <span className="text-gradient">{drive.label}</span>
         </>
       ),
-      body: drive.drive_id
-        ? "An interview planned from what this drive asks for — the closest thing to the real one you can sit today."
-        : "Your drive is close. A full interview today — and pick the drive in Settings to plan from what it asks for.",
+      // Copy that agrees with the date (24 Dec audit, A35 and S6's small part): never "a full interview today" the
+      // night before, never "close" four weeks out, and no Settings hint once the drive is already here.
+      body:
+        driveDays === 0
+          ? "Your drive is today. A short warm-up at most: you know more than you think."
+          : driveDays === 1
+            ? "Your drive is tomorrow. One easy round, or rest. Sleep is part of the plan."
+            : drive.drive_id
+              ? "An interview planned from what this drive asks for: the closest thing to the real one you can sit today."
+              : driveDays! <= 14
+                ? "Your drive is close. A full interview in its format is the best use of today."
+                : `${driveDays} days to go. An interview in its format each week keeps you ready.`,
       cta: "Practise for this drive",
       to: driveLink,
       icon: "building",
-      why: "Your nearest drive comes first while it's two weeks away or closer.",
+      why: "Your nearest drive comes first while it's a month away or closer.",
     };
   } else if (!practised) {
     focus = {
@@ -326,7 +332,7 @@ function FocusCard({
     focus = {
       eyebrow: "Today's focus",
       title: "Keep your momentum",
-      body: "One interview today keeps your streak and gives your skill graph new evidence to work with.",
+      body: "One interview today counts toward your week and gives your skill graph new evidence to work with.",
       cta: "Start an interview",
       to: "/mock",
       icon: "mic",
@@ -460,12 +466,12 @@ function WhatYouGetCard() {
           </div>
         </li>
         <li>
-          <p className="text-sm font-medium text-ink">A streak that counts real days</p>
-          <div className="mt-2.5 flex gap-1" aria-hidden>
-            {Array.from({ length: 7 }, (_, i) => (
+          <p className="text-sm font-medium text-ink">A week at the pace you choose</p>
+          <div className="mt-2.5 flex gap-2" aria-hidden>
+            {Array.from({ length: 5 }, (_, i) => (
               <span
                 key={i}
-                className={`h-4 flex-1 rounded-[4px] ${i === 6 ? "bg-brand" : "border border-line bg-surface-sunken"}`}
+                className={`h-4 w-4 rounded-full ${i < 3 ? "bg-brand" : "border-2 border-dashed border-line-strong"}`}
               />
             ))}
           </div>
@@ -488,86 +494,46 @@ function HabitCard({
   const saveProfile = useSaveProfile(candidate);
   const [picked, setGoal] = useState<number | null>(null);
   const goal = picked ?? profile?.weekly_goal ?? readGoal();
-  const days = useMemo(() => practiceDays(sessions), [sessions]);
-  const streak = currentStreak(days);
-  const best = bestStreak(days);
+  // The week the student chose, not a daily streak (24 Dec audit, A37b, the owner's decision): rest days are part
+  // of the plan, a missed week is never a failure, and weeks kept only ever add up.
   const week = thisWeek(sessions);
-  const strip = recentDays(days, 14);
+  const kept = weeksKept(sessions, goal);
+  const left = Math.max(0, goal - week);
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <CardLabel icon="calendar">Practice streak</CardLabel>
-          {streak > 0 ? (
-            <p className="mt-3 flex items-center gap-2">
-              <span className="text-reported">
-                <Flame lit size={26} />
-              </span>
-              <span className="text-4xl font-semibold tracking-tight text-ink" data-numeric>
-                {streak}
-              </span>
-              <span className="text-sm text-ink-faint">day{streak === 1 ? "" : "s"}</span>
-            </p>
-          ) : (
-            // Zero is an invitation, not a score.
-            <p className="mt-3 flex items-center gap-2.5">
-              <span className="grid h-10 w-10 place-items-center rounded-xl border border-dashed border-line-strong text-ink-faint">
-                <Flame lit={false} size={20} />
-              </span>
-              <span className="text-lg leading-tight font-semibold text-ink">
-                Start a streak
-                <span className="block text-xs font-normal text-ink-faint">one interview today</span>
-              </span>
-            </p>
-          )}
-          {best > 0 && (
-            <p className="mt-1 text-xs text-ink-faint">Best: {best} day{best === 1 ? "" : "s"}</p>
-          )}
-        </div>
-        <div className="relative grid place-items-center">
-          <Ring value={week} of={goal} />
-          {/* Past the goal it says so; "4/3" read as a counting bug. */}
-          <span className="absolute text-center leading-tight">
-            {week >= goal ? (
-              <>
-                <span className="flex items-center justify-center gap-0.5 text-lg font-semibold text-ink" data-numeric>
-                  {week}
-                  <Icon name="check" size={14} className="text-confirmed" />
-                </span>
-                <span className="block text-[0.625rem] text-ink-faint">goal met</span>
-              </>
-            ) : (
-              <>
-                <span className="block text-lg font-semibold text-ink" data-numeric>
-                  {week}
-                  <span className="text-ink-faint">/{goal}</span>
-                </span>
-                <span className="block text-[0.625rem] text-ink-faint">this week</span>
-              </>
-            )}
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-5 flex gap-1" aria-label="The last 14 days">
-        {strip.map((day) => (
+      <CardLabel icon="calendar">Your week</CardLabel>
+      <div className="mt-4 flex items-center gap-2" role="img" aria-label={`${Math.min(week, goal)} of ${goal} practice sessions this week`}>
+        {Array.from({ length: goal }, (_, i) => (
           <span
-            key={day.key}
-            title={`${day.date.toDateString()}${day.practised ? " — practised" : ""}`}
-            className={`h-6 flex-1 rounded-[5px] ${
-              day.practised ? "bg-brand" : "border border-line bg-surface-sunken"
-            } ${day.key === strip[strip.length - 1]!.key ? "ring-1 ring-brand-line ring-offset-0" : ""}`}
+            key={i}
+            className={`h-4 w-4 rounded-full ${i < week ? "bg-brand" : "border-2 border-dashed border-line-strong"}`}
           />
         ))}
+        {week > goal && (
+          <span className="text-xs font-medium text-ink-soft" data-numeric>
+            +{week - goal}
+          </span>
+        )}
       </div>
-      <p className="mt-2 flex justify-between text-[0.6875rem] text-ink-faint">
-        <span>2 weeks ago</span>
-        <span>today</span>
+      <p className="mt-3 text-2xl font-semibold tracking-tight text-ink" data-numeric>
+        {Math.min(week, goal)} of {goal}
+        <span className="ml-2 text-sm font-normal text-ink-soft">practice sessions</span>
       </p>
+      <p className="mt-1 text-sm text-ink-soft">
+        {left === 0 ? "Week kept." : `${left} more to keep your week.`}
+      </p>
+      {kept > 0 && (
+        <p className="mt-3 text-sm text-ink" data-numeric>
+          <span className="font-semibold">
+            {kept} week{kept === 1 ? "" : "s"} kept
+          </span>
+          <span className="text-ink-faint"> · since you joined</span>
+        </p>
+      )}
 
       <div className="mt-5 flex items-center gap-2 border-t border-line pt-4">
-        <span className="text-xs text-ink-faint">Weekly goal</span>
+        <span className="text-xs text-ink-faint">Sessions a week</span>
         <div className="ml-auto flex gap-1">
           {GOAL_OPTIONS.map((option) => (
             <button
@@ -588,9 +554,7 @@ function HabitCard({
           ))}
         </div>
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-ink-faint">
-        Miss a day and the streak starts again. What you've learnt doesn't.
-      </p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-faint">Rest days are part of the plan. A missed week takes nothing away.</p>
     </Card>
   );
 }
