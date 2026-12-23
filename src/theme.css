@@ -1764,6 +1764,9 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
 
 /* Where the stamp lands: the room kept at the right of the foot. */
 .wf-zone { position: absolute; right: 3rem; bottom: 2.25rem; width: 17rem; height: 8.25rem; pointer-events: none; }
+/* The stamp flies in from well off the sheet. Where the screen has no room for that, it is trimmed at the sheet's edges:
+   untrimmed it widened the page on phones, and the screen after it sat off-centre. */
+@media (max-width: 60rem) { .wf-a4 { overflow-x: clip; } }
 .wf-stamp {
   position: absolute; top: 0; left: 0; right: 0; margin-inline: auto; width: max-content; display: grid; justify-items: center; gap: 0.1rem;
   padding: 0.55rem 1.5rem 0.6rem; color: var(--cp-gold); border: 3px double currentColor; border-radius: 14px;
