@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: S1E05 (the pilot, rebuilt with the reel kit), plus drafts that staff
- * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E07, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -144,6 +144,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
     title: "Your first scale-up",
     episodes: [
       {
+        code: "S2E01",
+        title: "A famous site runs on very few servers. How?",
+        concept: "Vertical vs horizontal scaling",
+        draft: true,
+        video: {
+          src: "/media/S2E01.mp4",
+          poster: "/media/S2E01_poster.jpg",
+          blurb:
+            "Vertical and horizontal scaling, told through Nick Craver's post \"Stack Overflow: The Architecture - 2016 Edition\" (17 Feb 2016). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 84 seconds.",
+          seconds: 84,
+        },
+      },
+      {
         code: "S2E07",
         title: "Remembering the answer",
         concept: "Caching",
@@ -156,7 +169,6 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 83,
         },
       },
-      { code: "S2E01", title: "A famous site runs on very few servers. How?", concept: "Vertical vs horizontal scaling" },
       { code: "S2E02", title: "Who decides which server gets your request?", concept: "Load balancing" },
       { code: "S2E05", title: "Rows or documents: how Discord chose", concept: "SQL vs NoSQL" },
       { code: "S2E06", title: "The index that costs you consistency", concept: "Indexing and transactions" },
