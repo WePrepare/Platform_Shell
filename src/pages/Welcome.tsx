@@ -271,7 +271,9 @@ export function Welcome() {
       firstShown.current = false;
       return;
     }
-    window.scrollTo({ top: 0 });
+    // Instant, not the page's smooth scroll: a smooth scroll from the bottom of a long step was cut short as the
+    // next step rendered, and the step opened part-way down (24 Dec live walk; A66: navigation is instant).
+    window.scrollTo({ top: 0, behavior: "instant" });
     const heading = document.querySelector<HTMLElement>(".wl-panel h1, .wf-a4 h1, h1");
     if (heading) {
       heading.setAttribute("tabindex", "-1");
@@ -582,7 +584,7 @@ export function Welcome() {
       const i = steps.findIndex((k) => MILESTONE_OF[k] === m);
       setDone(false);
       setStep(Math.max(0, i));
-      window.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0, behavior: "instant" });
     };
     return (
       <>
@@ -1130,11 +1132,17 @@ export function Welcome() {
           onBack={at > 0 ? back : undefined}
         >
           <div key={key}>
-            {body}
-            {/* A failed save is said where the student is, never only on the pass (24 Dec audit, A13). */}
+            {/* A failed save is said where the student is, never only on the pass (24 Dec audit, A13): at the top of
+                the step, because the live walk found it below Next, off screen on the long courses step. */}
             {(linkProfiles.isError || submitRepo.isError) && (
-              <p role="alert" className="mt-5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                We couldn't save your {linkProfiles.isError ? "coding profiles" : "GitHub repository"} just now.
+              <p role="alert" className="mb-5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                We couldn't save your{" "}
+                {linkProfiles.isError && submitRepo.isError
+                  ? "coding profiles and GitHub repository"
+                  : linkProfiles.isError
+                    ? "coding profiles"
+                    : "GitHub repository"}{" "}
+                just now.
                 <button
                   type="button"
                   className="font-medium text-brand underline-offset-2 hover:underline"
@@ -1150,6 +1158,7 @@ export function Welcome() {
                 </button>
               </p>
             )}
+            {body}
           </div>
         </Step>
       </div>
