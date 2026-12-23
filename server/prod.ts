@@ -45,7 +45,7 @@ export interface ShellOptions {
   secret: string;
   staff: string | undefined;
   domains: string | undefined;
-  deliver: (email: string, code: string) => void;
+  deliver: (email: string, code: string) => void | false | Promise<void | false>;
   auditToken: string | undefined;
   /** Signs the X-Identity a module can verify. Default: derived from `secret`. */
   identitySecret?: string;
