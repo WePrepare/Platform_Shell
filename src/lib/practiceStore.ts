@@ -9,6 +9,11 @@
  * received: those keys are marked pending until M07 confirms them, so an edit made while M07 was away is
  * sent, not overwritten by an older copy. Anything this browser holds that M07 lacks (practice from before
  * this change) is sent too.
+ *
+ * Where each key is kept is said, not implied (24 Dec audit, A83; Codex CX36): `where(key)` is "account"
+ * once M07 has its latest text, "device" while only this browser's storage has it, and "tab" when neither
+ * does (blocked storage and a refused send). Sends for one key go one at a time and only the newest text
+ * waits, so an older request can never land after a newer one.
  */
 
 /** This browser's storage, already scoped to the student. */
@@ -16,6 +21,8 @@ export interface Backing {
   get(key: string): string | null;
   set(key: string, value: string): void;
   keys(): string[];
+  /** False when this key lives only in memory (the browser refused to store it). Absent means stored. */
+  durable?(key: string): boolean;
 }
 
 /** M07, or whatever stands in for it in a test. */
@@ -24,17 +31,30 @@ export interface Remote {
   put(key: string, value: string): Promise<unknown>;
 }
 
+/** Where a key's latest text is kept. */
+export type SaveWhere = "account" | "device" | "tab";
+
 export interface PracticeStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   /** Bring M07's copy into this browser and send what it lacks. Resolves `false` when M07 did not answer. */
   pull(): Promise<boolean>;
+  /** Where this key's latest text is kept. */
+  where(key: string): SaveWhere;
+  /** Send again everything M07 has not confirmed. */
+  retry(): void;
+  /** Called whenever any key's `where` may have changed. Returns the unsubscribe. */
+  subscribe(listener: () => void): () => void;
 }
 
 /** Keys written here and not yet confirmed by M07. */
 export const PENDING = "__pending";
 
 export function createPracticeStore(local: Backing, remote: Remote | null): PracticeStore {
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const fn of [...listeners]) fn();
+  };
   const pending = (): Set<string> => {
     try {
       const parsed = JSON.parse(local.get(PENDING) ?? "[]");
@@ -49,23 +69,63 @@ export function createPracticeStore(local: Backing, remote: Remote | null): Prac
     if (on) keys.add(key);
     else keys.delete(key);
     local.set(PENDING, JSON.stringify([...keys]));
+    notify();
   };
+  const inflight = new Set<string>();
+  const queued = new Map<string, string>();
   const send = (key: string, value: string) => {
     if (!remote) return;
     mark(key, true);
-    remote.put(key, value).then(
+    if (inflight.has(key)) {
+      // One send per key at a time: only the newest text waits, and goes when the current one settles.
+      queued.set(key, value);
+      return;
+    }
+    inflight.add(key);
+    const settle = () => {
+      inflight.delete(key);
+      const next = queued.get(key);
+      queued.delete(key);
+      if (next !== undefined) send(key, next);
+      notify();
+    };
+    let sent: Promise<unknown>;
+    try {
+      sent = remote.put(key, value);
+    } catch (e) {
+      sent = Promise.reject(e);
+    }
+    sent.then(
       () => {
         // Only if nothing newer was written meanwhile; a newer write sends itself.
-        if (local.get(key) === value) mark(key, false);
+        if (!queued.has(key) && local.get(key) === value) mark(key, false);
+        settle();
       },
-      () => undefined,
+      // A refused send stays pending: `retry` and the next pull send it again, and `where` says so.
+      settle,
     );
+  };
+  const where = (key: string): SaveWhere => {
+    if (remote && !pending().has(key)) return "account";
+    return local.durable?.(key) === false ? "tab" : "device";
   };
   return {
     getItem: (key) => local.get(key),
     setItem(key, value) {
       local.set(key, value);
       send(key, value);
+      notify();
+    },
+    where,
+    retry() {
+      for (const key of pending()) {
+        const value = local.get(key);
+        if (value !== null) send(key, value);
+      }
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
     },
     async pull() {
       if (!remote) return true;
@@ -84,6 +144,7 @@ export function createPracticeStore(local: Backing, remote: Remote | null): Prac
         const value = local.get(key);
         if (value !== null && (waiting.has(key) || !(key in server))) send(key, value);
       }
+      notify();
       return true;
     },
   };

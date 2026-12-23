@@ -10,14 +10,14 @@
  * serves coding questions the list comes from there; nothing below changes but the source of the ids.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useBlocker, useSearchParams } from "react-router-dom";
 
 import { Button, EmptyState, ErrorNote, PageHeader, SkeletonRows, api, sessionHeaders, useSession } from "@ai/core";
-import { LiveCoding, listProblems, openRemoteRound, type ProblemSummary, type RemoteRound, type SubmitResult } from "@ai/m07";
+import { LiveCoding, bufferKey, listProblems, openRemoteRound, type ProblemSummary, type RemoteRound, type SubmitResult } from "@ai/m07";
 
 import { CodingDashboard } from "./CodingDashboard";
 import { passed, readProgress, submission, type RecordEntry } from "../lib/codingProgress";
-import { createPracticeStore, type Backing, type Remote } from "../lib/practiceStore";
+import { createPracticeStore, type Backing, type PracticeStore, type Remote } from "../lib/practiceStore";
 
 /** M07 keeps a student's progress and drafts with their account (e2e 2026-12-20, finding 25). */
 const CODING_REMOTE: Remote = {
@@ -127,6 +127,8 @@ function PracticePage({ scope, student }: { scope: string; student: boolean }) {
         } catch { unavailable = true; }
         return [...found];
       },
+      // A83: a key held in the Map is in memory only, so the draft's label says "Only in this tab".
+      durable: (key) => !fallback.has(key),
     };
     return { ...createPracticeStore(local, remote), blocked: () => unavailable };
     // `remote` follows `student`, which is fixed for this page (it is keyed by scope).
@@ -198,7 +200,8 @@ function PracticePage({ scope, student }: { scope: string; student: boolean }) {
           : "Your progress and drafts are saved in this browser.")}
         actions={problemId ? <Button variant="secondary" onClick={() => choose()}>Problem bank</Button> : undefined}
       />
-      {(volatile || storage.blocked()) && !remote ? <p role="alert" className="mt-2 text-sm text-ink">Storage is unavailable. Progress and drafts may be lost when you leave.</p>
+      {/* A83 (Codex CX36): this used to be hidden for students, as if the account always had the copy. */}
+      {(volatile || storage.blocked()) && (!remote || away) ? <p role="alert" className="mt-2 text-sm text-ink">This browser can't store your work{remote ? " and your account didn't answer" : ""}, so progress and drafts are only in this tab. Copy your code before you leave.</p>
         : away ? <p role="status" className="mt-2 text-sm text-ink-soft">Kept in this browser for now: your account's copy didn't answer. It catches up by itself.</p>
         : null}
       {error ? <ErrorNote message={error} /> : !problems || !ready ? <SkeletonRows label={ready ? "Loading problems" : "Loading your practice"} rows={4} className="mt-6" />
@@ -214,7 +217,7 @@ function PracticePage({ scope, student }: { scope: string; student: boolean }) {
 function PracticeRound({ problem, entry, storage, update, back, toggle }: {
   problem: ProblemSummary;
   entry?: RecordEntry;
-  storage: { getItem(key: string): string | null; setItem(key: string, value: string): void };
+  storage: PracticeStore;
   update: (id: string, patch: RecordEntry) => void;
   back: () => void;
   toggle: () => void;
@@ -225,6 +228,17 @@ function PracticeRound({ problem, entry, storage, update, back, toggle }: {
   const [busy, setBusy] = useState(false);
   const [initialLanguage] = useState(entry?.language ?? "python");
   const id = problem.id;
+  // A83: leaving the round while the draft is only in this tab asks first (closing the tab is M07's guard).
+  const [language, setLanguage] = useState(initialLanguage);
+  const draft = bufferKey(id, language);
+  const [onlyHere, setOnlyHere] = useState(false);
+  useEffect(() => {
+    const read = () => setOnlyHere(storage.where(draft) === "tab");
+    read();
+    return storage.subscribe(read);
+  }, [storage, draft]);
+  const blocker = useBlocker(({ currentLocation: from, nextLocation: to }) =>
+    onlyHere && (from.pathname !== to.pathname || from.search !== to.search));
   useEffect(() => {
     let alive = true;
     const headers = sessionHeaders();
@@ -242,6 +256,13 @@ function PracticeRound({ problem, entry, storage, update, back, toggle }: {
 
   return (
     <>
+      {blocker.state === "blocked" && (
+        <div role="alertdialog" aria-labelledby="leave-round" className="panel mt-3 flex flex-wrap items-center gap-3 p-3 text-sm">
+          <span id="leave-round" className="min-w-0 flex-1 text-ink">Your code is only in this tab. Copy it first, or leave anyway.</span>
+          <Button autoFocus onClick={() => blocker.reset()}>Stay</Button>
+          <Button variant="secondary" onClick={() => blocker.proceed()}>Leave anyway</Button>
+        </div>
+      )}
       {error && <ErrorNote message={error} />}
       {!round && !error && <SkeletonRows label="Starting your round" rows={3} className="mt-6" />}
       {round && (
@@ -258,7 +279,10 @@ function PracticeRound({ problem, entry, storage, update, back, toggle }: {
             onSay={round.say}
             storage={storage}
             onEvent={event => {
-              if (event.kind === "language") update(id, { language: event.language });
+              if (event.kind === "language") {
+                update(id, { language: event.language });
+                setLanguage(event.language);
+              }
               if (event.kind === "run" || event.kind === "compile_error") update(id, { attempted: true });
             }}
             onSubmit={({ language, code }) => {
