@@ -3,7 +3,7 @@
  *
  * One concept per episode, told through how a real company met a real problem.
  * Only what exists is shown as out: S1E05 (the pilot, rebuilt with the reel kit), plus drafts that staff
- * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E05, S2E06, S2E07, S2E08, S2E09, S3E01, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
+ * see until a person re-checks their source (S1E01, S1E02, S1E03, S1E06, S1E07, S1E08, S2E01, S2E02, S2E05, S2E06, S2E07, S2E08, S2E09, S3E01, S3E02, S4E05, S4E07, S5E01, S5E04, S5E05; made with the reel kit
  * in System_Design_Canvas `reels/`). Every season without an episode out
  * says "Coming soon". Counts come from
  * plan_in_depth/Series_System_Design_IRL.md (47 verified episodes planned,
@@ -253,7 +253,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 86,
         },
       },
-      { code: "S3E02", title: "Where do a billion files live?", concept: "Blob and object storage" },
+      {
+        code: "S3E02",
+        title: "Where do a billion files live?",
+        concept: "Blob and object storage",
+        draft: true,
+        video: {
+          src: "/media/S3E02.mp4",
+          poster: "/media/S3E02_poster.jpg",
+          blurb:
+            "Blob storage, told through Dropbox's post \"Inside the Magic Pocket\" (6 May 2016). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 82 seconds.",
+          seconds: 82,
+        },
+      },
       { code: "S3E03", title: "Don't make the customer wait for the kitchen", concept: "Message queues, async work" },
       { code: "S3E05", title: "How do you say slow down?", concept: "Rate limiting" },
       { code: "S3E08", title: "From refreshing the page to live updates", concept: "Polling, long-polling, WebSockets" },
