@@ -1376,7 +1376,9 @@ function Platform({ staff = false }: { staff?: boolean }) {
  * student opens or closes it, that choice is kept.
  */
 const MORE_KEY = "wp:today-more";
-function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children: ReactNode }) {
+function MoreFold({ sessions, owner, children }: { sessions: SessionSummary[]; owner: string | null; children: ReactNode }) {
+  // Per student: on a shared computer one student's "open" opened the next student's first day (final walk).
+  const key = `${MORE_KEY}:${owner ?? "guest"}`;
   const first = sessions.reduce<number | null>((min, s) => {
     const t = s.started_at ? Date.parse(s.started_at) : NaN;
     return Number.isFinite(t) && (min === null || t < min) ? t : min;
@@ -1384,7 +1386,7 @@ function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children
   const settled = first !== null && Date.now() - first > 7 * 86_400_000;
   const [open, setOpen] = useState<boolean>(() => {
     try {
-      const kept = localStorage.getItem(MORE_KEY);
+      const kept = localStorage.getItem(key);
       if (kept === "open") return true;
       if (kept === "closed") return false;
     } catch {
@@ -1400,7 +1402,7 @@ function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children
         const now = (e.currentTarget as HTMLDetailsElement).open;
         setOpen(now);
         try {
-          localStorage.setItem(MORE_KEY, now ? "open" : "closed");
+          localStorage.setItem(key, now ? "open" : "closed");
         } catch {
           /* fine: it just isn't remembered */
         }
@@ -1529,7 +1531,7 @@ export function Home() {
             <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
             <WhatYouGetCard />
           </div>
-          <MoreFold sessions={sessions}>
+          <MoreFold sessions={sessions} owner={candidate}>
             <TodayInAiCard />
             {/* A goal set before the first interview: what it asks next. Nothing when there is no goal. */}
             <GoalsTodayCard />
@@ -1558,7 +1560,7 @@ export function Home() {
             {/* 2026-12-03: the fortnight's report while it is under a week old (M24); nothing otherwise. */}
             <ReportsTodayCard className="lg:col-span-3" />
           </div>
-          <MoreFold sessions={sessions}>
+          <MoreFold sessions={sessions} owner={candidate}>
             <TodayInAiCard />
             <CoursesCard profile={profile.data} />
             <GoalsTodayCard />

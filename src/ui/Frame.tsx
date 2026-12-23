@@ -360,8 +360,8 @@ export function Frame({
   const everywhere = places ?? items;
   const page = activeItem(everywhere, location.pathname) ?? current;
   useEffect(() => {
-    if (page?.to && page.to !== "/") rememberUse(page.to);
-  }, [page?.to]);
+    if (page?.to && page.to !== "/") rememberUse(page.to, candidateIdOf(session));
+  }, [page?.to, session]);
 
   // #22: the rail folds what this student has not opened yet (lib/railFold.ts).
   const [visited, setVisited] = useState<Set<string>>(readVisited);

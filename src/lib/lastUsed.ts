@@ -3,21 +3,23 @@
  * last two tools used on top and say "last used" on each row. Kept in this browser only; nothing is sent.
  */
 const KEY = "wp:last-used";
+/** Per student, so one student's tools never show as another's on a shared computer. */
+const keyFor = (owner: string | null | undefined) => `${KEY}:${owner ?? "guest"}`;
 
-export function readLastUsed(): Record<string, number> {
+export function readLastUsed(owner?: string | null): Record<string, number> {
   try {
-    const parsed = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const parsed = JSON.parse(localStorage.getItem(keyFor(owner)) ?? "{}");
     return parsed && typeof parsed === "object" ? (parsed as Record<string, number>) : {};
   } catch {
     return {};
   }
 }
 
-export function rememberUse(to: string, at: number = Date.now()): void {
+export function rememberUse(to: string, owner?: string | null, at: number = Date.now()): void {
   try {
-    const all = readLastUsed();
+    const all = readLastUsed(owner);
     all[to] = at;
-    localStorage.setItem(KEY, JSON.stringify(all));
+    localStorage.setItem(keyFor(owner), JSON.stringify(all));
   } catch {
     /* storage blocked: the shelf just shows no "last used" */
   }

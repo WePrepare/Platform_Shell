@@ -7,7 +7,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import { Icon, PageHeader, relativeDays, type IconName } from "@ai/core";
+import { Icon, PageHeader, candidateIdOf, relativeDays, useSession, type IconName } from "@ai/core";
 
 import { readLastUsed, recentFirst } from "../lib/lastUsed";
 
@@ -41,7 +41,8 @@ function Row({ tool, used }: { tool: ShelfTool; used?: number }) {
 }
 
 export function Shelf({ title, intro, tools }: { title: string; intro: string; tools: ShelfTool[] }) {
-  const used = useMemo(readLastUsed, []);
+  const owner = candidateIdOf(useSession());
+  const used = useMemo(() => readLastUsed(owner), [owner]);
   const recent = recentFirst(tools, used).filter((tool) => used[tool.to]).slice(0, 2);
   return (
     <>
