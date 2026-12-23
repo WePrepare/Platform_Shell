@@ -333,8 +333,8 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           src: "/media/S4E05.mp4",
           poster: "/media/S4E05_poster.jpg",
           blurb:
-            "Geospatial indexing with H3, told through Uber Engineering's H3 post (27 Jun 2018). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 50 seconds.",
-          seconds: 50,
+            "Geospatial indexing with H3, told through Uber Engineering's H3 post (27 Jun 2018). Rebuilt with the reel kit. Voiceover and captions. A draft: its source has not been re-checked by a person yet. 89 seconds.",
+          seconds: 89,
         },
       },
       {
