@@ -9,10 +9,10 @@
  * A stand-in for M05's question bank: the backend ships problems of its own, and this page lists them. When M05
  * serves coding questions the list comes from there; nothing below changes but the source of the ids.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useBlocker, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useBlocker, useSearchParams } from "react-router-dom";
 
-import { Button, EmptyState, ErrorNote, PageHeader, SkeletonRows, api, sessionHeaders, useSession } from "@ai/core";
+import { Button, EmptyState, ErrorNote, PageHeader, ServiceDown, SkeletonRows, api, sessionHeaders, useRetryWhileDown, useSession } from "@ai/core";
 import { LiveCoding, bufferKey, listProblems, openRemoteRound, type ProblemSummary, type RemoteRound, type SubmitResult } from "@ai/m07";
 
 import { CodingDashboard } from "./CodingDashboard";
@@ -175,12 +175,33 @@ function PracticePage({ scope, student }: { scope: string; student: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storage]);
 
+  // The account's copy didn't answer on open: ask again on the outage schedule, and the line goes when it does
+  // (24 Dec audit, A44; Codex CX36: "away" used to follow the first pull for the whole visit). Sends what this
+  // browser kept, too: `pull` sends every pending key.
+  useRetryWhileDown(
+    () => storage.pull().then((ok) => {
+      if (ok) {
+        setAway(false);
+        setProgress(readProgress(storage.getItem("progress")));
+      }
+      return ok;
+    }),
+    away,
+  );
+
+  // The problem list is a read, so when M07 doesn't answer it is tried again by itself (24 Dec audit, A44).
+  const alive = useRef(true);
+  // Set on every mount: React's StrictMode mounts twice in development, and a flag only ever cleared left the
+  // page ignoring its own answers (found on the 24 Dec walk).
   useEffect(() => {
-    let alive = true;
-    listProblems().then(items => { if (alive) setProblems(items); })
-      .catch((e: Error) => { if (alive) setError(e.message); });
-    return () => { alive = false; };
+    alive.current = true;
+    return () => { alive.current = false; };
   }, []);
+  const loadProblems = useCallback(() => listProblems().then(
+    (items) => { if (alive.current) { setProblems(items); setError(""); } return true; },
+    (e: Error) => { if (alive.current) setError(e.message); return false; },
+  ), []);
+  useEffect(() => { void loadProblems(); }, [loadProblems]);
 
   function choose(id?: string) {
     const next = new URLSearchParams(params);
@@ -204,7 +225,16 @@ function PracticePage({ scope, student }: { scope: string; student: boolean }) {
       {(volatile || storage.blocked()) && (!remote || away) ? <p role="alert" className="mt-2 text-sm text-ink">This browser can't store your work{remote ? " and your account didn't answer" : ""}, so progress and drafts are only in this tab. Copy your code before you leave.</p>
         : away ? <p role="status" className="mt-2 text-sm text-ink-soft">Kept in this browser for now: your account's copy didn't answer. It catches up by itself.</p>
         : null}
-      {error ? <ErrorNote message={error} /> : !problems || !ready ? <SkeletonRows label={ready ? "Loading problems" : "Loading your practice"} rows={4} className="mt-6" />
+      {error ? (
+        // A44: the one outage pattern, never a red box with "(503)".
+        <ServiceDown
+          className="mt-6"
+          feature="Live coding"
+          stillWorks="Your drafts and progress are kept. Mock interviews and the rest of WePrepare work as usual."
+          action={<Link to="/mock" className="font-medium text-ink underline-offset-4 hover:underline">Practise in a mock interview</Link>}
+          onRetry={loadProblems}
+        />
+      ) : !problems || !ready ? <SkeletonRows label={ready ? "Loading problems" : "Loading your practice"} rows={4} className="mt-6" />
         : !problems.length ? <EmptyState title="No problems yet">The coding service has no problems to set.</EmptyState>
         : !problemId ? <CodingDashboard problems={problems} progress={progress} toggle={toggle} open={choose} />
         : !chosen ? <EmptyState title="Problem unavailable">Return to the problem bank to choose another exercise.</EmptyState>

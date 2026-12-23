@@ -50,6 +50,7 @@ import {
   api,
   Icon,
   STATE_LABEL,
+  ServiceDown,
   SkeletonCards,
   candidateIdOf,
   isStaff,
@@ -1379,7 +1380,7 @@ function TodayInAiCard() {
       <div className="min-w-0">
         <h2 id="today-in-ai" className="text-sm font-semibold text-ink">Today in AI</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          {lead ? <>{date} edition · {lead.headline}</> : edition.isPending ? "Loading the latest briefing…" : "Browse the AI research briefings."}
+          {lead ? <>{date} edition · {lead.headline}</> : edition.isPending ? "Loading the latest briefing…" : edition.isError ? "Today's briefing isn't answering right now. It comes back by itself." : "Browse the AI research briefings."}
         </p>
       </div>
       <Link to={m09Paths.today()} className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand hover:underline">
@@ -1458,13 +1459,13 @@ export function Home() {
         // A91 (24 Dec audit): a failed read is not a first day. Without the history Today can't say what's
         // next or how the week stands, so it says that, and shows only what doesn't depend on it.
         <div className="mt-7 grid items-start gap-5 lg:grid-cols-3">
-          <div role="status" className="panel p-5 text-sm text-ink-soft lg:col-span-3">
-            Your interviews didn't load just now, so Today can't show your week or your next step yet. Nothing is
-            lost.{" "}
-            <button type="button" onClick={() => void history.refetch()} className="font-medium text-brand underline-offset-4 hover:underline">
-              Try again
-            </button>
-          </div>
+          <ServiceDown
+            className="lg:col-span-3"
+            feature="Your interviews"
+            title="Your interviews didn't load just now"
+            stillWorks="Today can't show your week or your next step until they do. Nothing is lost, and your courses and drive are below."
+            onRetry={() => history.refetch().then((r) => !r.isError)}
+          />
           {/* The goal and the drive share a row, so a lone drive card leaves no two empty columns (live walk). */}
           <GoalsTodayCard className={nextDrive(profile.data?.drives ?? []) ? "lg:col-span-2" : "lg:col-span-3"} />
           {nextDrive(profile.data?.drives ?? []) && <CountdownCard profile={profile.data} />}

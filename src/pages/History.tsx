@@ -10,7 +10,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, relativeDays, useSession } from "@ai/core";
+import { Icon, PageHeader, ServiceDown, SkeletonRows, candidateIdOf, instant, relativeDays, useSession } from "@ai/core";
 import { useMastery, useTrajectory } from "@ai/m04";
 import { needsWork, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
 
@@ -112,18 +112,6 @@ function Row({ s, detail, names }: { s: SessionSummary; detail: boolean; names: 
   );
 }
 
-/** A read that failed, said plainly: what is kept is still kept, only the list didn't load (A91). */
-function ReadFailed({ what, onRetry, compact = false }: { what: string; onRetry: () => void; compact?: boolean }) {
-  return (
-    <div role="status" className={compact ? "mt-4 text-sm text-ink-soft" : "panel p-8 text-center"}>
-      <p className="text-sm text-ink-soft">{what} didn't load just now. Nothing is lost: only this list failed.</p>
-      <button type="button" onClick={onRetry} className="mt-3 text-sm font-medium text-brand underline-offset-4 hover:underline">
-        Try again
-      </button>
-    </div>
-  );
-}
-
 export function History() {
   const session = useSession();
   const candidate = candidateIdOf(session);
@@ -199,7 +187,13 @@ export function History() {
             <SkeletonRows label="Loading your interviews" rows={6} />
           ) : history.isError ? (
             // A91 (24 Dec audit): a failed read never looks like an empty record ("No interviews yet").
-            <ReadFailed what="Your interviews" onRetry={() => void history.refetch()} />
+            <ServiceDown
+              feature="Your interviews"
+              title="Your interviews didn't load just now"
+              stillWorks="Nothing is lost: they're kept, and only this list failed. You can still start a new interview."
+              action={<Link to="/mock" className="font-medium text-ink underline-offset-4 hover:underline">New interview</Link>}
+              onRetry={() => history.refetch().then((r) => !r.isError)}
+            />
           ) : groups.length === 0 ? (
             <div className="panel p-8 text-center">
               <p className="text-sm text-ink-soft">No interviews yet.</p>
@@ -230,7 +224,13 @@ export function History() {
             {trajectory.isLoading ? (
               <SkeletonRows label="Loading your progress" rows={3} className="mt-4" />
             ) : trajectory.isError ? (
-              <ReadFailed what="Your progress" onRetry={() => void trajectory.refetch()} compact />
+              <ServiceDown
+                compact
+                className="mt-3"
+                feature="Your progress"
+                title="Your progress didn't load just now"
+                onRetry={() => trajectory.refetch().then((r) => !r.isError)}
+              />
             ) : movers.up.length + movers.down.length + movers.held === 0 ? (
               <p className="mt-4 text-sm text-ink-soft">
                 Answer a topic twice and its change shows here.
