@@ -350,7 +350,19 @@ const SHELVES: { season: number; title: string; episodes: Episode[] }[] = [
           seconds: 89,
         },
       },
-      { code: "S4E01", title: "When one database isn't enough", concept: "Sharding" },
+      {
+        code: "S4E01",
+        title: "When one database isn't enough",
+        concept: "Sharding",
+        draft: true,
+        video: {
+          src: "/media/S4E01.mp4",
+          poster: "/media/S4E01_poster.jpg",
+          blurb:
+            "Horizontal sharding, told through Figma's post \"How Figma's Databases Team Lived to Tell the Scale\" (14 Mar 2024). Voiceover and captions. A draft: its source has not been re-checked by a person yet. 88 seconds.",
+          seconds: 88,
+        },
+      },
       { code: "S4E02", title: "Add a server without moving everything", concept: "Consistent hashing" },
       { code: "S4E03", title: "Never lose an item in the cart", concept: "Consistency models" },
       { code: "S4E04", title: "How do you number a billion tweets?", concept: "Unique IDs" },
