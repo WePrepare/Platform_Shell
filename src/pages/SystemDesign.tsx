@@ -11,7 +11,7 @@
  *
  * The Practice tab is M08's canvas: pick a problem, draw the architecture, write
  * the reasoning, get graded. It is its own app and server (System_Design_Canvas,
- * port 8787), framed here the way `/gd` frames Group Discussion.
+ * port 8108), framed here the way `/gd` frames Group Discussion.
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 
 import { EmptyState, Icon, PageHeader, SkeletonRows, useSession } from "@ai/core";
+import { useTheme } from "../lib/theme";
 
 import { SDC_WEB } from "../lib/sdc";
 
@@ -776,6 +777,14 @@ function Viewer({ episode, onClose, onPractice }: { episode: Episode; onClose: (
 }
 
 function Practice() {
+  // The canvas is another origin: it gets the theme in its address at first, then by message, so a toggle does not reload it.
+  const theme = useTheme();
+  const [firstTheme] = useState(theme);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const sendTheme = () => frame.current?.contentWindow?.postMessage({ type: "sdc:theme", theme }, new URL(SDC_WEB).origin);
+  useEffect(() => {
+    if (SDC_WEB) sendTheme();
+  }, [theme]);
   // A cross-origin request without CORS still tells us whether anything answers on that port.
   const up = useQuery({
     queryKey: ["shell", "m08", "canvas"],
@@ -797,7 +806,9 @@ function Practice() {
   return (
     <iframe
       title="System design canvas"
-      src={SDC_WEB}
+      ref={frame}
+      src={`${SDC_WEB}${SDC_WEB.includes("?") ? "&" : "?"}theme=${firstTheme}`}
+      onLoad={sendTheme}
       allow="clipboard-write"
       className="mt-4 block h-[calc(100dvh-13rem)] min-h-[36rem] w-full rounded-xl border border-line bg-surface"
     />
