@@ -1452,6 +1452,21 @@ export function Home() {
 
       {history.isLoading ? (
         <SkeletonCards label="Loading your day" cards={3} className="mt-7" />
+      ) : history.isError ? (
+        // A91 (24 Dec audit): a failed read is not a first day. Without the history Today can't say what's
+        // next or how the week stands, so it says that, and shows only what doesn't depend on it.
+        <div className="mt-7 grid items-start gap-5 lg:grid-cols-3">
+          <div role="status" className="panel p-5 text-sm text-ink-soft lg:col-span-3">
+            Your interviews didn't load just now, so Today can't show your week or your next step yet. Nothing is
+            lost.{" "}
+            <button type="button" onClick={() => void history.refetch()} className="font-medium text-brand underline-offset-4 hover:underline">
+              Try again
+            </button>
+          </div>
+          {nextDrive(profile.data?.drives ?? []) && <CountdownCard profile={profile.data} />}
+          <CoursesCard profile={profile.data} className="lg:col-span-3" />
+          <GoalsTodayCard className="lg:col-span-3" />
+        </div>
       ) : !practised ? (
         // First run: the next step, what it unlocks, and the setup — not five
         // empty cards. Everything else appears once there is something in it.
