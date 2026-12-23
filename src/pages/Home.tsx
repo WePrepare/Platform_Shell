@@ -1370,6 +1370,51 @@ function Platform({ staff = false }: { staff?: boolean }) {
 
 /* ─────────────────────────────── the page ─────────────────────────────── */
 
+/**
+ * The More fold (24 Dec audit, A34): Today in AI, courses, the goal, the skill graph, the question bank and the
+ * cohort, under the student's own next step. Closed for a student's first seven days, open after; once the
+ * student opens or closes it, that choice is kept.
+ */
+const MORE_KEY = "wp:today-more";
+function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children: ReactNode }) {
+  const first = sessions.reduce<number | null>((min, s) => {
+    const t = s.started_at ? Date.parse(s.started_at) : NaN;
+    return Number.isFinite(t) && (min === null || t < min) ? t : min;
+  }, null);
+  const settled = first !== null && Date.now() - first > 7 * 86_400_000;
+  const [open, setOpen] = useState<boolean>(() => {
+    try {
+      const kept = localStorage.getItem(MORE_KEY);
+      if (kept === "open") return true;
+      if (kept === "closed") return false;
+    } catch {
+      /* storage blocked: fall back to the default */
+    }
+    return settled;
+  });
+  return (
+    <details
+      className="mt-7"
+      open={open}
+      onToggle={(e) => {
+        const now = (e.currentTarget as HTMLDetailsElement).open;
+        setOpen(now);
+        try {
+          localStorage.setItem(MORE_KEY, now ? "open" : "closed");
+        } catch {
+          /* fine: it just isn't remembered */
+        }
+      }}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 border-t border-line pt-5 text-sm font-medium text-ink-soft hover:text-ink">
+        <Icon name={open ? "chevronUp" : "chevronDown"} size={15} />
+        {open ? "Less" : "More: Today in AI, your courses, your goal, your skill graph and question bank"}
+      </summary>
+      <div className="mt-5 space-y-5">{children}</div>
+    </details>
+  );
+}
+
 function TodayInAiCard() {
   const edition = useEdition(null);
   const latest = edition.data;
@@ -1379,7 +1424,7 @@ function TodayInAiCard() {
   }).format(new Date(latest.date));
 
   return (
-    <section aria-labelledby="today-in-ai" className="panel mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
+    <section aria-labelledby="today-in-ai" className="panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4">
       <div className="min-w-0">
         <h2 id="today-in-ai" className="text-sm font-semibold text-ink">Today in AI</h2>
         <p className="mt-1 text-sm text-ink-soft">
@@ -1433,10 +1478,12 @@ export function Home() {
         {/* A quick start for people who already know the way, on a laptop
             only: the focus card has the button a new student needs, and a
             phone has the Interview tab in thumb reach. */}
+        {/* A quiet link, not a second filled button: the next-step card holds the page's one primary action
+            (24 Dec audit, A34). */}
         {practised && (
           <Link
             to="/mock"
-            className="hidden h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-line-strong lg:inline-flex"
+            className="hidden items-center gap-1.5 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline lg:inline-flex"
           >
             <Icon name="plus" size={15} />
             New interview
@@ -1454,7 +1501,8 @@ export function Home() {
       ) : (
         <Nudges candidate={candidate} profile={profile.data} />
       )}
-      <TodayInAiCard />
+      {/* Today in AI moved into the More fold, below the student's own next step (24 Dec audit, A34). Warnings
+          (the key, the nudges, a talk waiting) stay above and never fold. */}
 
       {history.isLoading ? (
         <SkeletonCards label="Loading your day" cards={3} className="mt-7" />
@@ -1475,53 +1523,59 @@ export function Home() {
           <CoursesCard profile={profile.data} className="lg:col-span-3" />
         </div>
       ) : !practised ? (
-        // First run: the next step, what it unlocks, and the setup — not five
-        // empty cards. Everything else appears once there is something in it.
-        <div className="stagger mt-7 grid gap-5 lg:grid-cols-3">
-          <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
-          <div className="space-y-5">
-            {nextDrive(profile.data?.drives ?? []) && <CountdownCard profile={profile.data} />}
+        // First run (24 Dec audit, A34): only the next step and the week. The rest waits in a closed fold.
+        <>
+          <div className="stagger mt-7 grid items-start gap-5 lg:grid-cols-3">
+            <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
             <WhatYouGetCard />
           </div>
-          {/* A goal set before the first interview: what it asks next. Nothing
-              when there is no goal (the card renders nothing). */}
-          <GoalsTodayCard className="lg:col-span-3" />
-          <CoursesCard profile={profile.data} className="lg:col-span-3" />
-          <TogetherStrip />
-        </div>
+          <MoreFold sessions={sessions}>
+            <TodayInAiCard />
+            {/* A goal set before the first interview: what it asks next. Nothing when there is no goal. */}
+            <GoalsTodayCard />
+            <CoursesCard profile={profile.data} />
+            <TogetherStrip />
+          </MoreFold>
+        </>
       ) : (
         // Returning: action · habit, then feedback · deadline, then progress ·
         // rewards, then the week's cohort. Same order down a phone.
         // Round 3 (2026-12-10): the week row ("This week", "Coming up", "Weekly progress") is gone -
         // each fact was already on the page once, in the streak card and the drive card - and cards
         // keep their own height (items-start) instead of stretching into empty boxes.
-        <div className="stagger mt-7 grid items-start gap-5 lg:grid-cols-3">
-          <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
-          <HabitCard candidate={candidate} profile={profile.data} sessions={sessions} />
-          {/* 2026-12-10: the one thing to fix from the last interview, before the week's numbers. */}
-          <OneThingCard sessions={sessions} className="lg:col-span-3" />
-          {/* 2026-12-03: the fortnight's report while it is under a week old (M24) — its headline and
-              its one thing; nothing otherwise. */}
-          <ReportsTodayCard className="lg:col-span-3" />
-          {/* What to practise next, after the one thing and the habit: the
-              student's own courses, ahead of feedback on the last interview. */}
-          <CoursesCard profile={profile.data} className="lg:col-span-3" />
-          {/* 2026-11-13: progress toward the goals the student set (M22) —
-              readiness and the next step, ahead of the whole skill graph. */}
-          <GoalsTodayCard className="lg:col-span-3" />
-          {/* Two stacks, not two rows: the question bank made its row's right side ~370 px taller than
-              the last interview beside it, and the left stood empty (21 Dec live run, #39). */}
-          <div className="space-y-5 lg:col-span-2">
-            <LastInterviewCard sessions={sessions} />
-            <GrowthCard candidate={candidate} />
+        // Returning (24 Dec audit, A34): the next step; the week and what's coming up beside it; the one thing
+        // from the last session; then everything else in a More fold, closed for the first seven days.
+        <>
+          <div className="stagger mt-7 grid items-start gap-5 lg:grid-cols-3">
+            <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
+            <div className="space-y-5">
+              <HabitCard candidate={candidate} profile={profile.data} sessions={sessions} />
+              {/* The drive once on the page, under "Coming up". */}
+              <CountdownCard profile={profile.data} />
+            </div>
+            {/* From your last session: the one thing to fix. */}
+            <OneThingCard sessions={sessions} className="lg:col-span-3" />
+            {/* 2026-12-03: the fortnight's report while it is under a week old (M24); nothing otherwise. */}
+            <ReportsTodayCard className="lg:col-span-3" />
           </div>
-          <div className="space-y-5">
-            <CountdownCard profile={profile.data} />
-            <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
-            <MilestonesCard candidate={candidate} sessions={sessions} />
-          </div>
-          <TogetherStrip />
-        </div>
+          <MoreFold sessions={sessions}>
+            <TodayInAiCard />
+            <CoursesCard profile={profile.data} />
+            <GoalsTodayCard />
+            {/* Two stacks, not two rows (21 Dec live run, #39). */}
+            <div className="grid items-start gap-5 lg:grid-cols-3">
+              <div className="space-y-5 lg:col-span-2">
+                <LastInterviewCard sessions={sessions} />
+                <GrowthCard candidate={candidate} />
+              </div>
+              <div className="space-y-5">
+                <QuestionBankCard name={profile.data?.display_name || session?.name || undefined} />
+                <MilestonesCard candidate={candidate} sessions={sessions} />
+              </div>
+            </div>
+            <TogetherStrip />
+          </MoreFold>
+        </>
       )}
     </>
   );
