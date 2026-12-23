@@ -1731,7 +1731,9 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   .cp-row dt { font-size: 0.875rem; color: var(--color-ink-faint); }
   .cp-row dd { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.4; }
   .cp-current dt { color: var(--color-brand); }
-  .cp-ahead { opacity: 0.45; }
+  /* A69 (24 Dec audit): a milestone still ahead is told by its empty row, not by dimming its label to about 2:1;
+     labels stay at --cp-ink-faint, which holds 4.5:1 on the pass. */
+  .cp-ahead dt { color: var(--color-ink-faint); }
   .cp-now { display: none; }
   .cp-card > .cp-holes { gap: 1rem; margin-top: 1.25rem; }
   .cp-card .cp-hole { width: 1.25rem; height: 1.25rem; }
