@@ -5,7 +5,7 @@
  * student gave us — the countdown is their drive date, a milestone is
  * something that happened. Nothing is a prediction.
  */
-import { bestStreak, dayKey, practiceDays, type PracticeSession } from "./practice.ts";
+import { dayKey, practised, readGoal, weeksKept, type PracticeSession } from "./practice.ts";
 
 export interface Drive {
   label: string;
@@ -59,9 +59,12 @@ export interface Milestone {
 export function milestones(
   sessions: PracticeSession[],
   solidTopics: number,
+  goal = readGoal(),
 ): Milestone[] {
-  const started = sessions.filter((s) => s.started_at).length;
-  const best = bestStreak(practiceDays(sessions));
+  // Interviews with an answer, not interviews opened (24 Dec audit, A89/CL50): pressing Start earned
+  // "First interview" before a word was said. The same rule the week uses (practised()).
+  const answered = sessions.filter(practised).length;
+  const kept = weeksKept(sessions, goal);
   const ladder = (id: string, title: string, detail: string, have: number, need: number): Milestone => ({
     id,
     title,
@@ -70,12 +73,13 @@ export function milestones(
     progress: have >= need ? undefined : [have, need],
   });
   return [
-    ladder("first", "First interview", "You sat your first mock interview.", started, 1),
-    ladder("streak3", "Three days running", "Practised three days in a row.", best, 3),
+    ladder("first", "First interview", "You answered your first mock interview question.", answered, 1),
+    // Weeks, not days in a row (A37b): rest days are part of the plan.
+    ladder("week1", "First week kept", "You kept the pace you chose for a whole week.", kept, 1),
     ladder("solid", "First solid topic", "A topic on your skill graph reached solid.", solidTopics, 1),
-    ladder("five", "Five interviews", "Five interviews started.", started, 5),
-    ladder("streak7", "A full week", "Practised seven days in a row.", best, 7),
-    ladder("ten", "Ten interviews", "Ten interviews started.", started, 10),
+    ladder("five", "Five interviews", "Five interviews with answers.", answered, 5),
+    ladder("week4", "Four weeks kept", "Four weeks at the pace you chose.", kept, 4),
+    ladder("ten", "Ten interviews", "Ten interviews with answers.", answered, 10),
   ];
 }
 

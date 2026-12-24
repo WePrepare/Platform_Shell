@@ -133,7 +133,6 @@
 .cl-bubble { transition: none !important; }
 .cl-node.here .cl-halo { animation: none !important; opacity: 0.4; transform: scale(1.12); }
 @media (hover: hover) { .cl-hit:hover ~ .cl-coin { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cl, .cl *, .cl *::before, .cl *::after { animation: none !important; transition: none !important; } .cl-trail-done { stroke-dashoffset: 0; } }
 
 /* Dark: the same climb at night. The islands are daylight renders, so they are dimmed to sit in the dark sky; the
    chrome (coins, cards, trails) takes the dark surface tokens. */

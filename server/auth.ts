@@ -276,6 +276,11 @@ export class CodeBook {
   }
 
   /** A fresh code for this address, or why not. The caller delivers it. */
+  /** A86: drop an issued code whose email was never sent, so asking again isn't held to the resend wait. */
+  forget(email: string): void {
+    this.pending.delete(normaliseEmail(email));
+  }
+
   issue(email: string, now = Date.now()): { code: string } | { ok: false; status: number; message: string } {
     const clean = normaliseEmail(email);
     if (!looksLikeEmail(clean)) return { ok: false, status: 422, message: "That doesn't look like an email address." };

@@ -1,33 +1,55 @@
 /**
- * The welcome's steps, and whether their count can be quoted yet.
+ * The welcome's steps, grouped into the five milestones the student sees (2026-12-22).
  *
- * The courses step exists only for a student who picks a programme and a semester, and that is picked on
- * the first step. The first step used to quote a total that counted courses ("Step 1 of 5"), and a student
- * who then left it without a programme saw "Step 2 of 4" (20 Dec live run, row 1). Until the programme and
- * semester are chosen, the first step now quotes no total at all; from the second step on the count is
- * settled and does not move.
+ * The founders' story, the same one the website's home page tells: academically qualified, come across
+ * WePrepare, tell us where you are, have us handle your prep, your first offer letter. Each step belongs to
+ * one milestone, and the candidate pass shows what the student entered at each (`ui/CandidatePass.tsx`, `lib/milestones.ts`).
+ *
+ * Progress is "milestone n of 5", and five never changes. It used to be "Step n of N", where N moved when a
+ * programme was picked on the first step ("Step 1 of 5", then "Step 2 of 4": 20 Dec live run, row 1); the
+ * steps inside a milestone can still come and go (courses and grades need a programme), but the number a
+ * student is shown cannot.
  */
-export type WelcomeStep = "you" | "courses" | "drives" | "rhythm" | "consent";
+export type WelcomeStep = "resume" | "aim" | "profiles" | "courses" | "grades" | "drives" | "rhythm" | "consent";
 
-export interface WelcomeSteps {
-  keys: WelcomeStep[];
-  /** True when "Step n of N" can be said: N will not change under the student. */
-  settled: boolean;
-}
+export const MILESTONES = [
+  "Academically qualified",
+  "Come across WePrepare",
+  "Tell us where you are",
+  "Have us handle your prep",
+  "Your first offer letter",
+] as const;
+
+/** The milestone each step fills. The last milestone is the finish, not a step. */
+export const MILESTONE_OF: Record<WelcomeStep, number> = {
+  resume: 0,
+  aim: 1,
+  profiles: 2,
+  courses: 2,
+  grades: 2,
+  drives: 3,
+  rhythm: 3,
+  consent: 3,
+};
 
 export function welcomeSteps(opts: {
-  step: number;
-  /** A programme and a semester have been chosen: the courses step is certain. */
+  /** A programme with a curriculum and a semester (or graduated): the courses step can list them. */
   hasProgramme: boolean;
+  /** This semester is a semester the student is taking (not graduated). */
+  hasSemester: boolean;
+  /** The programme has courses the student has already sat that teach something asked: grades can be given. */
+  hasSatCourses: boolean;
   askConsent: boolean;
-}): WelcomeSteps {
-  const { step, hasProgramme, askConsent } = opts;
-  const keys: WelcomeStep[] = [
-    "you",
-    ...(step === 0 || hasProgramme ? (["courses"] as const) : []),
+}): WelcomeStep[] {
+  const { hasProgramme, hasSemester, hasSatCourses, askConsent } = opts;
+  return [
+    "resume",
+    "aim",
+    "profiles",
+    ...(hasProgramme && hasSemester ? (["courses"] as const) : []),
+    ...(hasProgramme && hasSatCourses ? (["grades"] as const) : []),
     "drives",
     "rhythm",
     ...(askConsent ? (["consent"] as const) : []),
   ];
-  return { keys, settled: step > 0 || hasProgramme };
 }

@@ -40,16 +40,15 @@ import {
   type Session,
 } from "@ai/core";
 import { useProfile, useProfilePhoto } from "@ai/m04";
-import { SelfPhotoContext, useHistory } from "@ai/m06";
+import { SelfPhotoContext } from "@ai/m06";
 import { HostShellContext, type HostShell, type RailPayload } from "@ai/m15";
 import { openRovix, startTour } from "@ai/m21";
 
 import { readEmail } from "../lib/account";
 import { useSignOut } from "./useSignOut";
-import { currentStreak, practiceDays } from "../lib/practice";
 import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
+import { rememberUse } from "../lib/lastUsed";
 import { toggleTheme, useTheme } from "../lib/theme";
-import { AccentButton } from "./AccentPicker";
 import { RoomKeyLink } from "./AiKeyNotice";
 import { CommandPalette, type PaletteItem } from "./CommandPalette";
 import { isTypingTarget, ShortcutsDialog, useShortcuts } from "./Shortcuts";
@@ -59,13 +58,15 @@ export interface FrameNavItem {
   to: string;
   label: string;
   icon: IconName;
-  /** Matched as a prefix so child routes keep the parent lit. */
-  match?: string;
+  /** Matched as a prefix so child routes keep the parent lit. A shelf (A56) lists every tool it holds. */
+  match?: string | string[];
 }
 
 export interface FrameNavGroup {
   label: string;
   items: FrameNavItem[];
+  /** A short group that shows all its links: nothing folds behind "n more". */
+  whole?: boolean;
 }
 
 /** Cmd on Apple keyboards, Ctrl elsewhere - the hint should be the key you press. */
@@ -92,8 +93,9 @@ const OFF_MENU: FrameNavItem[] = [
 
 function isActive(item: FrameNavItem, pathname: string): boolean {
   if (item.to === "/") return pathname === "/";
+  const matches = item.match === undefined ? [] : Array.isArray(item.match) ? item.match : [item.match];
   return pathname === item.to || pathname.startsWith(`${item.to}/`) ||
-    (item.match ? pathname.startsWith(item.match) : false);
+    matches.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(prefix));
 }
 
 /** The item a page is under: the most specific match. With the question
@@ -171,31 +173,8 @@ function ThemeToggle() {
   );
 }
 
-/**
- * The practice streak, always in view for a student - Duolingo's most
- * effective retention surface is the counter you see before you decide what
- * to do. Counted from sessions M06 recorded as started; nothing estimated.
- */
-function StreakChip() {
-  const history = useHistory(120);
-  const streak = currentStreak(practiceDays(history.data ?? []));
-  if (!history.data) return null;
-  return (
-    <Link
-      to="/"
-      title={streak ? `${streak}-day practice streak` : "No practice streak yet - one interview starts it"}
-      aria-label={streak ? `${streak}-day practice streak` : "No practice streak yet"}
-      className={`flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold ${
-        streak
-          ? "border-reported-line bg-reported-soft text-reported"
-          : "border-line text-ink-faint hover:text-ink-soft"
-      }`}
-    >
-      <Flame lit={streak > 0} />
-      <span data-numeric>{streak}</span>
-    </Link>
-  );
-}
+/* The top bar's daily-streak chip is gone (24 Dec audit, A37b, the owner's decision): the habit is the week the
+   student chose, shown on Today. */
 
 /** A flame, drawn here: core's icon set has no flame, and one icon is not a release. */
 export function Flame({ lit, size = 14 }: { lit: boolean; size?: number }) {
@@ -232,72 +211,102 @@ function Logo() {
  */
 function AccountCard() {
   const session = useSession();
-  const logout = useSignOut();
-  const location = useLocation();
   const name = useDisplayName(session);
   const photo = useSelfPhoto(session);
   if (!session) return null;
   const label = name ?? ROLE_LABEL[session.role];
   const email = session.role === "student" ? readEmail() : null;
-  const linkClass =
-    "flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs text-rail-ink-soft hover:bg-rail-active hover:text-rail-ink";
-
   return (
-    <div className="rail-account m-3 rounded-xl border border-rail-line bg-rail-hover p-3">
-      <div className="flex items-center gap-3">
-        <Avatar session={session} name={name} photo={photo} className="h-9 w-9 shrink-0 rounded-full text-xs" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-rail-ink">{label}</span>
-          <span className="block truncate text-[0.6875rem] text-rail-ink-soft">
-            {email ?? ROLE_LABEL[session.role]}
-          </span>
-        </span>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-1">
-        <Link to="/settings" className={linkClass} title="Settings">
-          <Icon name="settings" size={14} />
-          Settings
-        </Link>
-        <Link to="/help" state={{ from: location.pathname }} className={linkClass} title="Help & feedback">
-          <Icon name="help" size={14} />
-          Help
-        </Link>
-        <button
-          type="button"
-          disabled={logout.busy}
-          onClick={logout.leave}
-          className={linkClass}
-          title="Sign out"
-        >
-          <Icon name="arrowLeft" size={14} />
-          Out
-        </button>
-        {logout.error && <p role="alert">{logout.error}</p>}
-      </div>
-    </div>
+    <AvatarMenu label={`Account: ${label}`} inRail>
+      <Avatar session={session} name={name} photo={photo} className="h-9 w-9 shrink-0 rounded-full text-xs" />
+      <span className="rail-label min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-rail-ink">{label}</span>
+        <span className="block truncate text-[0.6875rem] text-rail-ink-soft">{email ?? ROLE_LABEL[session.role]}</span>
+      </span>
+      <span className="rail-label text-rail-ink-soft">
+        <Icon name="chevronDown" size={14} className="rotate-180" />
+      </span>
+    </AvatarMenu>
   );
 }
 
-/** The practice streak, as a small count on Today (same source as the top-bar chip). */
-function StreakBadge() {
-  const session = useSession();
-  return candidateIdOf(session) ? <StreakCount /> : null;
-}
-function StreakCount() {
-  const history = useHistory(120);
-  const streak = currentStreak(practiceDays(history.data ?? []));
-  if (!history.data || streak < 1) return null;
+/**
+ * The avatar opens a small menu (24 Dec audit, A57): Settings, Help & feedback, Sign out. There's no pass page yet,
+ * so "Your pass" waits for one. Escape or a click outside closes it, and focus goes back to the avatar.
+ */
+function AvatarMenu({ label, children, inRail = false }: { label: string; children: ReactNode; inRail?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const box = useRef<HTMLDivElement | null>(null);
+  const location = useLocation();
+  const logout = useSignOut();
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    box.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-sunken";
   return (
-    <span className="rail-badge" title={`${streak}-day practice streak`}>
-      <Flame lit size={11} />
-      {streak}
+    <span className={inRail ? "rail-account relative m-3 block" : "relative ml-1 shrink-0"}>
+      <button
+        ref={button}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={label}
+        title={label}
+        className={
+          inRail
+            ? "flex w-full items-center gap-3 rounded-xl border border-rail-line bg-rail-hover p-2.5 text-left transition hover:bg-rail-active"
+            : "rounded-full ring-2 ring-transparent transition hover:ring-brand-line"
+        }
+      >
+        {children}
+      </button>
+      {open && (
+        <div
+          ref={box}
+          role="menu"
+          aria-label={label}
+          className={`enter-menu absolute z-50 rounded-xl border border-line bg-surface p-1 shadow-raised ${
+            inRail ? "bottom-full left-0 mb-2 w-56 origin-bottom-left" : "right-0 top-full mt-2 w-56 origin-top-right"
+          }`}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setOpen(false);
+              button.current?.focus();
+            }
+          }}
+        >
+          <p className="truncate px-3 pt-2 pb-1 text-xs text-ink-faint">{label}</p>
+          <Link role="menuitem" to="/settings" className={item}>
+            <Icon name="settings" size={15} /> Settings
+          </Link>
+          <Link role="menuitem" to="/help" state={{ from: location.pathname }} className={item}>
+            <Icon name="help" size={15} /> Help &amp; feedback
+          </Link>
+          <button role="menuitem" type="button" disabled={logout.busy} onClick={logout.leave} className={item}>
+            <Icon name="arrowLeft" size={15} /> Sign out
+          </button>
+          {logout.error && <p role="alert" className="px-3 pb-2 text-xs text-ink-soft">{logout.error}</p>}
+        </div>
+      )}
     </span>
   );
 }
 
 function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean; pill: boolean }) {
+  // A plain Link: NavLink sets aria-current from its own URL match and overrode ours, so a shelf (A56) whose tool
+  // was open (Practise on /code) lost its highlight and the sliding marker found nothing.
   return (
-    <NavLink
+    <Link
       to={item.to}
       aria-current={active ? "page" : undefined}
       title={item.label}
@@ -330,18 +339,23 @@ function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean;
         className={`relative ${active ? "text-rail-ink" : "text-rail-ink-soft group-hover:text-rail-ink"}`}
       />
       <span className="rail-label relative truncate">{item.label}</span>
-      {item.to === "/" && <StreakBadge />}
-    </NavLink>
+    </Link>
   );
 }
 
 export function Frame({
   groups,
   tabs,
+  places,
   focus = false,
   children,
 }: {
   groups: FrameNavGroup[];
+  /**
+   * Every page a person can go to (24 Dec audit, A56): the rail shows a few places and the shelves hold the
+   * rest, so the page's name, the tab title and the command palette come from this list. Defaults to the rail.
+   */
+  places?: FrameNavItem[];
   /** The phone's tab bar: the four places this person goes most, then More. */
   tabs: FrameNavItem[];
   /**
@@ -389,6 +403,12 @@ export function Frame({
   const platformPaths = new Set(["/", ...items.map((item) => item.to)]);
   const sections = (rail?.sections ?? []).filter((section) => !platformPaths.has(section.to));
   const current = activeItem(items, location.pathname) ?? activeItem(OFF_MENU, location.pathname);
+  // The page itself, which may live on a shelf: it names the top bar and the tab, and is "last used" (A56).
+  const everywhere = places ?? items;
+  const page = activeItem(everywhere, location.pathname) ?? current;
+  useEffect(() => {
+    if (page?.to && page.to !== "/") rememberUse(page.to, candidateIdOf(session));
+  }, [page?.to, session]);
 
   // #22: the rail folds what this student has not opened yet (lib/railFold.ts).
   const [visited, setVisited] = useState<Set<string>>(readVisited);
@@ -411,14 +431,16 @@ export function Frame({
   // The tab says where you are (2026-10-16). Every page was "AI Interviewer"
   // in the tab strip, in Back's history menu, and in what a screen reader
   // announces on a navigation. A company page publishes its company's name.
-  const where = rail?.context?.title ?? current?.label;
+  const where = rail?.context?.title ?? page?.label;
   useEffect(() => {
     document.title = where ? `${where} · WePrepare` : "WePrepare";
   }, [where]);
 
-  // Cmd+K / Ctrl+K anywhere; "/" when not already typing.
+  // Cmd+K / Ctrl+K anywhere; "/" when not already typing. Not in a focus screen (24 Dec audit, A24): the room
+  // removes its distractions and their shortcuts, so "/" typed into an answer can't open a menu over it.
   const [palette, setPalette] = useState(false);
   useEffect(() => {
+    if (focus) return undefined;
     const onKey = (event: KeyboardEvent) => {
       const typing = isTypingTarget(event.target);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -436,12 +458,13 @@ export function Frame({
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_PALETTE, onOpen);
     };
-  }, []);
+  }, [focus]);
 
   const navigate = useNavigate();
   const [shortcuts, setShortcuts] = useState(false);
   const openShortcuts = useCallback(() => setShortcuts(true), []);
-  useShortcuts(openShortcuts, !palette && !shortcuts);
+  // The keyboard shortcuts (go to a page, open the list) stay off in a focus screen too (A24).
+  useShortcuts(openShortcuts, !focus && !palette && !shortcuts);
   // The rail folds to icons only; the choice is remembered.
   const [folded, setFolded] = useState(() => {
     try { return localStorage.getItem("ai:rail-folded") === "1"; } catch { return false; }
@@ -477,9 +500,29 @@ export function Frame({
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [location.pathname]);
 
+  // Focus follows the student (24 Dec audit, A67): on a page change, the new page's title takes the focus, so a
+  // keyboard or screen-reader user starts at the top of what they opened, not on <body>. Not on the first load.
+  // Keyed on the last path, not a "first run" flag: StrictMode runs effects twice on load, and a flag let the
+  // second run take the focus on the very first page (the skip link stopped being the first Tab stop).
+  const lastPath = useRef(location.pathname);
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return undefined;
+    lastPath.current = location.pathname;
+    // After the page has rendered its heading (modules mount a moment after the route changes).
+    const t = window.setTimeout(() => {
+      const heading = document.querySelector<HTMLElement>("main h1");
+      if (!heading || heading.contains(document.activeElement)) return;
+      if (document.activeElement && document.activeElement !== document.body && document.querySelector("main")?.contains(document.activeElement)) return;
+      heading.setAttribute("tabindex", "-1");
+      heading.focus({ preventScroll: true });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [location.pathname]);
+
 
   const paletteItems: PaletteItem[] = [
-    ...items.map((item) => ({
+    // Every place, not only the rail's: Ctrl+K still reaches every screen (A56).
+    ...everywhere.map((item) => ({
       id: `go:${item.to}`,
       group: "Go to",
       label: item.label,
@@ -599,6 +642,13 @@ export function Frame({
 
   return (
     <HostShellContext.Provider value={host}>
+      {/* A67: the first stop on every page, shown when it has the focus. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-ink focus:shadow-raised"
+      >
+        Skip to content
+      </a>
       <TopProgress />
       <div
         className={focus ? "min-h-dvh [--shell-room-top:calc(3.5rem+1px)]" : "min-h-dvh lg:grid"}
@@ -630,7 +680,7 @@ export function Frame({
             {groups.map((group) => {
               // #22: a labelled group shows its first two links, what this
               // student has opened, and where they are; the rest fold.
-              const fold = group.label ? shownWhileFolded(group.items, visited, current?.to) : null;
+              const fold = group.label && !group.whole ? shownWhileFolded(group.items, visited, current?.to) : null;
               const open = !fold || fold.folded === 0 || opened.has(group.label);
               const items = open ? group.items : fold.shown;
               return (
@@ -734,13 +784,17 @@ export function Frame({
                   <Icon name="sparkles" size={16} />
                 </span>
               </Link>
-              {current && (
+              {/* The page itself, which may live on a shelf (A56): "Live coding", not "Practise". */}
+              {page && (
                 <div className="flex min-w-0 items-center gap-2 text-sm">
-                  <Icon name={current.icon} size={16} className="shrink-0 text-ink-faint" />
-                  <span className="truncate font-medium text-ink">{current.label}</span>
+                  <Icon name={page.icon} size={16} className="shrink-0 text-ink-faint" />
+                  <span className="truncate font-medium text-ink">{page.label}</span>
                 </div>
               )}
               {focus && candidateIdOf(session) && <RoomKeyLink candidate={candidateIdOf(session)} />}
+              {/* A24: a focus screen keeps only what the interview needs; search, colours, the theme switch and
+                  the way to Settings wait until it's over (the student's theme itself is kept). */}
+              {!focus && (
               <button
                 type="button"
                 data-tour="search"
@@ -751,6 +805,8 @@ export function Frame({
                 <span className="flex-1 text-left">Search or jump to...</span>
                 <span className="kbd">{MOD}K</span>
               </button>
+              )}
+              {!focus && (
               <div className="ml-auto flex items-center gap-1.5 md:ml-2">
                 <button
                   type="button"
@@ -761,37 +817,32 @@ export function Frame({
                   <Icon name="search" size={17} />
                 </button>
                 <span data-tour="corner" className="flex items-center gap-1.5">
-                  {candidateIdOf(session) && <StreakChip />}
-                  {/* On a phone the row has room for the picture or the
-                      colour picker, not both; colours are in Settings too. */}
-                  <span className="hidden sm:contents">
-                    <AccentButton />
-                  </span>
+                  {/* A57 (24 Dec audit): the top bar is search, theme and you. The colour picker lives in
+                      Settings > Appearance, where it always was too. */}
                   <ThemeToggle />
                 </span>
                 {/* Top-right, on every width (2026-11-17): the student's
                     picture once they add one in Settings, their initials
                     until then. It opens Settings, where the picture is set. */}
                 {session && (
-                  <Link
-                    to="/settings#photo"
-                    title={`Signed in as ${displayName ?? ROLE_LABEL[session.role]} — settings`}
-                    aria-label={`Settings — signed in as ${displayName ?? ROLE_LABEL[session.role]}`}
-                    className="ml-1 shrink-0 rounded-full ring-2 ring-transparent transition hover:ring-brand-line"
-                  >
+                  <AvatarMenu label={`Signed in as ${displayName ?? ROLE_LABEL[session.role]}`}>
                     <Avatar
                       session={session}
                       name={displayName}
                       photo={selfPhoto}
                       className="h-8 w-8 shrink-0 rounded-full text-[0.6875rem]"
                     />
-                  </Link>
+                  </AvatarMenu>
                 )}
               </div>
+              )}
             </div>
           </header>
 
           <main
+            id="main-content"
+            tabIndex={-1}
+            data-focus={focus ? "" : undefined}
             key={location.pathname}
             // `vt-page`: what a navigation cross-fades (theme.css, main.tsx).
             className="page-in vt-page min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-5 md:px-10 md:pt-10 lg:pb-10 xl:px-14"
@@ -812,11 +863,11 @@ export function Frame({
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
           {tabs.map((tab) => {
             const on = isActive(tab, location.pathname);
             return (
-              <NavLink
+              <Link
                 key={tab.to}
                 to={tab.to}
                 aria-current={on ? "page" : undefined}
@@ -826,7 +877,7 @@ export function Frame({
               >
                 <Icon name={tab.icon} size={20} />
                 {tab.label}
-              </NavLink>
+              </Link>
             );
           })}
           <button

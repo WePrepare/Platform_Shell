@@ -34,7 +34,8 @@ check("mock interviews use the Integrity session wrapper when installed", main.i
 check("mock interviews remain available without Integrity installed", read("src/stubs/m18.tsx").includes("export const IntegritySession = undefined"), true);
 check("it is no longer a placeholder", /const BUILT = new Set\(\[[^\]]*"M18"/.test(main), true);
 check("the registry's /m18 still leads there", main.includes('<Route path="/m18" element={<Navigate to="/integrity" replace />} />'), true);
-check("students find it in the menu", /to: "\/integrity", label: "Integrity check"/.test(block(main, "const STUDENT_NAV", "\n];")), true);
+// Since the 24 Dec landing (A56) the rail is seven places; Integrity check is a tool on the Prepare shelf.
+check("students find it on the Prepare shelf", /to: "\/integrity", label: "Integrity check"/.test(block(main, "const PREPARE_TOOLS", "\n];")), true);
 check("administrators find the appeals", /to: "\/integrity\/review", label: "Integrity appeals"/.test(block(main, "const ADMIN_NAV", "\n];")), true);
 check("the appeals page is not turned away as a student's page", block(main, "const STAFF_TOO", ";").includes('"/integrity/review"'), true);
 

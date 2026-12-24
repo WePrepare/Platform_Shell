@@ -45,7 +45,7 @@ export interface ShellOptions {
   secret: string;
   staff: string | undefined;
   domains: string | undefined;
-  deliver: (email: string, code: string) => void;
+  deliver: (email: string, code: string) => void | false | Promise<void | false>;
   auditToken: string | undefined;
   /** A shared or personal testing code (auth.ts, `testCodeFrom`). Default: none. */
   testCode?: TestCode | null;

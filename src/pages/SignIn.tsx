@@ -17,7 +17,7 @@
  * lands (the master plan recommends college SSO), it feeds `signIn` a verified
  * subject and this screen loses its form, not its job.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -68,6 +68,12 @@ const STAFF: StaffChoice[] = [
   },
 ];
 
+/** "varun.audit23@example.com" -> "v…@example.com" (A10): which inbox, without the whole address on screen. */
+function maskEmail(email: string): string {
+  const [user = "", domain = ""] = email.trim().split("@");
+  return domain ? `${user.slice(0, 1)}…@${domain}` : email.trim();
+}
+
 export function SignIn() {
   const current = useSession();
   const navigate = useNavigate();
@@ -91,6 +97,19 @@ export function SignIn() {
   // 2026-12-21: a closed test may hand out testing codes (server/auth.ts). The door only says a test
   // is on; the code field then takes the code the team gave, with no emailed code needed first.
   const [testing, setTesting] = useState(false);
+  // A10 (24 Dec audit): say where the code went, put the cursor in the code box, and offer a resend after the
+  // server's 30 s. Before, the code box appeared with no word that anything had been sent.
+  const [resendIn, setResendIn] = useState(0);
+  const codeBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!codeSent) return;
+    codeBox.current?.focus();
+  }, [codeSent]);
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = window.setTimeout(() => setResendIn((left) => left - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendIn]);
   useEffect(() => {
     let alive = true;
     fetch("/auth/me")
@@ -157,6 +176,7 @@ export function SignIn() {
         const sent = await post("/auth/code", { email });
         if (!sent.ok) throw new Error(((await sent.json()) as { detail?: string }).detail ?? "The code could not be sent.");
         setCodeSent(true);
+        setResendIn(30);
         setBusy(false);
         return;
       }
@@ -215,6 +235,23 @@ export function SignIn() {
           void submit();
         }}
       >
+        {proving && codeSent ? (
+          <p role="status" className="text-sm text-ink">
+            We sent a 6-digit code to <span className="font-medium">{maskEmail(email)}</span>.{" "}
+            <button
+              type="button"
+              className="font-medium text-brand underline-offset-2 hover:underline"
+              onClick={() => {
+                setCodeSent(false);
+                setCode("");
+                setError(null);
+              }}
+            >
+              Change
+            </button>
+          </p>
+        ) : (
+          <>
         <label className="block text-sm font-medium text-ink">
           Email
           <span className="mt-0.5 block text-xs font-normal text-ink-faint">Use an address you can open that your WePrepare site accepts.</span>
@@ -255,10 +292,13 @@ export function SignIn() {
             />
           </label>
         )}
+          </>
+        )}
         {proving && codeSent && (
           <label className="block text-sm font-medium text-ink">
             Six-digit sign-in code
             <input
+              ref={codeBox}
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -294,6 +334,31 @@ export function SignIn() {
             : proving
               ? "Each code works once, for ten minutes. If it doesn't arrive, check your spam folder."
               : "The same email brings back your interviews and skill graph on any device."}
+          {proving && codeSent && (
+            <>
+              {" "}
+              {resendIn > 0 ? (
+                <span data-numeric>You can ask for another in {resendIn} s.</span>
+              ) : (
+                <button
+                  type="button"
+                  className="font-medium text-brand underline-offset-2 hover:underline"
+                  onClick={async () => {
+                    setError(null);
+                    const again = await fetch("/auth/code", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ email }),
+                    });
+                    if (again.ok) setResendIn(30);
+                    else setError(((await again.json()) as { detail?: string }).detail ?? "The code could not be sent.");
+                  }}
+                >
+                  Send another code
+                </button>
+              )}
+            </>
+          )}
         </p>
       </form>
 

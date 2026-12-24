@@ -63,7 +63,7 @@ function useTyped(text: string, run: boolean, ms = 22) {
 }
 
 const CARD_LIFT =
-  "rounded-[20px] p-8 transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(22,59,39,0.10)]";
+  "rounded-[20px] p-8 transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(22,59,39,0.10)]";
 
 /** A number that counts up once, the first time it scrolls into view. */
 function CountUp({ to }: { to: number }) {
@@ -120,7 +120,7 @@ function PanelList() {
         <li
           key={m.n}
           className={`flex items-center gap-3 transition duration-500 ${
-            seen ? "opacity-100" : "motion-safe:translate-y-3 motion-safe:opacity-0"
+            seen ? "opacity-100" : "translate-y-3 opacity-0"
           }`}
           style={{ transitionDelay: seen ? `${k * 180}ms` : "0ms" }}
         >
@@ -132,7 +132,7 @@ function PanelList() {
           >
             {m.t}
             {active === k && (
-              <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-pine motion-safe:animate-pulse" />
+              <span aria-hidden className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-pine animate-pulse" />
             )}
           </span>
           <span>
@@ -192,7 +192,7 @@ function GroupDiscussionCard() {
       <p className="mt-3 min-h-[3.25rem] text-xs leading-relaxed text-ink-faint" aria-live="off">
         <span className="text-ink">{PEOPLE[t.p]!.split(",")[0]}: </span>“{t.line.slice(0, n)}
         {seen && n < t.line.length && (
-          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-pine motion-safe:animate-pulse" />
+          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-pine animate-pulse" />
         )}
         <span className="opacity-0">{t.line.slice(n)}</span>”
       </p>
@@ -267,7 +267,7 @@ function TypedAnswer({ parts }: { parts: readonly string[] }) {
       <span key={k} className={k === 1 ? "font-semibold text-mint" : undefined}>
         {shown}
         {typing && (
-          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-mint motion-safe:animate-pulse" />
+          <span aria-hidden className="ml-px inline-block h-[1em] w-px translate-y-[2px] bg-mint animate-pulse" />
         )}
         <span className="opacity-0">{hidden}</span>
       </span>
@@ -389,7 +389,7 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
     >
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-xs font-semibold">
-          <span aria-hidden className="size-1.5 rounded-full bg-mint motion-safe:animate-pulse" />A panel that listens
+          <span aria-hidden className="size-1.5 rounded-full bg-mint animate-pulse" />A panel that listens
         </p>
         <span className="rounded-full border border-deep-edge bg-deep-raised px-2.5 py-1 text-[0.6875rem] font-medium text-mint">
           Try it
@@ -493,7 +493,7 @@ function Reveal({
     <Tag
       ref={ref}
       className={`block transition duration-700 ease-out ${
-        seen ? "translate-y-0 opacity-100" : "motion-safe:translate-y-4 motion-safe:opacity-0"
+        seen ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
       }`}
       style={{ transitionDelay: seen ? `${delay}ms` : "0ms" }}
     >
@@ -561,7 +561,7 @@ function HowSection() {
                 />
                 <div
                   className={`transition duration-700 ease-out ${
-                    seen ? "translate-y-0 opacity-100" : "motion-safe:translate-y-3 motion-safe:opacity-0"
+                    seen ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
                   }`}
                   style={{ transitionDelay: seen ? `${k * 450 + 250}ms` : "0ms" }}
                 >

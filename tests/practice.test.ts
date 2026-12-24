@@ -40,3 +40,17 @@ check("an opened interview is not a practised day", practiceDays([opened]).has("
 check("an answered one is", practiceDays([answered]).has("2026-10-09"), true);
 check("the week counts only interviews with answers", thisWeek([opened, answered], friday), 1);
 check("an older M06 without the count still counts a started interview", thisWeek([s("2026-10-09")], friday), 1);
+
+// Weeks kept (24 Dec audit, A37b): weeks only add up; a missed week takes nothing away.
+import { weeksKept } from "../src/lib/practice.ts";
+{
+  const at = (d: string, answers = 1) => ({ started_at: `${d}T10:00:00`, status: "ended", answers });
+  const sessions = [
+    at("2026-11-02"), at("2026-11-03"), // week of 2 Nov: 2 sessions
+    at("2026-11-16"), at("2026-11-18"), // week of 16 Nov: 2 (the week of 9 Nov was missed)
+    at("2026-11-23", 0), // opened, nothing answered: not practice
+  ];
+  const today = new Date("2026-11-26T12:00:00");
+  check("two weeks kept at a pace of 2, a missed week between them", weeksKept(sessions, 2, today), 2);
+  check("at a pace of 3 none are kept, and none are failures", weeksKept(sessions, 3, today), 0);
+}

@@ -32,7 +32,8 @@ export interface DoorOptions {
   staff: string | undefined;
   /** `AUTH_DOMAINS`. */
   domains: string | undefined;
-  deliver: (email: string, code: string) => void | Promise<void>;
+  /** Returns false when a configured mail server refused the message (A86). */
+  deliver: (email: string, code: string) => void | false | Promise<void | false>;
   /** Mark the session cookie `Secure`: the browser then sends it only over https (or to localhost). */
   secureCookie: boolean;
   /** `AUTH_TEST_CODE` and `AUTH_TEST_CODE_UNTIL` (auth.ts): a shared code for a closed test. */
@@ -106,7 +107,11 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       }
       const out = codes.issue(email);
       if ("code" in out) {
-        await deliver(email, out.code);
+        if ((await deliver(email, out.code)) === false) {
+          // A86: never "sent" when it wasn't. Forget the code so the student can ask again at once.
+          codes.forget(email);
+          return sendJson(res, 503, { detail: "We couldn't send the code just now. Try again in a minute." });
+        }
         return sendJson(res, 202, { sent: true });
       }
       return sendJson(res, out.status, { detail: out.message });

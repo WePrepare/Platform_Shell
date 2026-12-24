@@ -10,7 +10,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import { Icon, PageHeader, SkeletonRows, candidateIdOf, instant, relativeDays, useSession } from "@ai/core";
+import { Icon, PageHeader, ServiceDown, SkeletonRows, candidateIdOf, instant, plural, relativeDays, useSession } from "@ai/core";
 import { useMastery, useTrajectory } from "@ai/m04";
 import { needsWork, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
 
@@ -168,13 +168,14 @@ export function History() {
             <dt className="text-2xl font-semibold tracking-tight text-ink" data-numeric>
               {history.data ? started : "—"}
             </dt>
-            <dd className="text-xs text-ink-faint">interviews with answers</dd>
+            {/* A07: "1 interview", never "1 interviews". */}
+            <dd className="text-xs text-ink-faint">{plural(history.data ? started : 0, "interview")} with answers</dd>
           </div>
           <div>
             <dt className="text-2xl font-semibold tracking-tight text-ink" data-numeric>
               {trajectory.data ? movers.up.length : "—"}
             </dt>
-            <dd className="text-xs text-ink-faint">topics moved up</dd>
+            <dd className="text-xs text-ink-faint">{plural(trajectory.data ? movers.up.length : 0, "topic")} moved up</dd>
           </div>
         </dl>
       </PageHeader>
@@ -185,6 +186,15 @@ export function History() {
         <section aria-label="Your interviews">
           {history.isLoading ? (
             <SkeletonRows label="Loading your interviews" rows={6} />
+          ) : history.isError ? (
+            // A91 (24 Dec audit): a failed read never looks like an empty record ("No interviews yet").
+            <ServiceDown
+              feature="Your interviews"
+              title="Your interviews didn't load just now"
+              stillWorks="Nothing is lost: they're kept, and only this list failed. You can still start a new interview."
+              action={<Link to="/mock" className="font-medium text-ink underline-offset-4 hover:underline">New interview</Link>}
+              onRetry={() => history.refetch().then((r) => !r.isError)}
+            />
           ) : groups.length === 0 ? (
             <div className="panel p-8 text-center">
               <p className="text-sm text-ink-soft">No interviews yet.</p>
@@ -214,6 +224,14 @@ export function History() {
             </p>
             {trajectory.isLoading ? (
               <SkeletonRows label="Loading your progress" rows={3} className="mt-4" />
+            ) : trajectory.isError ? (
+              <ServiceDown
+                compact
+                className="mt-3"
+                feature="Your progress"
+                title="Your progress didn't load just now"
+                onRetry={() => trajectory.refetch().then((r) => !r.isError)}
+              />
             ) : movers.up.length + movers.down.length + movers.held === 0 ? (
               <p className="mt-4 text-sm text-ink-soft">
                 Answer a topic twice and its change shows here.
