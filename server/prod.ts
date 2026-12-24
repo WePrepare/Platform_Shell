@@ -49,6 +49,8 @@ export interface ShellOptions {
   auditToken: string | undefined;
   /** A shared or personal testing code (auth.ts, `testCodeFrom`). Default: none. */
   testCode?: TestCode | null;
+  /** Offer "Explore as guest": no email or code (auth.ts, `guestIdentity`). Default: off. */
+  guest?: boolean;
   /** Where the door keeps which email each invite code belongs to. */
   testOwnersFile?: string;
   /** Signs the X-Identity a module can verify. Default: derived from `secret`. */
@@ -161,6 +163,7 @@ export function createShell(options: ShellOptions): Server {
     secureCookie: true,
     testCode: options.testCode ?? null,
     testOwnersFile: options.testOwnersFile,
+    guest: options.guest,
   });
 
   function proxy(req: IncomingMessage, res: ServerResponse, to: Target): void {

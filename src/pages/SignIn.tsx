@@ -97,6 +97,8 @@ export function SignIn() {
   // 2026-12-21: a closed test may hand out testing codes (server/auth.ts). The door only says a test
   // is on; the code field then takes the code the team gave, with no emailed code needed first.
   const [testing, setTesting] = useState(false);
+  // The door says when anyone may look around without an email (server/auth.ts, AUTH_GUEST).
+  const [guestOffered, setGuestOffered] = useState(false);
   // A10 (24 Dec audit): say where the code went, put the cursor in the code box, and offer a resend after the
   // server's 30 s. Before, the code box appeared with no word that anything had been sent.
   const [resendIn, setResendIn] = useState(0);
@@ -114,10 +116,11 @@ export function SignIn() {
     let alive = true;
     fetch("/auth/me")
       .then((r) => (r.ok && (r.headers.get("content-type") ?? "").includes("json") ? r.json() : null))
-      .then((body: { mode?: string; testing?: boolean } | null) => {
+      .then((body: { mode?: string; testing?: boolean; guest?: boolean } | null) => {
         if (!alive) return;
         setMode(body?.mode === "email" ? "email" : body?.mode === "demo" ? "demo" : "unavailable");
         setTesting(body?.mode === "email" && body.testing === true);
+        setGuestOffered(body?.mode === "email" && body.guest === true);
       })
       .catch(() => alive && setMode("unavailable"));
     return () => {
@@ -187,6 +190,20 @@ export function SignIn() {
       go({ role: body.session.role, subject: body.session.subject, name: display }, email);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-in failed.");
+      setBusy(false);
+    }
+  };
+
+  const exploreAsGuest = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const entered = await fetch("/auth/guest", { method: "POST" });
+      const body = (await entered.json()) as { session?: { role: Session["role"]; subject: string } };
+      if (!entered.ok || !body.session) throw new Error();
+      go({ role: body.session.role, subject: body.session.subject, name: "Guest" });
+    } catch {
+      setError("We couldn't start a guest visit just now. Try again in a minute.");
       setBusy(false);
     }
   };
@@ -361,6 +378,24 @@ export function SignIn() {
           )}
         </p>
       </form>
+
+      {guestOffered && !current && (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void exploreAsGuest()}
+        className="mt-4 flex w-full items-center gap-3 rounded-xl border border-dashed border-line px-4 py-3 text-left text-sm text-ink-soft hover:border-brand-line hover:text-ink disabled:opacity-50"
+      >
+        <Icon name="student" size={18} className="shrink-0 text-brand" />
+        <span className="flex-1">
+          <span className="font-medium text-ink">Explore as guest</span>
+          <span className="block text-xs text-ink-faint">
+            No email needed. You start fresh, and signing out leaves this visit behind.
+          </span>
+        </span>
+        <Icon name="arrowRight" size={15} />
+      </button>
+      )}
 
       {demo && (
       <button

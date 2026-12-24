@@ -160,6 +160,7 @@ changing them. Where it differs from the dev server:
 | `IDENTITY_SECRET` | signs `X-Identity`; default derived from `AUTH_SECRET` |
 | `AUTH_ALLOW_EPHEMERAL_SECRET` | `1` to start without `AUTH_SECRET` (local runs only) |
 | `AUTH_STAFF`, `AUDIT_SERVICE_TOKEN` | as above |
+| `AUTH_GUEST` | `1` adds "Explore as guest": anyone gets in as a new student with no email or code. They can use every student feature, AI included, so turn it off when it is not needed |
 | `VITE_GD_WEB_URL` | at **build** time: where `/gd` frames Group Discussion from |
 
 ---

@@ -7,6 +7,7 @@
  * SHELL_DIST (dist), PORT (4173), SHELL_HOST (127.0.0.1), AUTH_SECRET,
  * AUTH_STAFF, AUTH_DOMAINS (required), AUDIT_SERVICE_TOKEN, and for a closed
  * test AUTH_TEST_CODES (or AUTH_TEST_CODE) + AUTH_TEST_CODE_UNTIL: auth.ts.
+ * AUTH_GUEST=1 adds "Explore as guest".
  */
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -72,6 +73,9 @@ if (testing.test) {
   );
 }
 
+const guest = env.AUTH_GUEST?.trim() === "1";
+if (guest) console.warn("[shell] GUEST: anyone who can reach this site can explore it as a new student (AUTH_GUEST=1).");
+
 const server = createShell({
   dist,
   routes,
@@ -84,6 +88,7 @@ const server = createShell({
   auditToken: env.AUDIT_SERVICE_TOKEN?.trim() || undefined,
   testCode: testing.test,
   testOwnersFile: testOwners,
+  guest,
 });
 server.listen(Number(env.PORT ?? 4173), env.SHELL_HOST || "127.0.0.1", () => {
   const { address, port } = server.address() as AddressInfo;

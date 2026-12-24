@@ -11,6 +11,7 @@ import {
   SESSION_TTL_S,
   cookieValue,
   domainList,
+  guestIdentity,
   identityOf,
   looksLikeEmail,
   mayAskForCode,
@@ -40,6 +41,8 @@ export interface DoorOptions {
   testCode?: TestCode | null;
   /** Where to keep which email each invite code belongs to. Default: memory only. */
   testOwnersFile?: string;
+  /** `AUTH_GUEST=1`: anyone may look around as a new student (auth.ts, `guestIdentity`). */
+  guest?: boolean;
   /** The clock, for tests. */
   now?: () => number;
 }
@@ -79,6 +82,7 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
   const domains = mode === "email" ? domainList(options.domains) : null;
   const codes = new CodeBook(secret);
   const now = options.now ?? Date.now;
+  const guest = mode === "email" && options.guest === true;
   const owners = new TestCodeOwners(options.testOwnersFile ?? null);
   const testing = () => mode === "email" && testCodeActive(options.testCode, now());
   const outsideDomains = () => {
@@ -95,10 +99,19 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       const who = verify(cookieValue(req.headers.cookie), secret);
       const session = who && { role: who.role, subject: who.subject, email: who.email };
       // `testing` only while a testing code works: never the code itself.
-      return sendJson(res, 200, testing() ? { mode, session, testing: true } : { mode, session });
+      return sendJson(res, 200, { mode, session, ...(testing() && { testing: true }), ...(guest && { guest: true }) });
     }
     if (req.method === "POST" && path === "/auth/signout") return sendJson(res, 200, { signed_out: true }, cookie("", 0));
     if (mode !== "email") return sendJson(res, 404, { detail: "Sign-in codes are off (AUTH_MODE=demo)." });
+    if (guest && req.method === "POST" && path === "/auth/guest") {
+      const who = guestIdentity(now());
+      return sendJson(
+        res,
+        200,
+        { session: { role: who.role, subject: who.subject, email: who.email } },
+        cookie(sign(who, secret), SESSION_TTL_S),
+      );
+    }
     const body = await readJson(req);
     const email = String(body.email ?? "");
     if (req.method === "POST" && path === "/auth/code") {
