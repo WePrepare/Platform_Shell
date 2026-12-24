@@ -34,7 +34,7 @@
  * declining consent, which has to be free to refuse. A resume M01 cannot read (or M01 down) is not a dead end: the fields are then filled by hand. The role becomes the first goal in M22. And it ends IN the product: the first interview.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
 import { Icon, SkeletonRows, api, candidateIdOf, signIn, useSession } from "@ai/core";
@@ -84,6 +84,7 @@ import {
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
 import { aimValue, whereValue } from "../lib/candidatePass";
 import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
+import { goTo, stepBack, viewOf } from "../lib/welcomeHistory";
 import { CoursePicker } from "../ui/CoursePicker";
 import { DrivePicker, type PendingDrive } from "../ui/DrivePicker";
 import { CandidatePass } from "../ui/CandidatePass";
@@ -178,8 +179,9 @@ export function Welcome() {
   const linkProfiles = useLinkProfiles();
   const submitRepo = useSubmitRepo();
 
-  const [step, setStep] = useState(0);
-  const [done, setDone] = useState(false);
+  // The step and the finish sheet are kept in the history entry, so the browser's Back goes one step back.
+  const location = useLocation();
+  const { step, done } = viewOf(location.state);
   const [settingGoal, setSettingGoal] = useState(false);
   const [firstGoal, setFirstGoal] = useState<{ id: string; by: string | null } | null>(null);
   const [declined, setDeclined] = useState(false);
@@ -397,12 +399,12 @@ export function Welcome() {
    */
   const next = (overrides: Partial<ReturnType<typeof answers>> = {}) => {
     save.mutate({ ...answers(), ...overrides });
-    setStep(at + 1);
+    goTo(navigate, location.state, { step: at + 1 });
   };
   /** One step back, answers kept and saved (A84). */
   const back = () => {
     save.mutate(answers());
-    setStep(Math.max(0, at - 1));
+    stepBack(navigate, location.state);
   };
 
   /** The handles go to M03, which reads the public profiles in the background; the repo starts its analysis. */
@@ -435,7 +437,7 @@ export function Welcome() {
           setSettingGoal(true);
           await Promise.race([makeFirstGoal(), new Promise((r) => window.setTimeout(r, GOAL_WAIT_MS))]);
           setSettingGoal(false);
-          setDone(true);
+          goTo(navigate, location.state, { step: at, done: true });
         },
       },
     );
@@ -582,8 +584,7 @@ export function Welcome() {
     // Edit: back to the first step of that milestone; finishing it again brings the sheet back.
     const editMilestone = (m: number) => {
       const i = steps.findIndex((k) => MILESTONE_OF[k] === m);
-      setDone(false);
-      setStep(Math.max(0, i));
+      goTo(navigate, location.state, { step: Math.max(0, i) });
       window.scrollTo({ top: 0, behavior: "instant" });
     };
     return (
