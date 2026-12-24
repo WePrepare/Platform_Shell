@@ -1004,16 +1004,20 @@ function CoursesCard({ profile, className = "" }: { profile?: StudentProfile; cl
           Edit
         </Link>
       </div>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Lists are rows, not cards inside a card (24 Dec audit, A05): one course a hairline row, what it covers
+          beside it, and Practise at the end. */}
+      <ul className="mt-4 border-t border-line">
         {courses.slice(0, 6).map((course) => (
-          <li key={course.code}>
+          <li key={course.code} className="border-b border-line last:border-b-0">
             <Link
               to={practiseCourseLink(course)}
-              className="group flex h-full flex-col rounded-xl border border-line bg-surface-sunken/40 p-4 hover:border-brand-line"
+              className="group flex items-center gap-4 py-3 hover:text-brand"
             >
-              <span className="text-sm font-medium text-ink">{course.title}</span>
-              <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-faint">{coversLine(course)}</span>
-              <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-xs font-medium text-brand">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-ink group-hover:text-brand">{course.title}</span>
+                <span className="mt-0.5 block truncate text-xs text-ink-soft">{coversLine(course)}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-brand">
                 Practise <Icon name="arrowRight" size={13} />
               </span>
             </Link>
