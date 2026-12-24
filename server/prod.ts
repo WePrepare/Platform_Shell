@@ -25,7 +25,7 @@ import {
 } from "node:http";
 import { extname, resolve, sep } from "node:path";
 
-import { IDENTITY_HEADERS, cookieValue, identityFor, identitySecret, signIdentity, verify } from "./auth.ts";
+import { IDENTITY_HEADERS, cookieValue, identityFor, identitySecret, signIdentity, verify, type TestCode } from "./auth.ts";
 import { sendJson, signInRoutes } from "./door.ts";
 
 export interface Routes {
@@ -47,6 +47,10 @@ export interface ShellOptions {
   domains: string | undefined;
   deliver: (email: string, code: string) => void | false | Promise<void | false>;
   auditToken: string | undefined;
+  /** A shared or personal testing code (auth.ts, `testCodeFrom`). Default: none. */
+  testCode?: TestCode | null;
+  /** Where the door keeps which email each invite code belongs to. */
+  testOwnersFile?: string;
   /** Signs the X-Identity a module can verify. Default: derived from `secret`. */
   identitySecret?: string;
   /** One structured line per request to /auth, /v1 or /sys. Default: nothing. */
@@ -155,6 +159,8 @@ export function createShell(options: ShellOptions): Server {
     domains: options.domains,
     deliver: options.deliver,
     secureCookie: true,
+    testCode: options.testCode ?? null,
+    testOwnersFile: options.testOwnersFile,
   });
 
   function proxy(req: IncomingMessage, res: ServerResponse, to: Target): void {

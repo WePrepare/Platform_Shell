@@ -27,7 +27,7 @@
  * Node only (node:crypto, node:fs): vite.config.ts and the production server
  * (./prod.ts) import it, and the tests run it directly.
  */
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { dirname } from "node:path";
 
@@ -107,6 +107,105 @@ export function mayAskForCode(email: string, domains: Domains, staff: Map<string
   const clean = normaliseEmail(email);
   if (domains === null || domains === "*" || staff.has(clean)) return true;
   return domains.has(clean.slice(clean.lastIndexOf("@") + 1));
+}
+
+/* ── testing codes (21 Dec 2026, the 10-junior test) ───────────────────────
+ * Codes cannot be emailed to everyone yet (SES is in its sandbox; Gmail needs
+ * a phone), so a closed test may set testing codes instead:
+ *
+ *   AUTH_TEST_CODES=CODE1,CODE2,...   invite codes, one per tester
+ *   AUTH_TEST_CODE=<one code>         or one code shared by every tester
+ *   AUTH_TEST_CODE_UNTIL=<ISO date-time, e.g. 2027-01-01T00:00:00+05:30>
+ *
+ * An invite code belongs to the first email that signs in with it, and to no
+ * other after that (`TestCodeOwners` keeps who, in a file). A shared code signs
+ * in as any email typed, so one tester can sign in as another. Either way it is
+ * fenced: never staff (they still prove their email), only an email that
+ * AUTH_DOMAINS allows, and only until UNTIL. A code with no end date, a bad
+ * date, a short code or both kinds at once turns it off.
+ */
+export type TestCodeKind = "shared" | "invite";
+
+export interface TestCode {
+  kind: TestCodeKind;
+  /** As compared: `plainCode` of each. */
+  codes: string[];
+  /** Milliseconds since the epoch: the codes work before this moment only. */
+  until: number;
+}
+
+export const TEST_CODE_MIN = 8;
+
+/** Read without case, spaces or dashes: "wp-7k3m q9xa" is "WP7K3MQ9XA". */
+export function plainCode(code: string): string {
+  return code.toUpperCase().replace(/[\s-]/g, "");
+}
+
+export function testCodeFrom(env: Record<string, string | undefined>): { test: TestCode | null; problem: string } {
+  const shared = env.AUTH_TEST_CODE?.trim() ?? "";
+  const invites = (env.AUTH_TEST_CODES ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+  const rawUntil = env.AUTH_TEST_CODE_UNTIL?.trim() ?? "";
+  if (!shared && !invites.length && !rawUntil) return { test: null, problem: "" };
+  if (shared && invites.length) return { test: null, problem: "set AUTH_TEST_CODE or AUTH_TEST_CODES, not both" };
+  const codes = (shared ? [shared] : invites).map(plainCode);
+  if (!codes.length) return { test: null, problem: "AUTH_TEST_CODE_UNTIL is set, but no AUTH_TEST_CODES or AUTH_TEST_CODE" };
+  if (codes.some((c) => c.length < TEST_CODE_MIN)) {
+    return { test: null, problem: `every testing code needs at least ${TEST_CODE_MIN} letters or digits` };
+  }
+  if (new Set(codes).size !== codes.length) return { test: null, problem: "AUTH_TEST_CODES names the same code twice" };
+  const until = Date.parse(rawUntil);
+  if (!rawUntil || Number.isNaN(until)) {
+    return { test: null, problem: "AUTH_TEST_CODE_UNTIL must be a date-time such as 2027-01-01T00:00:00+05:30" };
+  }
+  return { test: { kind: shared ? "shared" : "invite", codes, until }, problem: "" };
+}
+
+export function testCodeActive(test: TestCode | null | undefined, now = Date.now()): test is TestCode {
+  return !!test && now < test.until;
+}
+
+/** The testing code typed, as kept, or null. Every code is compared, as hashes
+ *  and in constant time, so the time taken says nothing about any of them. */
+export function matchTestCode(test: TestCode | null | undefined, given: string, now = Date.now()): string | null {
+  if (!testCodeActive(test, now)) return null;
+  const digest = (s: string) => createHash("sha256").update(s).digest();
+  const typed = digest(plainCode(given));
+  let found: string | null = null;
+  for (const code of test.codes) if (timingSafeEqual(typed, digest(code))) found = code;
+  return found;
+}
+
+/** Which email each invite code belongs to: the first one to sign in with it.
+ *  Kept in a small JSON file, keyed by the code's hash (the file holds no code),
+ *  so a restart frees nothing. Without a file it lasts until the restart. */
+export class TestCodeOwners {
+  private readonly owners: Record<string, string> = {};
+  private readonly file: string | null;
+
+  constructor(file: string | null = null) {
+    this.file = file;
+    if (!file) return;
+    try {
+      Object.assign(this.owners, JSON.parse(readFileSync(file, "utf8")) as Record<string, string>);
+    } catch {
+      // No file yet: no code has been used.
+    }
+  }
+
+  /** True when `email` may use `code`: it is theirs already, or nobody's until now. */
+  claim(code: string, email: string): boolean {
+    const key = createHash("sha256").update(code).digest("hex");
+    const clean = normaliseEmail(email);
+    const owner = this.owners[key];
+    if (owner) return owner === clean;
+    this.owners[key] = clean;
+    if (this.file) {
+      mkdirSync(dirname(this.file), { recursive: true });
+      writeFileSync(`${this.file}.tmp`, JSON.stringify(this.owners, null, 1));
+      renameSync(`${this.file}.tmp`, this.file);
+    }
+    return true;
+  }
 }
 
 export function identityOf(email: string, staff: Map<string, Role>, now = Date.now()): Identity {

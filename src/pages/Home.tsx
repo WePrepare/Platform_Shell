@@ -109,6 +109,7 @@ import {
   writeGoal,
 } from "../lib/practice";
 import { AiKeyNotice } from "../ui/AiKeyNotice";
+import { PreviewNote } from "../ui/PreviewNote";
 import { dayKey, instant } from "../lib/practice";
 
 /* ─────────────────────────── small visual parts ─────────────────────────── */
@@ -1498,6 +1499,8 @@ export function Home() {
         )}
       </header>
 
+      {/* 2026-12-21: the early-preview note while juniors test (VITE_PREVIEW_NOTE); nothing without it. */}
+      <PreviewNote className="mt-5" />
       <TourOffer />
 
       {/* M16: a talk waiting is the most personal thing on the page, so it

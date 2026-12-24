@@ -14,10 +14,15 @@ import {
   identityOf,
   looksLikeEmail,
   mayAskForCode,
+  normaliseEmail,
   sign,
   staffList,
+  TestCodeOwners,
+  matchTestCode,
+  testCodeActive,
   verify,
   type AuthMode,
+  type TestCode,
 } from "./auth.ts";
 
 export interface DoorOptions {
@@ -31,6 +36,12 @@ export interface DoorOptions {
   deliver: (email: string, code: string) => void | false | Promise<void | false>;
   /** Mark the session cookie `Secure`: the browser then sends it only over https (or to localhost). */
   secureCookie: boolean;
+  /** `AUTH_TEST_CODE` and `AUTH_TEST_CODE_UNTIL` (auth.ts): a shared code for a closed test. */
+  testCode?: TestCode | null;
+  /** Where to keep which email each invite code belongs to. Default: memory only. */
+  testOwnersFile?: string;
+  /** The clock, for tests. */
+  now?: () => number;
 }
 
 export function sendJson(res: ServerResponse, status: number, body: unknown, cookie?: string): void {
@@ -67,6 +78,14 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
   const staff = staffList(options.staff);
   const domains = mode === "email" ? domainList(options.domains) : null;
   const codes = new CodeBook(secret);
+  const now = options.now ?? Date.now;
+  const owners = new TestCodeOwners(options.testOwnersFile ?? null);
+  const testing = () => mode === "email" && testCodeActive(options.testCode, now());
+  const outsideDomains = () => {
+    const endings = Array.from(domains ?? [], (domain) => `@${domain}`);
+    const allowed = new Intl.ListFormat("en", { type: "disjunction" }).format(endings);
+    return `Use an email address ending in ${allowed} to sign in.`;
+  };
   const cookie = (value: string, maxAge: number) =>
     `${COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${options.secureCookie ? "; Secure" : ""}`;
 
@@ -74,7 +93,9 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
     const path = (req.url ?? "").split("?")[0];
     if (req.method === "GET" && path === "/auth/me") {
       const who = verify(cookieValue(req.headers.cookie), secret);
-      return sendJson(res, 200, { mode, session: who && { role: who.role, subject: who.subject, email: who.email } });
+      const session = who && { role: who.role, subject: who.subject, email: who.email };
+      // `testing` only while a testing code works: never the code itself.
+      return sendJson(res, 200, testing() ? { mode, session, testing: true } : { mode, session });
     }
     if (req.method === "POST" && path === "/auth/signout") return sendJson(res, 200, { signed_out: true }, cookie("", 0));
     if (mode !== "email") return sendJson(res, 404, { detail: "Sign-in codes are off (AUTH_MODE=demo)." });
@@ -82,9 +103,7 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
     const email = String(body.email ?? "");
     if (req.method === "POST" && path === "/auth/code") {
       if (looksLikeEmail(email) && !mayAskForCode(email, domains, staff)) {
-        const endings = Array.from(domains ?? [], (domain) => `@${domain}`);
-        const allowed = new Intl.ListFormat("en", { type: "disjunction" }).format(endings);
-        return sendJson(res, 403, { detail: `Use an email address ending in ${allowed} to sign in.` });
+        return sendJson(res, 403, { detail: outsideDomains() });
       }
       const out = codes.issue(email);
       if ("code" in out) {
@@ -98,7 +117,31 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       return sendJson(res, out.status, { detail: out.message });
     }
     if (req.method === "POST" && path === "/auth/verify") {
-      const checked = codes.check(email, String(body.code ?? ""));
+      const given = String(body.code ?? "");
+      const matched = matchTestCode(options.testCode, given, now());
+      if (matched) {
+        if (!looksLikeEmail(email)) return sendJson(res, 422, { detail: "That doesn't look like an email address." });
+        if (staff.has(normaliseEmail(email))) {
+          return sendJson(res, 403, { detail: "Staff sign in with the code sent to their email, not the testing code." });
+        }
+        if (!mayAskForCode(email, domains, staff)) return sendJson(res, 403, { detail: outsideDomains() });
+        if (options.testCode?.kind === "invite" && !owners.claim(matched, email)) {
+          return sendJson(res, 403, { detail: "This testing code already belongs to another email. Ask the WePrepare team for your own." });
+        }
+        const who = identityOf(email, staff);
+        console.warn(`[shell] signed in with the testing code: ${who.email}`);
+        return sendJson(
+          res,
+          200,
+          { session: { role: who.role, subject: who.subject, email: who.email } },
+          cookie(sign(who, secret), SESSION_TTL_S),
+        );
+      }
+      // While testing codes work, a typed code that is not six digits was meant as a testing code.
+      if (testing() && !/^\d{6}$/.test(given.trim())) {
+        return sendJson(res, 401, { detail: "That testing code isn't right. Check it with the WePrepare team and try again." });
+      }
+      const checked = codes.check(email, given);
       if (!checked.ok) return sendJson(res, checked.status, { detail: checked.message });
       const who = identityOf(email, staff);
       return sendJson(

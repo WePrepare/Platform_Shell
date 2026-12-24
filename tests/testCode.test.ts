@@ -1,0 +1,116 @@
+/**
+ * Testing codes (server/auth.ts, 21 Dec 2026): invite codes that belong to the
+ * first email that uses them, or one shared code; never staff, only allowed
+ * domains, only until the end date. Real HTTP through the door (server/door.ts).
+ *
+ *   npm test
+ */
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { matchTestCode, testCodeFrom, type TestCode } from "../server/auth.ts";
+import { signInRoutes } from "../server/door.ts";
+
+const check = (name: string, got: unknown, want: unknown) => {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${JSON.stringify(got)}${ok ? "" : " want " + JSON.stringify(want)}`);
+  if (!ok) process.exitCode = 1;
+};
+
+/* ── reading the settings ──────────────────────────────────────────────── */
+
+const UNTIL = "2027-01-01T00:00:00+05:30";
+check("off when nothing is set", testCodeFrom({}), { test: null, problem: "" });
+check("an end date is required", testCodeFrom({ AUTH_TEST_CODES: "WP-7K3M-Q9XA" }).test, null);
+check("a bad end date turns it off", testCodeFrom({ AUTH_TEST_CODES: "WP-7K3M-Q9XA", AUTH_TEST_CODE_UNTIL: "soon" }).test, null);
+check("a short code turns it off", testCodeFrom({ AUTH_TEST_CODES: "WP-7K3M-Q9XA,ABC", AUTH_TEST_CODE_UNTIL: UNTIL }).test, null);
+check("not both kinds", testCodeFrom({ AUTH_TEST_CODE: "weprepare_testing_dec21", AUTH_TEST_CODES: "WP-7K3M-Q9XA", AUTH_TEST_CODE_UNTIL: UNTIL }).test, null);
+check("no code twice", testCodeFrom({ AUTH_TEST_CODES: "WP-7K3M-Q9XA,wp 7k3m q9xa", AUTH_TEST_CODE_UNTIL: UNTIL }).test, null);
+const invite = testCodeFrom({ AUTH_TEST_CODES: " WP-7K3M-Q9XA , WP-4HT2-ZN8C ", AUTH_TEST_CODE_UNTIL: UNTIL }).test!;
+check("invite codes, read plainly", [invite.kind, invite.codes], ["invite", ["WP7K3MQ9XA", "WP4HT2ZN8C"]]);
+const shared = testCodeFrom({ AUTH_TEST_CODE: "weprepare_testing_dec21", AUTH_TEST_CODE_UNTIL: UNTIL }).test!;
+check("one shared code", [shared.kind, shared.codes], ["shared", ["WEPREPARE_TESTING_DEC21"]]);
+
+const before = Date.parse(UNTIL) - 1000;
+check("typed any case, with spaces or dashes", matchTestCode(invite, "wp 4ht2-zn8c", before), "WP4HT2ZN8C");
+check("a wrong code matches nothing", matchTestCode(invite, "WP-4HT2-ZN8D", before), null);
+check("nothing after the end date", matchTestCode(invite, "WP-4HT2-ZN8C", Date.parse(UNTIL)), null);
+
+/* ── through the door ──────────────────────────────────────────────────── */
+
+const dir = mkdtempSync(join(tmpdir(), "shell-testcode-"));
+const ownersFile = join(dir, ".run", "test_code_owners.json");
+let clock = before;
+const sent: string[] = [];
+
+async function door(testCode: TestCode | null, file?: string): Promise<{ url: string; server: Server }> {
+  const routes = signInRoutes({
+    mode: "email",
+    secret: "s".repeat(40),
+    staff: "ansh@gmail.com:admin",
+    domains: "gmail.com",
+    deliver: (email) => void sent.push(email),
+    secureCookie: false,
+    testCode,
+    testOwnersFile: file,
+    now: () => clock,
+  });
+  const server = createServer((req, res) => void routes(req, res));
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, server };
+}
+
+const post = async (url: string, path: string, body: unknown) => {
+  const r = await fetch(url + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return { status: r.status, json: (await r.json()) as Record<string, any>, cookie: r.headers.get("set-cookie") ?? "" };
+};
+const me = async (url: string) => (await (await fetch(url + "/auth/me")).json()) as Record<string, unknown>;
+
+const a = await door(invite, ownersFile);
+check("the page is told a test is on, never the code", await me(a.url), { mode: "email", session: null, testing: true });
+
+const riya = await post(a.url, "/auth/verify", { email: "Riya@Gmail.com ", code: "wp-7k3m-q9xa" });
+check("an invite code signs a student in", [riya.status, riya.json.session?.role, riya.json.session?.email], [200, "student", "riya@gmail.com"]);
+check("with a session cookie", riya.cookie.startsWith("ai_session="), true);
+check("no email was needed", sent, []);
+check("again, the same person", (await post(a.url, "/auth/verify", { email: "riya@gmail.com", code: "WP7K3MQ9XA" })).status, 200);
+const taken = await post(a.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-7K3M-Q9XA" });
+check("someone else's code is refused", [taken.status, taken.json.detail], [403, "This testing code already belongs to another email. Ask the WePrepare team for your own."]);
+check("the owners file holds emails, not codes", readFileSync(ownersFile, "utf8").includes("7K3M"), false);
+check("another code is still free", (await post(a.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-4HT2-ZN8C" })).status, 200);
+
+const staff = await post(a.url, "/auth/verify", { email: "ansh@gmail.com", code: "WP-4HT2-ZN8C" });
+check("never staff", [staff.status, staff.json.detail], [403, "Staff sign in with the code sent to their email, not the testing code."]);
+const outsider = await post(a.url, "/auth/verify", { email: "kavya@college.edu", code: "WP-4HT2-ZN8C" });
+check("only allowed domains", [outsider.status, outsider.json.detail], [403, "Use an email address ending in @gmail.com to sign in."]);
+check("an email is required", (await post(a.url, "/auth/verify", { email: "nobody", code: "WP-4HT2-ZN8C" })).status, 422);
+const wrong = await post(a.url, "/auth/verify", { email: "kabir@gmail.com", code: "WP-0000-0000" });
+check("a wrong testing code says so", [wrong.status, wrong.json.detail], [401, "That testing code isn't right. Check it with the WePrepare team and try again."]);
+const sixDigits = await post(a.url, "/auth/verify", { email: "kabir@gmail.com", code: "123456" });
+check("six digits take the ordinary emailed-code path", [sixDigits.status, String(sixDigits.json.detail).includes("testing code")], [401, false]);
+a.server.close();
+
+// A restart: the owners come back from the file, so a used code stays used.
+const b = await door(invite, ownersFile);
+check("after a restart the code is still Riya's", (await post(b.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-7K3M-Q9XA" })).status, 403);
+clock = Date.parse(UNTIL);
+check("after the end date the page is not told", await me(b.url), { mode: "email", session: null });
+check("and the code no longer works", (await post(b.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" })).status, 401);
+b.server.close();
+
+clock = before;
+const c = await door(shared);
+check("a shared code signs in any allowed email", [
+  (await post(c.url, "/auth/verify", { email: "riya@gmail.com", code: "weprepare_testing_dec21" })).status,
+  (await post(c.url, "/auth/verify", { email: "arjun@gmail.com", code: "WEPREPARE_TESTING_DEC21" })).status,
+], [200, 200]);
+c.server.close();
+
+const d = await door(null);
+check("no testing code: nothing changes", [await me(d.url), (await post(d.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" })).status], [{ mode: "email", session: null }, 401]);
+d.server.close();
+
+rmSync(dir, { recursive: true, force: true });
