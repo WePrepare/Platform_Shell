@@ -87,6 +87,7 @@ import {
 import { useDisputeQueue, useOutbox } from "@ai/m13";
 import { useClaimReports, useReviewQueue } from "@ai/m15";
 import { CounselNudge } from "@ai/m16";
+import { TourOffer } from "@ai/m21";
 import { GoalsTodayCard } from "@ai/m22";
 import { ReportsTodayCard } from "@ai/m24";
 
@@ -1496,6 +1497,8 @@ export function Home() {
           </Link>
         )}
       </header>
+
+      <TourOffer />
 
       {/* M16: a talk waiting is the most personal thing on the page, so it
           comes first; nothing at all when there is none. */}

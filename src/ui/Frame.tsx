@@ -65,6 +65,8 @@ export interface FrameNavItem {
 export interface FrameNavGroup {
   label: string;
   items: FrameNavItem[];
+  /** A short group that shows all its links: nothing folds behind "n more". */
+  whole?: boolean;
 }
 
 /** Cmd on Apple keyboards, Ctrl elsewhere - the hint should be the key you press. */
@@ -209,49 +211,22 @@ function Logo() {
  */
 function AccountCard() {
   const session = useSession();
-  const logout = useSignOut();
-  const location = useLocation();
   const name = useDisplayName(session);
   const photo = useSelfPhoto(session);
   if (!session) return null;
   const label = name ?? ROLE_LABEL[session.role];
   const email = session.role === "student" ? readEmail() : null;
-  const linkClass =
-    "flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs text-rail-ink-soft hover:bg-rail-active hover:text-rail-ink";
-
   return (
-    <div className="rail-account m-3 rounded-xl border border-rail-line bg-rail-hover p-3">
-      <div className="flex items-center gap-3">
-        <Avatar session={session} name={name} photo={photo} className="h-9 w-9 shrink-0 rounded-full text-xs" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-rail-ink">{label}</span>
-          <span className="block truncate text-[0.6875rem] text-rail-ink-soft">
-            {email ?? ROLE_LABEL[session.role]}
-          </span>
-        </span>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-1">
-        <Link to="/settings" className={linkClass} title="Settings">
-          <Icon name="settings" size={14} />
-          Settings
-        </Link>
-        <Link to="/help" state={{ from: location.pathname }} className={linkClass} title="Help & feedback">
-          <Icon name="help" size={14} />
-          Help
-        </Link>
-        <button
-          type="button"
-          disabled={logout.busy}
-          onClick={logout.leave}
-          className={linkClass}
-          title="Sign out"
-        >
-          <Icon name="arrowLeft" size={14} />
-          Out
-        </button>
-        {logout.error && <p role="alert">{logout.error}</p>}
-      </div>
-    </div>
+    <AvatarMenu label={`Account: ${label}`} inRail>
+      <Avatar session={session} name={name} photo={photo} className="h-9 w-9 shrink-0 rounded-full text-xs" />
+      <span className="rail-label min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-rail-ink">{label}</span>
+        <span className="block truncate text-[0.6875rem] text-rail-ink-soft">{email ?? ROLE_LABEL[session.role]}</span>
+      </span>
+      <span className="rail-label text-rail-ink-soft">
+        <Icon name="chevronDown" size={14} className="rotate-180" />
+      </span>
+    </AvatarMenu>
   );
 }
 
@@ -259,7 +234,7 @@ function AccountCard() {
  * The avatar opens a small menu (24 Dec audit, A57): Settings, Help & feedback, Sign out. There's no pass page yet,
  * so "Your pass" waits for one. Escape or a click outside closes it, and focus goes back to the avatar.
  */
-function AvatarMenu({ label, children }: { label: string; children: ReactNode }) {
+function AvatarMenu({ label, children, inRail = false }: { label: string; children: ReactNode; inRail?: boolean }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
@@ -278,7 +253,7 @@ function AvatarMenu({ label, children }: { label: string; children: ReactNode })
   }, [open]);
   const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-sunken";
   return (
-    <span className="relative ml-1 shrink-0">
+    <span className={inRail ? "rail-account relative m-3 block" : "relative ml-1 shrink-0"}>
       <button
         ref={button}
         type="button"
@@ -287,7 +262,11 @@ function AvatarMenu({ label, children }: { label: string; children: ReactNode })
         aria-haspopup="menu"
         aria-label={label}
         title={label}
-        className="rounded-full ring-2 ring-transparent transition hover:ring-brand-line"
+        className={
+          inRail
+            ? "flex w-full items-center gap-3 rounded-xl border border-rail-line bg-rail-hover p-2.5 text-left transition hover:bg-rail-active"
+            : "rounded-full ring-2 ring-transparent transition hover:ring-brand-line"
+        }
       >
         {children}
       </button>
@@ -296,7 +275,9 @@ function AvatarMenu({ label, children }: { label: string; children: ReactNode })
           ref={box}
           role="menu"
           aria-label={label}
-          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-line bg-surface p-1 shadow-raised"
+          className={`enter-menu absolute z-50 rounded-xl border border-line bg-surface p-1 shadow-raised ${
+            inRail ? "bottom-full left-0 mb-2 w-56 origin-bottom-left" : "right-0 top-full mt-2 w-56 origin-top-right"
+          }`}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               setOpen(false);
@@ -699,7 +680,7 @@ export function Frame({
             {groups.map((group) => {
               // #22: a labelled group shows its first two links, what this
               // student has opened, and where they are; the rest fold.
-              const fold = group.label ? shownWhileFolded(group.items, visited, current?.to) : null;
+              const fold = group.label && !group.whole ? shownWhileFolded(group.items, visited, current?.to) : null;
               const open = !fold || fold.folded === 0 || opened.has(group.label);
               const items = open ? group.items : fold.shown;
               return (

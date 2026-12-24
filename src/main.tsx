@@ -163,10 +163,22 @@ const STUDENT_NAV: FrameNavGroup[] = [
       TODAY,
       // M22 (2026-11-13): the career goal every other page works toward.
       { to: "/goals", label: "Your goals", icon: "target" },
+    ],
+  },
+  {
+    label: "Train",
+    whole: true,
+    items: [
       INTERVIEW,
+      { to: "/practise", label: "Practise", icon: "zap", match: shelfMatch(PRACTISE_TOOLS) },
+    ],
+  },
+  {
+    label: "Grow",
+    whole: true,
+    items: [
       // M16 (2026-10-29): the talk after the report card.
       { to: "/counsel", label: "Your mentor", icon: "sparkles" },
-      { to: "/practise", label: "Practise", icon: "zap", match: shelfMatch(PRACTISE_TOOLS) },
       { to: "/progress", label: "Progress", icon: "chart", match: shelfMatch(PROGRESS_TOOLS) },
       { to: "/prepare", label: "Prepare", icon: "layers", match: [...shelfMatch(PREPARE_TOOLS), "/jds", "/resumes", m09Paths.home] },
     ],
