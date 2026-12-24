@@ -1442,10 +1442,8 @@ aside.rail-shell[data-folded]:not(:hover) .rail-extra,
 aside.rail-shell[data-folded]:not(:hover) .rail-badge { display: none; }
 aside.rail-shell[data-folded]:not(:hover) .rail-top { flex-direction: column; padding-left: 0.5rem; padding-right: 0.5rem; }
 aside.rail-shell[data-folded]:not(:hover) a.rail-link { justify-content: center; padding: 0; }
-aside.rail-shell[data-folded]:not(:hover) .rail-account { margin: 0.5rem; padding: 0.5rem; }
-aside.rail-shell[data-folded]:not(:hover) .rail-account > div:first-child { justify-content: center; }
-aside.rail-shell[data-folded]:not(:hover) .rail-account > div:first-child > span:last-child,
-aside.rail-shell[data-folded]:not(:hover) .rail-account > div:last-child { display: none; }
+aside.rail-shell[data-folded]:not(:hover) .rail-account { margin: 0.5rem; }
+aside.rail-shell[data-folded]:not(:hover) .rail-account > button { justify-content: center; padding: 0.375rem; }
 
 /* ── 2026-12-09 (b): calmer scrolling, hover-peek when folded, a small icon nudge ── */
 aside.rail-shell nav {
@@ -1522,22 +1520,25 @@ aside.rail-shell[data-folded]:hover { width: 15rem; z-index: 40; box-shadow: 8px
 /* ── Round 3 (2026-12-10): calm and consistent ─────────────────────────────────────────────────────
    The user: "I don't want transitions in the application" - comfort and visibility instead. Pages arrive
    at once: no rise on entry, no cross-fade between pages or themes, nothing lifts on hover. Colour still
-   answers the pointer, briefly. Loading indicators keep moving, because they say something is happening. */
+   answers the pointer, briefly. Loading indicators keep moving, because they say something is happening.
+   2026-12-24, the owner asked for more motion: entrances and the rail's sliding highlight are back on.
+   Cross-fades between pages and themes, and lifting on hover, stay off. */
 main.vt-page h1 { font-size: var(--text-title); line-height: 1.15; letter-spacing: -0.02em; font-weight: 380; }
-.page-in, .stagger > *, .landing-in, .landing-swap { animation: none !important; }
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 .choice:hover, a.panel:hover, button.panel:hover, button.bg-brand:hover, a.bg-brand:hover,
 .start-plan:hover, aside nav a:hover, aside.rail-shell a.rail-link:hover svg { transform: none !important; }
 .hover\:-translate-y-0\.5:hover, .hover\:-translate-y-1:hover,
 .group:hover .group-hover\:translate-x-0\.5, .group:hover .group-hover\:translate-x-1 { translate: none !important; }
 .hover\:scale-105:hover, .hover\:scale-110:hover { scale: none !important; }
-.rail-marker[data-ready] { transition: none !important; }
 
 /* Every page starts at the same place (round 3). Narrow pages centred themselves and modules added their
    own outer padding, so a title started anywhere from 296 to 497 px across and 101 to 163 px down, and
    jumped as you moved between pages. A page keeps its own width (comfortable line lengths); it just starts
    at the column's left edge, under the same top margin. */
 main.vt-page > div > * { margin-inline-start: 0; }
+/* ...but a focus screen (the room, the plan, a timed section) has no rail to line up with: left-aligned, the
+   room left ~400 px empty on its right at 1440 (owner, 24 Dec walk). There a page is centred in the column. */
+main.vt-page[data-focus] > div > * { margin-inline: auto; }
 /* Only a plain wrapper loses its own padding (round 4): a page drawn as a fragment puts its cards here too,
    and a card with an edge or a fill keeps its inside space (Tara's note on Today touched its own border).
    A .panel draws its edge in CSS, not in a class name, so it is named too: Today's "Today in AI" card
@@ -1654,19 +1655,11 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   --cp-ink: #eefaf5; --cp-ink-soft: #c3ddd3; --cp-ink-faint: #93b5a8;
   --cp-line: rgb(255 255 255 / 0.16); --cp-field: rgb(255 255 255 / 0.07); --cp-field-line: rgb(255 255 255 / 0.28);
 }
-/* The card is always the opposite of the page, so it stands out in both: dark on the light page, light on the dark. */
-:root[data-theme="dark"], :root[data-theme="dark"][data-accent], :root[data-theme="dark"][data-palette] {
-  --cp-bg: color-mix(in oklab, var(--color-brand) 10%, #f7faf8);
-  --cp-accent: color-mix(in oklab, var(--color-brand) 30%, #0b4a37);
-  --cp-gold: #8a5a00;
-  --cp-earned: #2b4a8e; /* A02: the card is light on the dark page */
-  --cp-ink: #10241d; --cp-ink-soft: #2f4a41; --cp-ink-faint: #506a61;
-  --cp-line: rgb(16 36 29 / 0.18); --cp-field: #ffffff; --cp-field-line: rgb(16 36 29 / 0.35);
-}
+/* In dark the card stays dark too (the owner, 2026-12-24): the light card read as a piece of the light theme left
+   behind. It is lifted off the page by its brand tint and a hairline edge; the inks above already suit it. */
+:root[data-theme="dark"] .cp-card, :root[data-theme="dark"] .wf-a4 { border: 1px solid var(--cp-line); }
 /* A02: plum on the blue palettes, on the card as on the page, and again by the card's own surface. */
 :root[data-palette="slate"], :root[data-palette="nord"], :root[data-palette="tokyo"] { --cp-earned: #e6b8e9; }
-:root[data-theme="dark"][data-palette="slate"], :root[data-theme="dark"][data-palette="nord"],
-:root[data-theme="dark"][data-palette="tokyo"] { --cp-earned: #713f76; }
 .cp-card, .wf-a4 {
   --color-earned: var(--cp-earned);
   --color-earned-soft: color-mix(in oklab, var(--cp-earned) 16%, var(--cp-bg));
@@ -1728,7 +1721,9 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   .cp-row dt { font-size: 0.875rem; color: var(--color-ink-faint); }
   .cp-row dd { margin-top: 0.2rem; font-size: 1.25rem; line-height: 1.4; }
   .cp-current dt { color: var(--color-brand); }
-  .cp-ahead { opacity: 0.45; }
+  /* A69 (24 Dec audit): a milestone still ahead is told by its empty row, not by dimming its label to about 2:1;
+     labels stay at --cp-ink-faint, which holds 4.5:1 on the pass. */
+  .cp-ahead dt { color: var(--color-ink-faint); }
   .cp-now { display: none; }
   .cp-card > .cp-holes { gap: 1rem; margin-top: 1.25rem; }
   .cp-card .cp-hole { width: 1.25rem; height: 1.25rem; }
@@ -1808,8 +1803,7 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   font-size: 1.5rem; color: var(--cp-gold); animation: wf-write 900ms cubic-bezier(0.4, 0, 0.2, 1) 1050ms both;
 }
 @keyframes wf-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-/* No dark-theme override (24 Dec audit, A78): in dark the sheet turns light and --cp-gold already turns to #8a5a00
-   (about 5:1 on it). The mint #8fe0b4 used here before was 1.41:1 on the light sheet: the stamp couldn't be read. */
+/* No dark-theme gold override: the sheet is dark in both themes, so --cp-gold (#f2b84b) reads on it in both (A78). */
 :root[data-theme="dark"] .wf-stamp { mix-blend-mode: normal; }
 
 /* The stamp: as wide as the imprint, its rubber pad (9% above the drawing's foot) meeting the paper at the imprint's middle. */
@@ -1881,3 +1875,17 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
   .wf-a4-foot { grid-template-columns: minmax(0, 1fr); min-height: 12rem; }
   .wf-zone { right: 50%; margin-right: -8.5rem; }
 }
+
+/* ── Entrances (2026-12-24) ───────────────────────────────────────────────────
+   `.enter` for one thing arriving, `.enter-menu` for a menu opening upward or down. Cards in a `.stagger`
+   grid come in one after another, a little further than before so it can be seen. */
+@keyframes enter-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes enter-pop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: none; } }
+.enter { animation: enter-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms both; }
+.enter-menu { animation: enter-pop 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stagger > * { animation: enter-up 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.stagger > *:nth-child(2) { animation-delay: 70ms; }
+.stagger > *:nth-child(3) { animation-delay: 140ms; }
+.stagger > *:nth-child(4) { animation-delay: 210ms; }
+.stagger > *:nth-child(5) { animation-delay: 280ms; }
+.stagger > *:nth-child(6) { animation-delay: 350ms; }

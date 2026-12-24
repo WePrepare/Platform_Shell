@@ -87,6 +87,7 @@ import {
 import { useDisputeQueue, useOutbox } from "@ai/m13";
 import { useClaimReports, useReviewQueue } from "@ai/m15";
 import { CounselNudge } from "@ai/m16";
+import { TourOffer } from "@ai/m21";
 import { GoalsTodayCard } from "@ai/m22";
 import { ReportsTodayCard } from "@ai/m24";
 
@@ -1004,16 +1005,20 @@ function CoursesCard({ profile, className = "" }: { profile?: StudentProfile; cl
           Edit
         </Link>
       </div>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Lists are rows, not cards inside a card (24 Dec audit, A05): one course a hairline row, what it covers
+          beside it, and Practise at the end. */}
+      <ul className="mt-4 border-t border-line">
         {courses.slice(0, 6).map((course) => (
-          <li key={course.code}>
+          <li key={course.code} className="border-b border-line last:border-b-0">
             <Link
               to={practiseCourseLink(course)}
-              className="group flex h-full flex-col rounded-xl border border-line bg-surface-sunken/40 p-4 hover:border-brand-line"
+              className="group flex items-center gap-4 py-3 hover:text-brand"
             >
-              <span className="text-sm font-medium text-ink">{course.title}</span>
-              <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-faint">{coversLine(course)}</span>
-              <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-xs font-medium text-brand">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-ink group-hover:text-brand">{course.title}</span>
+                <span className="mt-0.5 block truncate text-xs text-ink-soft">{coversLine(course)}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-brand">
                 Practise <Icon name="arrowRight" size={13} />
               </span>
             </Link>
@@ -1376,7 +1381,9 @@ function Platform({ staff = false }: { staff?: boolean }) {
  * student opens or closes it, that choice is kept.
  */
 const MORE_KEY = "wp:today-more";
-function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children: ReactNode }) {
+function MoreFold({ sessions, owner, children }: { sessions: SessionSummary[]; owner: string | null; children: ReactNode }) {
+  // Per student: on a shared computer one student's "open" opened the next student's first day (final walk).
+  const key = `${MORE_KEY}:${owner ?? "guest"}`;
   const first = sessions.reduce<number | null>((min, s) => {
     const t = s.started_at ? Date.parse(s.started_at) : NaN;
     return Number.isFinite(t) && (min === null || t < min) ? t : min;
@@ -1384,7 +1391,7 @@ function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children
   const settled = first !== null && Date.now() - first > 7 * 86_400_000;
   const [open, setOpen] = useState<boolean>(() => {
     try {
-      const kept = localStorage.getItem(MORE_KEY);
+      const kept = localStorage.getItem(key);
       if (kept === "open") return true;
       if (kept === "closed") return false;
     } catch {
@@ -1400,7 +1407,7 @@ function MoreFold({ sessions, children }: { sessions: SessionSummary[]; children
         const now = (e.currentTarget as HTMLDetailsElement).open;
         setOpen(now);
         try {
-          localStorage.setItem(MORE_KEY, now ? "open" : "closed");
+          localStorage.setItem(key, now ? "open" : "closed");
         } catch {
           /* fine: it just isn't remembered */
         }
@@ -1491,6 +1498,8 @@ export function Home() {
         )}
       </header>
 
+      <TourOffer />
+
       {/* M16: a talk waiting is the most personal thing on the page, so it
           comes first; nothing at all when there is none. */}
       <CounselNudge className="mt-5" />
@@ -1529,7 +1538,7 @@ export function Home() {
             <FocusCard candidate={candidate} profile={profile.data} sessions={sessions} className="lg:col-span-2" />
             <WhatYouGetCard />
           </div>
-          <MoreFold sessions={sessions}>
+          <MoreFold sessions={sessions} owner={candidate}>
             <TodayInAiCard />
             {/* A goal set before the first interview: what it asks next. Nothing when there is no goal. */}
             <GoalsTodayCard />
@@ -1558,7 +1567,7 @@ export function Home() {
             {/* 2026-12-03: the fortnight's report while it is under a week old (M24); nothing otherwise. */}
             <ReportsTodayCard className="lg:col-span-3" />
           </div>
-          <MoreFold sessions={sessions}>
+          <MoreFold sessions={sessions} owner={candidate}>
             <TodayInAiCard />
             <CoursesCard profile={profile.data} />
             <GoalsTodayCard />
