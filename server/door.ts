@@ -138,8 +138,14 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
           return sendJson(res, 403, { detail: "Staff sign in with the code sent to their email, not the testing code." });
         }
         if (!mayAskForCode(email, domains, staff)) return sendJson(res, 403, { detail: outsideDomains() });
-        if (options.testCode?.kind === "invite" && !owners.claim(matched, email)) {
-          return sendJson(res, 403, { detail: "This testing code already belongs to another email. Ask the WePrepare team for your own." });
+        if (options.testCode?.kind === "invite") {
+          const claimed = owners.claim(matched, email, options.testCode.codes);
+          if (claimed === "code-taken") {
+            return sendJson(res, 403, { detail: "This testing code already belongs to another email. Ask the WePrepare team for your own." });
+          }
+          if (claimed === "email-taken") {
+            return sendJson(res, 403, { detail: "This email already uses a different testing code. Enter that one, or ask the WePrepare team." });
+          }
         }
         const who = identityOf(email, staff);
         console.warn(`[shell] signed in with the testing code: ${who.email}`);
