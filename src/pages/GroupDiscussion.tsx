@@ -17,8 +17,7 @@ import { Link } from "react-router-dom";
 import { EmptyState, PageHeader, SkeletonRows, candidateIdOf, useSession } from "@ai/core";
 import { useProfile } from "@ai/m04";
 
-/** GD's web app. Read from env, like every other address here. */
-const GD_WEB = import.meta.env.VITE_GD_WEB_URL?.trim() || (import.meta.env.DEV ? "http://localhost:5214" : "");
+import { GD_WEB } from "../lib/gd";
 
 /**
  * Whether GD is answering: its backend and its web app. The page asks it to choose between the offline notice and
@@ -70,7 +69,7 @@ export function GroupDiscussion() {
         />
         <EmptyState
           icon="users"
-          title="Group discussion is offline right now"
+          title={GD_WEB ? "Group discussion is offline right now" : "Group discussion is not open here yet"}
           action={
             <Link
               to="/mock"
@@ -80,7 +79,7 @@ export function GroupDiscussion() {
             </Link>
           }
         >
-          <p>{GD_WEB ? "The discussion service isn't answering. Try again later." : "Group discussion isn't open on this site."}</p>
+          <p>{GD_WEB ? "The discussion service isn't answering. Try again later." : "We are working on bringing it to this site."}</p>
         </EmptyState>
       </div>
     );

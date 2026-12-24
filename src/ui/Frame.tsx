@@ -633,9 +633,9 @@ export function Frame({
     {
       id: "do:switch",
       group: "Actions",
-      label: "Switch person",
+      label: "Sign in with another account",
       icon: "users",
-      keywords: "sign in account login role",
+      keywords: "switch person sign in account login role",
       run: () => navigate("/signin", { state: { from: location.pathname } }),
     },
   ];

@@ -31,10 +31,13 @@ const PULL_WAIT_MS = 4000;
 type Report = {
   total?: number;
   max?: number;
-  breakdown?: Record<string, number>;
+  /** null: that part was not measured, and is not in the total's maximum. */
+  breakdown?: Record<string, number | null>;
   weights?: Record<string, number>;
   expected_complexity?: string;
   hints_used?: unknown[];
+  /** Why "How you worked" has no mark: nothing was said to the interviewer. */
+  process_note?: string;
   execution_unavailable?: boolean;
 };
 
@@ -71,11 +74,18 @@ function Result({ result, onAgain }: { result: SubmitResult; onAgain: () => void
           <div key={key} className="flex items-baseline justify-between border-t border-line pt-2 text-sm">
             <dt className="text-ink-soft">{label}</dt>
             <dd className="text-ink" data-numeric>
-              {r.breakdown?.[key] ?? 0} <span className="text-ink-faint">/ {r.weights?.[key] ?? "–"}</span>
+              {r.breakdown?.[key] == null ? (
+                <span className="text-ink-faint">Not measured</span>
+              ) : (
+                <>
+                  {r.breakdown[key]} <span className="text-ink-faint">/ {r.weights?.[key] ?? "–"}</span>
+                </>
+              )}
             </dd>
           </div>
         ))}
       </dl>
+      {r.process_note && r.breakdown?.process == null && <p className="mt-3 text-sm text-ink-soft">{r.process_note}</p>}
       {r.expected_complexity && <p className="mt-3 text-xs text-ink-faint">The expected solution is {r.expected_complexity}.</p>}
       <div className="mt-4">
         <Button onClick={onAgain}>Try another problem</Button>
@@ -254,6 +264,10 @@ function PracticeRound({ problem, entry, storage, update, back, toggle }: {
 }) {
   const [round, setRound] = useState<RemoteRound | null>(null);
   const [result, setResult] = useState<SubmitResult | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ block: "nearest" });
+  }, [result]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [initialLanguage] = useState(entry?.language ?? "python");
@@ -326,7 +340,8 @@ function PracticeRound({ problem, entry, storage, update, back, toggle }: {
             }}
           />
           {busy && <p role="status">Checking your submission…</p>}
-          {result && <Result result={result} onAgain={back} />}
+          {/* The result lands under the editor and the tests, below the fold on a laptop: bring it into view. */}
+          {result && <div ref={resultRef} className="scroll-mb-6"><Result result={result} onAgain={back} /></div>}
         </>
       )}
     </>
