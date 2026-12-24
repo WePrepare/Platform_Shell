@@ -797,8 +797,8 @@ function Practice() {
   if (!SDC_WEB || up.isError) {
     return (
       <div className="mx-auto max-w-3xl py-12">
-        <EmptyState icon="layers" title="The canvas isn't available right now">
-          <p>{SDC_WEB ? "Try again in a little while." : "The practice canvas isn't open on this site."} The series is still here.</p>
+        <EmptyState icon="layers" title={SDC_WEB ? "The canvas isn't available right now" : "The canvas is not open here yet"}>
+          <p>{SDC_WEB ? "Try again in a little while." : "We are working on bringing it to this site."} The series is still here.</p>
         </EmptyState>
       </div>
     );

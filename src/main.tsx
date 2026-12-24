@@ -91,6 +91,8 @@ import { DsaRoadmap } from "./pages/DsaRoadmap";
 import { LiveCodingPage } from "./pages/LiveCodingPage";
 import { System } from "./pages/System";
 import { SystemDesign } from "./pages/SystemDesign";
+import { GD_WEB } from "./lib/gd";
+import { SDC_WEB } from "./lib/sdc";
 // The typeface, bundled rather than fetched: a demo laptop with no network
 // must render the same page (see theme.css).
 import "@fontsource-variable/inter";
@@ -126,7 +128,7 @@ const LIBRARY: FrameNavItem = { to: "/library", label: "Course library", icon: "
 */
 const PRACTISE_TOOLS: ShelfTool[] = [
   // M14, framed from its own app (pages/GroupDiscussion.tsx).
-  { to: "/gd", label: "Group discussion", icon: "users", line: "Three to five AI peers, one topic, and your turn to speak." },
+  { to: "/gd", label: "Group discussion", icon: "users", line: GD_WEB ? "Three to five AI peers, one topic, and your turn to speak." : "We are working on bringing it to this site." },
   // M20: examined on your own course material — a lab exam, a viva voce.
   { to: "/viva", label: "Viva practice", icon: "student", line: "Questioned on your own course material, like a lab viva." },
   // M07 (2026-11-04): write code, run it in the sandbox, get scored (pages/LiveCodingPage.tsx).
@@ -136,7 +138,7 @@ const PRACTISE_TOOLS: ShelfTool[] = [
   { to: "/oa", label: "Aptitude practice", icon: "scales", line: "Timed sections, the way an online assessment runs them." },
   // M08's story track (pages/SystemDesign.tsx): the System Design IRL series, and a Practice tab framing M08's canvas
   // (its own server, 8108).
-  { to: "/system-design", label: "System design", icon: "monitor", line: "Episodes from real systems, then design one yourself." },
+  { to: "/system-design", label: "System design", icon: "monitor", line: SDC_WEB ? "Episodes from real systems, then design one yourself." : "Short episodes on how real systems are built." },
 ];
 const PROGRESS_TOOLS: ShelfTool[] = [
   // M24 (2026-12-03): the Fortnight and Monthly Reports, every 2nd and 4th Monday by default.
