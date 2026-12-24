@@ -133,7 +133,8 @@ const PRACTISE_TOOLS: ShelfTool[] = [
   // M17: short spoken drills on the one habit that costs you most (pages from @ai/m17).
   { to: "/coach", label: "Communication coach", icon: "quote", line: "Short spoken drills on the habit that costs you most." },
   { to: "/oa", label: "Aptitude practice", icon: "scales", line: "Timed sections, the way an online assessment runs them." },
-  // M08's story track (pages/SystemDesign.tsx): the System Design IRL series, and a Practice tab framing M08's canvas.
+  // M08's story track (pages/SystemDesign.tsx): the System Design IRL series, and a Practice tab framing M08's canvas
+  // (its own server, 8108).
   { to: "/system-design", label: "System design", icon: "monitor", line: "Episodes from real systems, then design one yourself." },
 ];
 const PROGRESS_TOOLS: ShelfTool[] = [
