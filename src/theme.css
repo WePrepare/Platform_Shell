@@ -949,11 +949,39 @@
   -webkit-mask-image: radial-gradient(ellipse 70% 90% at 15% 0%, #000 20%, transparent 75%);
   mask-image: radial-gradient(ellipse 70% 90% at 15% 0%, #000 20%, transparent 75%);
 }
-@keyframes landing-sheen {
-  0%, 55% { transform: translateX(0); }
-  100% { transform: translateX(520%); }
+/* Light through the grid (2026-12-24): a soft pool that drifts and shows the lines it passes, and short
+   beams that run along single lines. Same 44px grid as .landing-grid-dark, so they sit exactly on it. */
+/* Only the band behind the rendered objects: below the heading, above the step text, so no light ever
+   runs behind words. Whole multiples of 44px keep it on the grid. */
+.grid-lights { top: 220px; height: 265px; }
+.grid-glow {
+  background-image:
+    linear-gradient(to right, rgb(201 244 200 / 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(201 244 200 / 0.22) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask: radial-gradient(closest-side, #000, transparent) 0 0 / 720px 720px no-repeat;
+  mask: radial-gradient(closest-side, #000, transparent) 0 0 / 720px 720px no-repeat;
+  animation: grid-glow 16s ease-in-out infinite alternate;
 }
-.landing-sheen { animation: landing-sheen 6s ease-in-out 1.5s infinite; }
+@keyframes grid-glow {
+  0% { -webkit-mask-position: -20% 0%; mask-position: -20% 0%; }
+  35% { -webkit-mask-position: 45% 80%; mask-position: 45% 80%; }
+  70% { -webkit-mask-position: 75% 10%; mask-position: 75% 10%; }
+  100% { -webkit-mask-position: 120% 70%; mask-position: 120% 70%; }
+}
+.grid-beam-x, .grid-beam-y { position: absolute; animation-timing-function: linear; animation-iteration-count: infinite; }
+.grid-beam-x {
+  left: 0; height: 1px; width: 220px; animation-name: grid-beam-x;
+  background: linear-gradient(to right, transparent, rgb(201 244 200 / 0.6));
+  box-shadow: 0 0 10px rgb(201 244 200 / 0.14);
+}
+.grid-beam-y {
+  top: 0; width: 1px; height: 180px; animation-name: grid-beam-y;
+  background: linear-gradient(to bottom, transparent, rgb(201 244 200 / 0.6));
+  box-shadow: 0 0 10px rgb(201 244 200 / 0.14);
+}
+@keyframes grid-beam-x { from { left: -220px; } to { left: 100%; } }
+@keyframes grid-beam-y { from { top: -180px; } to { top: 100%; } }
 .landing-cell { position: absolute; width: 44px; height: 44px; background: rgb(190 240 190 / 0.5); }
 :root[data-theme="dark"] .landing-grid,
 :root[data-theme="dark"] .landing-cell { display: none; }
@@ -973,8 +1001,6 @@
   box-shadow: 0 40px 80px -24px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(201 244 200 / 0.08); border-radius: 20px;
 }
 .landing-stage:hover .landing-tilt { transform: none; }
-/* Footer line: brighter on the night page, where the faint grey was hard to read. */
-:root[data-theme="dark"] .landing-foot { color: var(--color-ink); }
 .landing-swap { animation: landing-rise 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
 
 /* Black dark mode: filled brand buttons carry dark text on the light green. */
@@ -1602,10 +1628,7 @@ main details[open] > summary:not([class*="list-none"])::before { transform: rota
 /* The folded rail opens at once. */
 aside.rail-shell[data-folded] { transition: none !important; }
 
-/* The signed-out page holds still: the card no longer floats, glows or tilts, so it can be read as it is. */
-.landing-float, .landing-stage::before, .landing-sheen { animation: none !important; }
-.landing-sheen { display: none; }
-.landing-tilt { transform: none !important; transition: none !important; }
+/* The signed-out page holds still, apart from its hero (2026-12-24). */
 
 /* M07's topic card (its roadmap.css) opens in place too. */
 .rm-card { animation: none !important; }
