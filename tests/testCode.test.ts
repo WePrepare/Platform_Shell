@@ -78,19 +78,19 @@ check("with a session cookie", riya.cookie.startsWith("ai_session="), true);
 check("no email was needed", sent, []);
 check("again, the same person", (await post(a.url, "/auth/verify", { email: "riya@gmail.com", code: "WP7K3MQ9XA" })).status, 200);
 const taken = await post(a.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-7K3M-Q9XA" });
-check("someone else's code is refused", [taken.status, taken.json.detail], [403, "This testing code already belongs to another email. Ask the WePrepare team for your own."]);
+check("someone else's code is refused", [taken.status, taken.json.detail], [403, "This invite code already belongs to another email. Ask the WePrepare team for your own."]);
 check("the owners file holds emails, not codes", readFileSync(ownersFile, "utf8").includes("7K3M"), false);
 check("another code is still free", (await post(a.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-4HT2-ZN8C" })).status, 200);
 
 const staff = await post(a.url, "/auth/verify", { email: "ansh@gmail.com", code: "WP-4HT2-ZN8C" });
-check("never staff", [staff.status, staff.json.detail], [403, "Staff sign in with the code sent to their email, not the testing code."]);
+check("never staff", [staff.status, staff.json.detail], [403, "Staff sign in with the code sent to their email, not an invite code."]);
 const outsider = await post(a.url, "/auth/verify", { email: "kavya@college.edu", code: "WP-4HT2-ZN8C" });
 check("only allowed domains", [outsider.status, outsider.json.detail], [403, "Use an email address ending in @gmail.com to sign in."]);
 check("an email is required", (await post(a.url, "/auth/verify", { email: "nobody", code: "WP-4HT2-ZN8C" })).status, 422);
 const wrong = await post(a.url, "/auth/verify", { email: "kabir@gmail.com", code: "WP-0000-0000" });
-check("a wrong testing code says so", [wrong.status, wrong.json.detail], [401, "That testing code isn't right. Check it with the WePrepare team and try again."]);
+check("a wrong testing code says so", [wrong.status, wrong.json.detail], [401, "That invite code isn't right. Check it with the WePrepare team and try again."]);
 const sixDigits = await post(a.url, "/auth/verify", { email: "kabir@gmail.com", code: "123456" });
-check("six digits take the ordinary emailed-code path", [sixDigits.status, String(sixDigits.json.detail).includes("testing code")], [401, false]);
+check("six digits take the ordinary emailed-code path", [sixDigits.status, String(sixDigits.json.detail).includes("invite code")], [401, false]);
 a.server.close();
 
 // A restart: the owners come back from the file, so a used code stays used.
@@ -107,7 +107,7 @@ const oneFile = join(dir, ".run", "one_code_each.json");
 const e = await door(invite, oneFile);
 await post(e.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" });
 const second = await post(e.url, "/auth/verify", { email: " RIYA@gmail.com", code: "WP-4HT2-ZN8C" });
-check("another code cannot open an email that has one", [second.status, second.json.detail, second.cookie], [403, "This email already uses a different testing code. Enter that one, or ask the WePrepare team.", ""]);
+check("another code cannot open an email that has one", [second.status, second.json.detail, second.cookie], [403, "This email already uses a different invite code. Enter that one, or ask the WePrepare team.", ""]);
 check("and the refused code is still free", (await post(e.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-4HT2-ZN8C" })).status, 200);
 e.server.close();
 

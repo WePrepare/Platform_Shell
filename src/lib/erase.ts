@@ -40,6 +40,11 @@ export const ERASE_PARTS: ErasePart[] = [
   { module: "M09", label: "AI research: saved points, talks and vivas", path: (id) => `/v1/ai-research/candidate/${id}` },
   // 2026-12-20: M07 keeps live-coding progress and drafts with the account now (finding 25).
   { module: "M07", label: "Live coding: progress and drafts", path: (id) => `/v1/coding/candidate/${id}` },
+  // 2026-12-25: these three kept a student's rows and had no erase route at all, so the check for a
+  // route nobody asks could not see them.
+  { module: "M10", label: "Aptitude tests", path: (id) => `/v1/oa/candidate/${id}` },
+  { module: "M17", label: "Speaking coach: your answers and drills", path: (id) => `/v1/coach/candidate/${id}` },
+  { module: "M18", label: "Integrity checks and flags", path: (id) => `/v1/integrity/candidate/${id}` },
 ];
 
 /** Last, on its own: see the note above. */

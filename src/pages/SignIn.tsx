@@ -95,7 +95,7 @@ export function SignIn() {
   const [mode, setMode] = useState<"demo" | "email" | "unavailable" | null>(null);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
-  // 2026-12-21: a closed test may hand out testing codes (server/auth.ts). The door only says a test
+  // 2026-12-21: a closed test may hand out invite codes (server/auth.ts). The door only says a test
   // is on; the code field then takes the code the team gave, with no emailed code needed first.
   const [testing, setTesting] = useState(false);
   // The door says when anyone may look around without an email (server/auth.ts, AUTH_GUEST).
@@ -132,7 +132,7 @@ export function SignIn() {
   // Demo conveniences (the demo student, the staff identities, sign-in by email
   // alone) exist only when the door SAYS demo - never while it is loading or down.
   const demo = mode === "demo";
-  // A typed testing code goes straight to the check; otherwise the first step asks for an emailed code.
+  // A typed invite code goes straight to the check; otherwise the first step asks for an emailed code.
   const typedTestCode = proving && testing && code.trim() !== "";
   const checking = codeSent || typedTestCode;
   const codeReady = testing ? code.trim().length >= 6 : code.length === 6;
@@ -273,7 +273,7 @@ export function SignIn() {
           <>
         <label className="block text-sm font-medium text-ink">
           Email
-          <span className="mt-0.5 block text-xs font-normal text-ink-faint">Use an address you can open that your WePrepare site accepts.</span>
+          <span className="mt-0.5 block text-xs font-normal text-ink-faint">{proving ? "Use one you can open. It is how your interviews find you on any device." : "The same email brings back your interviews on any device."}</span>
           <input
             id="signin-email"
             type="email"
@@ -297,8 +297,8 @@ export function SignIn() {
         </label>
         {proving && testing && !codeSent && (
           <label className="block text-sm font-medium text-ink">
-            Testing code
-            <span className="mt-0.5 block text-xs font-normal text-ink-faint">The code the WePrepare team gave you.</span>
+            Invite code <span className="font-normal text-ink-faint">(if you have one)</span>
+            <span className="mt-0.5 block text-xs font-normal text-ink-faint">The WePrepare team sends these. Without one, leave this empty.</span>
             <input
               autoComplete="off"
               autoCapitalize="characters"
@@ -344,12 +344,12 @@ export function SignIn() {
           disabled={busy || !email.trim() || (!proving && !demo) || (proving && checking && !codeReady)}
           className="bg-brand-gradient flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white shadow-glow disabled:opacity-50"
         >
-          {busy ? "Signing in…" : proving && !checking ? "Request a code" : "Continue"}
+          {busy ? "Signing in…" : proving && !checking ? "Email me a sign-in code" : "Continue"}
           <Icon name="arrowRight" size={16} />
         </button>
         <p className="text-xs leading-relaxed text-ink-faint">
           {proving && testing && !codeSent
-            ? "Your testing code stays yours: the first email that uses it is the only one it signs in. No testing code? Leave it empty and request one by email."
+            ? "An invite code belongs to the first email that uses it, so keep yours to yourself."
             : proving
               ? "Each code works once, for ten minutes. If it doesn't arrive, check your spam folder."
               : "The same email brings back your interviews and skill graph on any device."}

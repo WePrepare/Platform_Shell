@@ -16,6 +16,7 @@
  */
 import { createHash } from "node:crypto";
 import { createReadStream, readFileSync, statSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import {
   createServer,
   request as httpRequest,
@@ -24,9 +25,54 @@ import {
   type ServerResponse,
 } from "node:http";
 import { extname, resolve, sep } from "node:path";
+import { promisify } from "node:util";
+import { brotliCompress, constants as zlib, gzip } from "node:zlib";
 
 import { IDENTITY_HEADERS, cookieValue, identityFor, identitySecret, signIdentity, verify, type TestCode } from "./auth.ts";
 import { sendJson, signInRoutes } from "./door.ts";
+
+/** What shrinks. Pictures, fonts and video are already compressed. */
+const SHRINKS = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".map", ".wasm", ".webmanifest"]);
+type Encoding = "br" | "gzip";
+
+/** The best encoding the browser takes. `q=0` is a refusal. */
+export function encodingFor(accept: string | string[] | undefined): Encoding | null {
+  const taken = new Map(
+    String(accept ?? "")
+      .toLowerCase()
+      .split(",")
+      .map((part) => {
+        const [name, ...rest] = part.trim().split(";");
+        const q = rest.map((r) => /^\s*q=([\d.]+)/.exec(r)?.[1]).find(Boolean);
+        return [name!.trim(), q === undefined ? 1 : Number(q)] as const;
+      }),
+  );
+  return (["br", "gzip"] as const).find((e) => (taken.get(e) ?? 0) > 0) ?? null;
+}
+
+/**
+ * Built files, compressed once and kept (25 Dec 2026). The first page used to send 2.5 MB of
+ * script and styles as they were; compressed they are about a quarter of that. One entry per file and
+ * encoding, replaced when the file changes, so it can't outgrow the build.
+ */
+function compressor() {
+  const kept = new Map<string, { stamp: string; body: Promise<Buffer> }>();
+  const br = promisify(brotliCompress);
+  const gz = promisify(gzip);
+  return (file: string, stamp: string, encoding: Encoding): Promise<Buffer> => {
+    const key = `${encoding} ${file}`;
+    const have = kept.get(key);
+    if (have?.stamp === stamp) return have.body;
+    const body = readFile(file).then((raw) =>
+      encoding === "br"
+        ? br(raw, { params: { [zlib.BROTLI_PARAM_QUALITY]: 9, [zlib.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+        : gz(raw, { level: 9 }),
+    );
+    kept.set(key, { stamp, body });
+    body.catch(() => kept.delete(key)); // a failed read is not remembered
+    return body;
+  };
+}
 
 export interface Routes {
   /** Module id to backend port, on 127.0.0.1. */
@@ -200,6 +246,8 @@ export function createShell(options: ShellOptions): Server {
     req.pipe(out);
   }
 
+  const compressed = compressor();
+
   function serveFile(req: IncomingMessage, res: ServerResponse, urlPath: string): void {
     if (req.method !== "GET" && req.method !== "HEAD") return sendJson(res, 405, { detail: "Method not allowed." });
     let path: string;
@@ -221,16 +269,32 @@ export function createShell(options: ShellOptions): Server {
       file = resolve(dist, "index.html");
       stat = statSync(file);
     }
-    res.writeHead(200, {
-      "Content-Type": TYPES[extname(file).toLowerCase()] ?? "application/octet-stream",
+    const ext = extname(file).toLowerCase();
+    const headers: Record<string, string | number> = {
+      "Content-Type": TYPES[ext] ?? "application/octet-stream",
       "Content-Length": stat.size,
       "Content-Security-Policy": policy,
       "Referrer-Policy": "same-origin",
       // Vite names everything under assets/ by its content.
       "Cache-Control": file.startsWith(resolve(dist, "assets") + sep) ? "public, max-age=31536000, immutable" : "no-cache",
-    });
-    if (req.method === "HEAD") return void res.end();
-    createReadStream(file).on("error", () => res.destroy()).pipe(res);
+    };
+    const shrinks = SHRINKS.has(ext) && stat.size > 1024;
+    if (shrinks) headers["Vary"] = "Accept-Encoding";
+    const plain = () => {
+      res.writeHead(200, headers);
+      if (req.method === "HEAD") return void res.end();
+      createReadStream(file).on("error", () => res.destroy()).pipe(res);
+    };
+    const encoding = shrinks ? encodingFor(req.headers["accept-encoding"]) : null;
+    if (!encoding) return plain();
+    compressed(file, `${stat.mtimeMs}-${stat.size}`, encoding).then(
+      (body) => {
+        if (res.destroyed) return;
+        res.writeHead(200, { ...headers, "Content-Encoding": encoding, "Content-Length": body.length });
+        res.end(req.method === "HEAD" ? undefined : body);
+      },
+      () => (res.destroyed ? undefined : plain()),
+    );
   }
 
   return createServer((req, res) => {
