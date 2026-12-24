@@ -255,6 +255,72 @@ function AccountCard() {
   );
 }
 
+/**
+ * The avatar opens a small menu (24 Dec audit, A57): Settings, Help & feedback, Sign out. There's no pass page yet,
+ * so "Your pass" waits for one. Escape or a click outside closes it, and focus goes back to the avatar.
+ */
+function AvatarMenu({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const box = useRef<HTMLDivElement | null>(null);
+  const location = useLocation();
+  const logout = useSignOut();
+  useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    box.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const outside = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!box.current?.contains(t) && !button.current?.contains(t)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-sunken";
+  return (
+    <span className="relative ml-1 shrink-0">
+      <button
+        ref={button}
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label={label}
+        title={label}
+        className="rounded-full ring-2 ring-transparent transition hover:ring-brand-line"
+      >
+        {children}
+      </button>
+      {open && (
+        <div
+          ref={box}
+          role="menu"
+          aria-label={label}
+          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-line bg-surface p-1 shadow-raised"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setOpen(false);
+              button.current?.focus();
+            }
+          }}
+        >
+          <p className="truncate px-3 pt-2 pb-1 text-xs text-ink-faint">{label}</p>
+          <Link role="menuitem" to="/settings" className={item}>
+            <Icon name="settings" size={15} /> Settings
+          </Link>
+          <Link role="menuitem" to="/help" state={{ from: location.pathname }} className={item}>
+            <Icon name="help" size={15} /> Help &amp; feedback
+          </Link>
+          <button role="menuitem" type="button" disabled={logout.busy} onClick={logout.leave} className={item}>
+            <Icon name="arrowLeft" size={15} /> Sign out
+          </button>
+          {logout.error && <p role="alert" className="px-3 pb-2 text-xs text-ink-soft">{logout.error}</p>}
+        </div>
+      )}
+    </span>
+  );
+}
+
 function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean; pill: boolean }) {
   // A plain Link: NavLink sets aria-current from its own URL match and overrode ours, so a shelf (A56) whose tool
   // was open (Practise on /code) lost its highlight and the sliding marker found nothing.
@@ -778,19 +844,14 @@ export function Frame({
                     picture once they add one in Settings, their initials
                     until then. It opens Settings, where the picture is set. */}
                 {session && (
-                  <Link
-                    to="/settings#photo"
-                    title={`Signed in as ${displayName ?? ROLE_LABEL[session.role]} — settings`}
-                    aria-label={`Settings — signed in as ${displayName ?? ROLE_LABEL[session.role]}`}
-                    className="ml-1 shrink-0 rounded-full ring-2 ring-transparent transition hover:ring-brand-line"
-                  >
+                  <AvatarMenu label={`Signed in as ${displayName ?? ROLE_LABEL[session.role]}`}>
                     <Avatar
                       session={session}
                       name={displayName}
                       photo={selfPhoto}
                       className="h-8 w-8 shrink-0 rounded-full text-[0.6875rem]"
                     />
-                  </Link>
+                  </AvatarMenu>
                 )}
               </div>
               )}
