@@ -28,7 +28,7 @@
  * (./prod.ts) import it, and the tests run it directly.
  */
 import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { dirname } from "node:path";
 
 export type AuthMode = "demo" | "email";
@@ -217,6 +217,13 @@ export function identityOf(email: string, staff: Map<string, Role>, now = Date.n
     email: clean,
     exp: Math.floor(now / 1000) + SESSION_TTL_S,
   };
+}
+
+/** "Explore as guest" (AUTH_GUEST=1): a new student nobody has been before, with no
+ *  email or code. Always a student, and a random id, so no guest can reach another
+ *  person's record. */
+export function guestIdentity(now = Date.now()): Identity {
+  return { role: "student", subject: randomUUID(), email: "", exp: Math.floor(now / 1000) + SESSION_TTL_S };
 }
 
 /* ── the session token: base64url(payload).base64url(hmac) ─────────────── */

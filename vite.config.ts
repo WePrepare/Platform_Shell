@@ -358,6 +358,7 @@ const signIn = signInRoutes({
   domains: process.env.AUTH_DOMAINS,
   deliver: deliverToOutbox(resolve(here, ".run", "auth_outbox.log")),
   secureCookie: false,
+  guest: process.env.AUTH_GUEST === "1",
 });
 
 const signInDoor: Plugin = {
