@@ -118,7 +118,8 @@ export function mayAskForCode(email: string, domains: Domains, staff: Map<string
  *   AUTH_TEST_CODE_UNTIL=<ISO date-time, e.g. 2027-01-01T00:00:00+05:30>
  *
  * An invite code belongs to the first email that signs in with it, and to no
- * other after that (`TestCodeOwners` keeps who, in a file). A shared code signs
+ * other after that; an email with a code takes no second one, so a spare code
+ * cannot open somebody's account (`TestCodeOwners` keeps who, in a file). A shared code signs
  * in as any email typed, so one tester can sign in as another. Either way it is
  * fenced: never staff (they still prove their email), only an email that
  * AUTH_DOMAINS allows, and only until UNTIL. A code with no end date, a bad
@@ -192,19 +193,23 @@ export class TestCodeOwners {
     }
   }
 
-  /** True when `email` may use `code`: it is theirs already, or nobody's until now. */
-  claim(code: string, email: string): boolean {
-    const key = createHash("sha256").update(code).digest("hex");
+  /** May `email` use `code`? Yes when the code is theirs already, or when it is
+   *  nobody's and they hold none of the other codes in `inUse` (a code the team
+   *  has withdrawn no longer holds its email). */
+  claim(code: string, email: string, inUse: readonly string[]): "ok" | "code-taken" | "email-taken" {
+    const keyOf = (c: string) => createHash("sha256").update(c).digest("hex");
+    const key = keyOf(code);
     const clean = normaliseEmail(email);
     const owner = this.owners[key];
-    if (owner) return owner === clean;
+    if (owner) return owner === clean ? "ok" : "code-taken";
+    if (inUse.some((other) => this.owners[keyOf(other)] === clean)) return "email-taken";
     this.owners[key] = clean;
     if (this.file) {
       mkdirSync(dirname(this.file), { recursive: true });
       writeFileSync(`${this.file}.tmp`, JSON.stringify(this.owners, null, 1));
       renameSync(`${this.file}.tmp`, this.file);
     }
-    return true;
+    return "ok";
   }
 }
 

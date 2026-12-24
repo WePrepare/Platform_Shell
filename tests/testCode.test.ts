@@ -101,7 +101,22 @@ check("after the end date the page is not told", await me(b.url), { mode: "email
 check("and the code no longer works", (await post(b.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" })).status, 401);
 b.server.close();
 
+// One email, one code: a second code must not open an account somebody already has.
 clock = before;
+const oneFile = join(dir, ".run", "one_code_each.json");
+const e = await door(invite, oneFile);
+await post(e.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" });
+const second = await post(e.url, "/auth/verify", { email: " RIYA@gmail.com", code: "WP-4HT2-ZN8C" });
+check("another code cannot open an email that has one", [second.status, second.json.detail, second.cookie], [403, "This email already uses a different testing code. Enter that one, or ask the WePrepare team.", ""]);
+check("and the refused code is still free", (await post(e.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-4HT2-ZN8C" })).status, 200);
+e.server.close();
+
+// The team withdraws a lost code and hands out another: the email is free to take it.
+const reissued = testCodeFrom({ AUTH_TEST_CODES: "WP-4HT2-ZN8C,WP-9QQW-RT5M", AUTH_TEST_CODE_UNTIL: UNTIL }).test!;
+const f = await door(reissued, oneFile);
+check("a withdrawn code no longer holds its email", (await post(f.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-9QQW-RT5M" })).status, 200);
+f.server.close();
+
 const c = await door(shared);
 check("a shared code signs in any allowed email", [
   (await post(c.url, "/auth/verify", { email: "riya@gmail.com", code: "weprepare_testing_dec21" })).status,
