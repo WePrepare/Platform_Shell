@@ -78,6 +78,7 @@ import { Settings } from "./pages/Settings";
 import { SignIn } from "./pages/SignIn";
 import { Welcome } from "./pages/Welcome";
 import { readEmail } from "./lib/account";
+import { isGuestVisit } from "./lib/guest";
 import { countdownLabel, daysUntil } from "./lib/goals";
 import { initAccent } from "./lib/accent";
 import { initButtons } from "./lib/buttons";
@@ -543,6 +544,7 @@ function App() {
     profile.isSuccess &&
     !consent.data &&
     !profile.data.onboarded_at &&
+    !isGuestVisit(session.subject) &&
     !BEFORE_WELCOME.has(location.pathname)
   ) {
     return <Navigate to="/welcome" replace />;

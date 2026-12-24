@@ -32,6 +32,7 @@ import {
 
 import { Landing } from "./Landing";
 import { PreviewNote } from "../ui/PreviewNote";
+import { markGuestVisit } from "../lib/guest";
 import { firstName, looksLikeEmail, normaliseEmail, readEmail, subjectForEmail, writeEmail } from "../lib/account";
 
 interface StaffChoice {
@@ -201,6 +202,7 @@ export function SignIn() {
       const entered = await fetch("/auth/guest", { method: "POST" });
       const body = (await entered.json()) as { session?: { role: Session["role"]; subject: string } };
       if (!entered.ok || !body.session) throw new Error();
+      markGuestVisit(body.session.subject);
       go({ role: body.session.role, subject: body.session.subject, name: "Guest" });
     } catch {
       setError("We couldn't start a guest visit just now. Try again in a minute.");
