@@ -135,16 +135,16 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       if (matched) {
         if (!looksLikeEmail(email)) return sendJson(res, 422, { detail: "That doesn't look like an email address." });
         if (staff.has(normaliseEmail(email))) {
-          return sendJson(res, 403, { detail: "Staff sign in with the code sent to their email, not the testing code." });
+          return sendJson(res, 403, { detail: "Staff sign in with the code sent to their email, not an invite code." });
         }
         if (!mayAskForCode(email, domains, staff)) return sendJson(res, 403, { detail: outsideDomains() });
         if (options.testCode?.kind === "invite") {
           const claimed = owners.claim(matched, email, options.testCode.codes);
           if (claimed === "code-taken") {
-            return sendJson(res, 403, { detail: "This testing code already belongs to another email. Ask the WePrepare team for your own." });
+            return sendJson(res, 403, { detail: "This invite code already belongs to another email. Ask the WePrepare team for your own." });
           }
           if (claimed === "email-taken") {
-            return sendJson(res, 403, { detail: "This email already uses a different testing code. Enter that one, or ask the WePrepare team." });
+            return sendJson(res, 403, { detail: "This email already uses a different invite code. Enter that one, or ask the WePrepare team." });
           }
         }
         const who = identityOf(email, staff);
@@ -158,7 +158,7 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       }
       // While testing codes work, a typed code that is not six digits was meant as a testing code.
       if (testing() && !/^\d{6}$/.test(given.trim())) {
-        return sendJson(res, 401, { detail: "That testing code isn't right. Check it with the WePrepare team and try again." });
+        return sendJson(res, 401, { detail: "That invite code isn't right. Check it with the WePrepare team and try again." });
       }
       const checked = codes.check(email, given);
       if (!checked.ok) return sendJson(res, checked.status, { detail: checked.message });

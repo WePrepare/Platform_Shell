@@ -11,9 +11,10 @@ import { createServer, request, type IncomingHttpHeaders, type Server } from "no
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 
 import { identityOf, sign, verifyIdentity } from "../server/auth.ts";
-import { createShell } from "../server/prod.ts";
+import { createShell, encodingFor } from "../server/prod.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -152,6 +153,31 @@ check("a screen's URL is the app too", (await call("/jd/123?x=1")).text.includes
 const asset = await call("/assets/app-1a2b.js");
 check("an asset", [asset.status, asset.headers["content-type"], asset.text], [200, "text/javascript; charset=utf-8", "console.log('app')"]);
 check("a hashed asset is cached for good", asset.headers["cache-control"], "public, max-age=31536000, immutable");
+/* Compressed for a browser that takes it (25 Dec 2026): the first page was 2.5 MB of plain text. */
+const big = "export const words = 'interview';\n".repeat(400);
+writeFileSync(join(dist, "assets", "big-3c4d.js"), big);
+const raw = (accept: string, method = "GET") =>
+  new Promise<{ headers: IncomingHttpHeaders; body: Buffer }>((done, fail) => {
+    const req = request({ host: "127.0.0.1", port, path: "/assets/big-3c4d.js", method, headers: { "Accept-Encoding": accept } }, (res) => {
+      const parts: Buffer[] = [];
+      res.on("data", (c) => parts.push(c)).on("end", () => done({ headers: res.headers, body: Buffer.concat(parts) }));
+    });
+    req.on("error", fail).end();
+  });
+const br = await raw("gzip, deflate, br, zstd");
+check("brotli when the browser takes it", [br.headers["content-encoding"], brotliDecompressSync(br.body).toString() === big], ["br", true]);
+check("its length is what was sent, and small", [Number(br.headers["content-length"]) === br.body.length, br.body.length < big.length / 4], [true, true]);
+check("still cached for good, and per encoding", [br.headers["cache-control"], br.headers.vary], ["public, max-age=31536000, immutable", "Accept-Encoding"]);
+const gz = await raw("gzip");
+check("gzip otherwise", [gz.headers["content-encoding"], gunzipSync(gz.body).toString() === big], ["gzip", true]);
+const plainFile = await raw("identity");
+check("plain when it takes neither", [plainFile.headers["content-encoding"], plainFile.body.toString() === big], [undefined, true]);
+const head = await raw("br", "HEAD");
+check("HEAD says the same and sends nothing", [head.headers["content-encoding"], head.headers["content-length"], head.body.length], ["br", br.headers["content-length"], 0]);
+check("a refusal is a refusal", [encodingFor("br;q=0, gzip"), encodingFor("br;q=0,gzip;q=0"), encodingFor(undefined)], ["gzip", null, null]);
+const bigger = big + "export const more = 1;\n";
+writeFileSync(join(dist, "assets", "big-3c4d.js"), bigger);
+check("a changed file is compressed again", brotliDecompressSync((await raw("br")).body).toString() === bigger, true);
 check("a missing asset is not the app", (await call("/assets/nope.js")).status, 404);
 check("a folder is not listed", (await call("/assets/")).text === home.text, true);
 
