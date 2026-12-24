@@ -35,7 +35,14 @@
       html[data-theme="dark"] { background: #0c1110; color: #eceee8; }
       #boot { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px;
         font: 500 15px/1.4 "Albert Sans", system-ui, "Segoe UI", sans-serif; }
-      #boot img { width: 44px; height: auto; }
+      /* The mark, with its sound bars listening while the app arrives. Drawn inline so it moves on the first paint. */
+      #boot svg { width: 56px; height: auto; }
+      #boot svg rect { transform-box: fill-box; transform-origin: center; animation: boot-listen 1s ease-in-out infinite; }
+      #boot svg rect:nth-of-type(2) { animation-delay: 0.15s; }
+      #boot svg rect:nth-of-type(3) { animation-delay: 0.3s; }
+      #boot svg rect:nth-of-type(4) { animation-delay: 0.45s; }
+      #boot svg rect:nth-of-type(5) { animation-delay: 0.6s; }
+      @keyframes boot-listen { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1.15); } }
       #boot-slow { min-height: 22px; font-weight: 400; font-size: 14px; opacity: 0.75; }
       #boot-slow a { color: inherit; }
     </style>
@@ -43,7 +50,18 @@
   <body>
     <div id="root">
       <div id="boot" role="status">
-        <img src="/logo.png" alt="" />
+        <svg viewBox="0 0 192 180" aria-hidden="true">
+          <path fill="#124b3c" d="M2 46C2 31 10 23 24 20L114 2c14-2 22 6 22 20v92L30 130C13 130 2 120 2 103Z"/>
+          <path fill="#55ad78" d="M46 92c0-27 14-42 40-45l40-5v110l-74 6-20 18c-6 2-8-2-4-10 10-10 18-18 18-34Z"/>
+          <path fill="#cdeed4" d="M64 90c0-20 10-30 28-33l66-10c21-2 32 9 32 29v44c0 20-13 32-34 32H86l-38 24c-6 2-8-1-4-7 12-12 20-22 20-39Z"/>
+          <g fill="#124b3c">
+            <rect x="88" y="93" width="8" height="20" rx="4"/>
+            <rect x="104" y="83" width="8" height="40" rx="4"/>
+            <rect x="120" y="73" width="8" height="60" rx="4"/>
+            <rect x="136" y="84" width="8" height="38" rx="4"/>
+            <rect x="152" y="94" width="8" height="18" rx="4"/>
+          </g>
+        </svg>
         <span>WePrepare</span>
         <span id="boot-slow"></span>
       </div>

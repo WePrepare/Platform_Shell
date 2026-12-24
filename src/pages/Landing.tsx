@@ -284,9 +284,9 @@ function TypedAnswer({ parts }: { parts: readonly string[] }) {
 /**
  * The hero visual on wide screens: a rendered loop of the panel (Blender,
  * 2026-12-09) with a button that swaps in the live sample card, so nothing
- * interactive is lost. On phones, and once opened, the live card is what shows.
- * The video's background is the page colour and it multiplies in, so its edges never show; reduced
- * motion gets the still frame.
+ * interactive is lost. On phones, and once opened, the live card is what shows. The hero is the one thing on
+ * this page that moves (2026-12-24); the rest holds still.
+ * The video's background is the page colour and it multiplies in, so its edges never show.
  */
 function useWide() {
   const q = "(min-width: 1024px)";
@@ -302,7 +302,6 @@ function useWide() {
 
 function HeroVisual() {
   const [live, setLive] = useState(false);
-  const still = prefersReducedMotion();
   // Not rendered at all below lg, so phones never fetch the video or poster.
   // Nor in dark (2026-12-10): the loop is filmed on white, and `multiply` only
   // hides that on a light page; on the night page it was a white box. Dark has
@@ -329,22 +328,18 @@ function HeroVisual() {
           aria-hidden
           style={{ mixBlendMode: "multiply" }}
         >
-          {still ? (
-            <img src="/media/hero-poster.jpg" alt="" width={800} height={1000} className="block h-auto w-full" />
-          ) : (
-            <video
-              className="block h-auto w-full"
-              src="/media/hero-loop.mp4"
-              poster="/media/hero-poster.jpg"
-              width={800}
-              height={1000}
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="metadata"
-            />
-          )}
+          <video
+            className="block h-auto w-full"
+            src="/media/hero-loop.mp4"
+            poster="/media/hero-poster.jpg"
+            width={800}
+            height={1000}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+          />
         </div>
         <button
           type="button"
@@ -376,7 +371,7 @@ function ConversationCard({ auto = false }: { auto?: boolean }) {
   const [paused, setPaused] = useState(false);
   const s = SAMPLES[i]!;
   useEffect(() => {
-    if (!auto || paused || prefersReducedMotion()) return;
+    if (!auto || paused) return;
     const timer = window.setInterval(() => setI((k) => (k + 1) % SAMPLES.length), 7000);
     return () => window.clearInterval(timer);
   }, [auto, paused]);
@@ -503,78 +498,71 @@ function Reveal({
 }
 
 /** "How a session runs": the lines draw across in order, then the steps take turns. */
+/** A rendered loop (Blender, 2026-12-24) for each of STAGES, in order, in the brand's own greens. */
+const STAGE_ART = ["/media/how-plan.webp", "/media/how-route.webp", "/media/how-notes.webp", "/media/how-step.webp"];
+const EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+
+/** Light running through the section's 44px grid: [grid line, seconds for one pass, head start]. */
+const ROWS = [[1, 8, 0], [3, 10, 4], [5, 9, 6.5]] as const;
+const COLUMNS = [[4, 8, 1.5], [13, 10, 6], [22, 9, 3]] as const;
+
+function GridLights() {
+  return (
+    <div aria-hidden className="grid-lights pointer-events-none absolute inset-x-0 overflow-hidden">
+      <div className="grid-glow absolute inset-0" />
+      {ROWS.map(([line, seconds, ahead]) => (
+        <span key={line} className="grid-beam-x" style={{ top: line * 44, animationDuration: `${seconds}s`, animationDelay: `-${ahead}s` }} />
+      ))}
+      {COLUMNS.map(([line, seconds, ahead]) => (
+        <span key={line} className="grid-beam-y" style={{ left: line * 44, animationDuration: `${seconds}s`, animationDelay: `-${ahead}s` }} />
+      ))}
+    </div>
+  );
+}
+
 function HowSection() {
-  const reduced = prefersReducedMotion();
-  const [ref, seen] = useInView<HTMLOListElement>();
-  const [active, setActive] = useState(-1);
+  const [active, setActive] = useState(0);
   useEffect(() => {
-    if (!seen || reduced) return;
-    let id = 0;
-    const start = window.setTimeout(() => {
-      let k = 0;
-      setActive(0);
-      id = window.setInterval(() => {
-        k = (k + 1) % STAGES.length;
-        setActive(k);
-      }, 2600);
-    }, STAGES.length * 450 + 800);
-    return () => {
-      window.clearTimeout(start);
-      window.clearInterval(id);
-    };
-  }, [seen, reduced]);
+    const id = window.setInterval(() => setActive((k) => (k + 1) % STAGES.length), 4000);
+    return () => window.clearInterval(id);
+  }, []);
 
   return (
     <section id="how" className="relative overflow-hidden bg-deep text-white">
       <div aria-hidden className="landing-grid-dark pointer-events-none absolute inset-0" />
+      <GridLights />
       <div className="relative mx-auto max-w-[1280px] px-5 py-16 md:px-10 lg:py-20">
         <h2 className="max-w-[36rem] text-[2rem] font-medium leading-[1.15] tracking-[-0.04em] lg:text-[2.75rem]">
-          <Reveal as="span">It doesn’t just ask.</Reveal>
-          <Reveal as="span" delay={160}>
-            <span className="font-[Lora,Georgia,serif] font-normal italic tracking-[-0.045em] text-mint">
-              It pays attention.
-            </span>
-          </Reveal>
+          <span className="block">It doesn’t just ask.</span>
+          <span className="block font-[Lora,Georgia,serif] font-normal italic tracking-[-0.045em] text-mint">
+            It pays attention.
+          </span>
         </h2>
-        <ol ref={ref} className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-          {STAGES.map((s, k) => {
+        <ol className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          {STAGES.map((stage, k) => {
             const on = active === k;
-            const delay = `${k * 450}ms`;
             return (
-              <li key={s.title} className="relative pt-4">
-                <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-deep-hi" />
-                <span
-                  aria-hidden
-                  className="absolute left-0 top-0 h-px bg-moss transition-[width] duration-[900ms] ease-out"
-                  style={{ width: seen ? "100%" : "0%", transitionDelay: delay }}
+              <li key={stage.title}>
+                <img
+                  src={STAGE_ART[k]}
+                  alt=""
+                  width={440}
+                  height={440}
+                  loading="lazy"
+                  className="mx-auto block h-auto w-full max-w-[280px]"
+                  style={{ opacity: on ? 1 : 0.88, transition: `opacity 900ms ${EASE}` }}
                 />
-                <span
-                  aria-hidden
-                  className={`absolute left-0 top-0 h-px w-full bg-mint transition-opacity duration-700 ${on ? "opacity-100" : "opacity-0"}`}
-                />
-                <span
-                  aria-hidden
-                  className={`absolute -top-[2.5px] left-0 size-[6px] rounded-full bg-mint transition duration-500 ${
-                    seen ? "scale-100 opacity-100" : "scale-0 opacity-0"
-                  } ${on ? "shadow-[0_0_0_4px_rgb(201_244_200/0.15)]" : ""}`}
-                  style={{ transitionDelay: seen ? delay : "0ms" }}
-                />
-                <div
-                  className={`transition duration-700 ease-out ${
-                    seen ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                  }`}
-                  style={{ transitionDelay: seen ? `${k * 450 + 250}ms` : "0ms" }}
-                >
-                  <span className={`text-xs transition-colors duration-500 ${on ? "text-mint" : "text-sage"}`} data-numeric>
-                    {k + 1}
-                  </span>
-                  <h3 className={`mt-3 text-[1.0625rem] leading-snug transition-colors duration-500 ${on ? "text-mint" : "text-white"}`}>
-                    {s.title}
-                  </h3>
-                  <p className={`mt-2.5 text-[0.8125rem] leading-[1.65] transition-colors duration-500 ${on ? "text-mist" : "text-sage"}`}>
-                    {s.body}
-                  </p>
+                <div aria-hidden className="relative mt-4 h-px bg-white/15">
+                  <span
+                    className="absolute inset-y-0 left-0 bg-mint"
+                    style={{ width: on ? "100%" : "0%", transition: on ? "width 4000ms linear" : `width 500ms ${EASE}` }}
+                  />
                 </div>
+                <span className="mt-4 block text-xs font-semibold text-mint" data-numeric>
+                  {k + 1}
+                </span>
+                <h3 className="mt-2 text-[1.0625rem] font-semibold leading-snug text-white">{stage.title}</h3>
+                <p className="mt-2.5 text-[0.8125rem] leading-[1.65] text-white/75">{stage.body}</p>
               </li>
             );
           })}
@@ -721,41 +709,31 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
         </section>
 
         <HowSection />
-
-        <section className="mx-auto max-w-[1280px] px-5 py-16 md:px-10 lg:py-20">
-          <Reveal>
-            <div className="flex flex-col gap-8 rounded-[20px] bg-mint p-8 md:flex-row md:items-center md:justify-between md:p-12">
-              <div>
-                <p className="font-[Lora,Georgia,serif] text-[2rem] leading-[1.15] tracking-[-0.03em] text-night lg:text-[2.625rem]">
-                  Get the first awkward answer out of the way.
-                </p>
-                <Reveal as="span" delay={350}>
-                  <span className="mt-3 block text-[0.8125rem] text-pine">
-                    Your next round can start with a little less unknown.
-                  </span>
-                </Reveal>
-              </div>
-              <button
-                type="button"
-                onClick={toForm}
-                className="group relative h-12 shrink-0 overflow-hidden rounded-full bg-pine px-7 text-sm font-semibold text-white transition-colors hover:bg-pine-hover"
-              >
-                <span className="relative inline-flex items-center gap-2">
-                  Start practising
-                  <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">→</span>
-                </span>
-                <span aria-hidden className="landing-sheen pointer-events-none absolute inset-y-0 -left-1/3 w-1/4 -skew-x-12 bg-white/20" />
-              </button>
-            </div>
-          </Reveal>
-        </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-4 px-5 py-8 text-xs text-ink-faint md:px-10">
-          <img src="/logo.png" alt="" className="h-7 w-auto" />
-          <p className="landing-foot">A little more prepared, one conversation at a time.</p>
+      <footer className="bg-mint px-5 py-12 text-night md:px-10 lg:py-14">
+        <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-8 text-center lg:flex-row lg:text-left">
+          <img src="/media/how-mark.webp" alt="" width={600} height={520} loading="lazy" className="h-auto w-[220px] shrink-0 lg:w-[280px]" />
+          <p className="flex-1 font-[Lora,Georgia,serif] text-[1.875rem] font-medium leading-[1.2] tracking-[-0.03em] lg:text-[2.5rem]">
+            A little more prepared, <em className="block">one conversation at a time.</em>
+          </p>
+          <button
+            type="button"
+            onClick={toForm}
+            className="h-12 shrink-0 rounded-full bg-pine px-8 text-sm font-semibold text-white hover:bg-pine-hover"
+          >
+            Start practising
+          </button>
         </div>
+        <p className="mx-auto mt-8 flex max-w-[1280px] flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-night/20 pt-5 text-xs font-medium">
+          <span>WePrepare</span>
+          <span aria-hidden>·</span>
+          <a href="https://weprepare.tech/contact/" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+            Contact us
+          </a>
+          <span aria-hidden>·</span>
+          <span>© {new Date().getFullYear()}</span>
+        </p>
       </footer>
     </div>
   );
