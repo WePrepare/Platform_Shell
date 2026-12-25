@@ -6,7 +6,7 @@
  *   npm test
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, request, type IncomingHttpHeaders, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -68,7 +68,14 @@ const routes = {
 /* ── a built app, and a secret beside it that must stay unreachable ────── */
 
 const root = mkdtempSync(join(tmpdir(), "shell-prod-"));
-const dist = join(root, "dist");
+// As the deployer leaves it: builds side by side, and a link to the live one.
+const dist = join(root, "current");
+const earlier = join(root, "shell-old");
+mkdirSync(join(root, "shell-new"));
+mkdirSync(join(earlier, "assets"), { recursive: true });
+symlinkSync(join(root, "shell-new"), dist, "junction");
+writeFileSync(join(earlier, "assets", "face-0ld1.js"), "console.log('old')");
+writeFileSync(join(earlier, "secret.txt"), "TOP-SECRET");
 mkdirSync(join(dist, "assets"), { recursive: true });
 const inline = "document.documentElement.dataset.theme = 'dark';";
 writeFileSync(
@@ -178,6 +185,9 @@ check("a refusal is a refusal", [encodingFor("br;q=0, gzip"), encodingFor("br;q=
 const bigger = big + "export const more = 1;\n";
 writeFileSync(join(dist, "assets", "big-3c4d.js"), bigger);
 check("a changed file is compressed again", brotliDecompressSync((await raw("br")).body).toString() === bigger, true);
+const kept = await call("/assets/face-0ld1.js");
+check("a page open during an update still gets its files", [kept.status, kept.text], [200, "console.log('old')"]);
+check("only assets come from an earlier build", (await call("/secret.txt")).text.includes("TOP-SECRET"), false);
 check("a missing asset is not the app", (await call("/assets/nope.js")).status, 404);
 check("a folder is not listed", (await call("/assets/")).text === home.text, true);
 
