@@ -63,6 +63,35 @@ export function keyNotice(state: AiKeyState | null | undefined, testing = false)
   return null;
 }
 
+/** Today's next step while no interview can run: the key, and nothing beside it. */
+export interface KeyStep {
+  title: string;
+  body: string;
+  cta: string;
+  why: string;
+}
+
+/**
+ * Null unless the key stops the work. A line above a big "Start my first interview" button left the
+ * student to find out that the button could not work (26 Dec 2026), so the button asks for the key.
+ */
+export function keyStep(state: AiKeyState | null | undefined): KeyStep | null {
+  if (!state || keyNotice(state)?.tone !== "stop") return null;
+  return state.saved
+    ? {
+        title: "Replace your Groq key",
+        body: "Groq stopped accepting the one you saved. Make a new one on their site and paste it in Settings. Everything you've done here is kept.",
+        cta: "Replace my key",
+        why: "Interviews can't run until it's replaced.",
+      }
+    : {
+        title: "Add your Groq key",
+        body: "Our interviewers run on your own key. You make it on Groq's site and paste it in Settings once. The steps are there.",
+        cta: "Add my key",
+        why: "Interviews can't start without it.",
+      };
+}
+
 export function roomKeyLabel(state: AiKeyState | null | undefined): string | null {
   const notice = keyNotice(state);
   return notice ? `${notice.title} · Settings` : null;

@@ -92,7 +92,8 @@ import { GoalsTodayCard } from "@ai/m22";
 import { ReportsTodayCard } from "@ai/m24";
 
 import { firstName } from "../lib/account";
-import { useKeyNotice } from "../lib/aiKey";
+import { useAiKey, useKeyNotice } from "../lib/aiKey";
+import { keyStep } from "../lib/aiKeyState";
 import { useTrackTitles } from "../lib/tracks";
 import { coversLine, practisable, practiseCourseLink } from "../lib/courses";
 import { countdownLabel, daysUntil, downloadIcs, driveIcs, milestones, nextDrive } from "../lib/goals";
@@ -235,6 +236,8 @@ function FocusCard({
   const resumes = useCandidateResumes(candidate);
   const bottlenecks = useBottlenecks(candidate, false);
   const mastery = useMastery(candidate, false);
+  const aiKey = useAiKey(candidate);
+  const needsKey = keyStep(aiKey.data);
 
   const hasResume = (resumes.data?.length ?? 0) > 0;
   const practised = sessions.some(answeredIn);
@@ -250,10 +253,12 @@ function FocusCard({
       ? `/mock?${new URLSearchParams({ company: drive.company_id, drive: drive.drive_id, label: drive.label })}`
       : "/mock";
 
-  // The order is the argument: what is already started, then the deadline,
-  // then the first step, then setup, then the skill graph's suggestion.
+  // The order is the argument: what nothing runs without, what is already started, then the
+  // deadline, then the first step, then setup, then the skill graph's suggestion.
   let focus: Focus;
-  if (open) {
+  if (needsKey) {
+    focus = { ...needsKey, eyebrow: "Do this first", to: "/settings#ai-key", icon: "settings" };
+  } else if (open) {
     focus = {
       eyebrow: "In progress",
       title: "Pick up where you left off",
@@ -356,7 +361,7 @@ function FocusCard({
   // Every input to the choice, not only the resumes: the skill graph's
   // suggestion arriving late swapped one focus for another in front of the
   // student. Until then, the card's shape in skeleton rather than a blank box.
-  const loading = resumes.isLoading || bottlenecks.isLoading || mastery.isLoading;
+  const loading = resumes.isLoading || bottlenecks.isLoading || mastery.isLoading || aiKey.isLoading;
 
   return (
     <section className={`panel relative overflow-hidden p-7 ${className}`}>
@@ -1451,6 +1456,8 @@ export function Home() {
   const profile = useProfile(candidate);
   const history = useHistory(120, Boolean(candidate));
   const aiKeyNotice = useKeyNotice(candidate);
+  // The card below asks for a key that stops the work, unless a failed read has taken its place.
+  const keyInCard = keyStep(useAiKey(candidate).data) !== null && !history.isError;
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   if (!candidate) {
@@ -1507,7 +1514,7 @@ export function Home() {
       <CounselNudge className="mt-5" />
 
       {/* One line at a time. An interview that will not run comes first; the others wait for it. */}
-      {aiKeyNotice ? (
+      {keyInCard ? null : aiKeyNotice ? (
         <AiKeyNotice candidate={candidate} className="mt-6" />
       ) : (
         <Nudges candidate={candidate} profile={profile.data} />
