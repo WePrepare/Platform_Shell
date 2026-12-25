@@ -34,6 +34,7 @@ import { Landing } from "./Landing";
 import { OwnCode } from "../ui/OwnCode";
 import { PreviewNote } from "../ui/PreviewNote";
 import { markGuestVisit } from "../lib/guest";
+import { signInRanOut, signedInAgain } from "../lib/watchSignIn";
 import { firstName, looksLikeEmail, normaliseEmail, readEmail, subjectForEmail, writeEmail } from "../lib/account";
 
 interface StaffChoice {
@@ -99,6 +100,8 @@ export function SignIn() {
   // 2026-12-21: a closed test may hand out invite codes (server/auth.ts). The door only says a test
   // is on; the code field then takes the code the team gave, with no emailed code needed first.
   const [testing, setTesting] = useState(false);
+  // Brought here because the 12-hour sign-in ran out, not by signing out.
+  const [ranOut] = useState(signInRanOut);
   // The first emailed sign-in gives this email a code of its own (server/auth.ts). Shown here once; then it is in Settings.
   // The app starts on Continue: a session set earlier would replace this page, and the code with it.
   const [given, setGiven] = useState<{ code: string; session: Session } | null>(null);
@@ -150,6 +153,7 @@ export function SignIn() {
   const from = (location.state as { from?: string } | null)?.from;
   const go = (session: Session, emailUsed: string | null = null) => {
     writeEmail(emailUsed);
+    signedInAgain();
     signIn(session);
     navigate(from && from !== "/signin" ? from : "/", { replace: true });
   };
@@ -282,6 +286,11 @@ export function SignIn() {
   ) : (
     <>
       <PreviewNote className="mb-4" />
+      {ranOut && (
+        <p role="status" className="mb-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink">
+          Your sign-in ended. It lasts 12 hours. Sign in again to carry on; everything you did is saved.
+        </p>
+      )}
       <form
         className="panel space-y-4 p-6"
         onSubmit={(event) => {
