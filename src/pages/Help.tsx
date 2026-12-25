@@ -20,7 +20,7 @@ import { SHORTCUTS } from "../ui/Shortcuts";
 // so a student's report went nowhere. With VITE_FEEDBACK_EMAIL set (the team's
 // address, set where the app is deployed), it opens an email to it; without it,
 // the report is copied and the website's contact page opens.
-const FEEDBACK_TO = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim() || "";
+const FEEDBACK_TO = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim() || "weprepare.ai@gmail.com";
 // The website lives only at weprepare.tech: Render's onrender.com address is switched off (website review W21).
 const CONTACT_PAGE = "https://weprepare.tech/contact/";
 
