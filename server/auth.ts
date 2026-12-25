@@ -118,8 +118,10 @@ export function mayAskForCode(email: string, domains: Domains, staff: Map<string
  *   AUTH_TEST_CODE_UNTIL=<ISO date-time, e.g. 2027-01-01T00:00:00+05:30>
  *
  * An invite code belongs to the first email that signs in with it, and to no
- * other after that; an email with a code takes no second one, so a spare code
- * cannot open somebody's account (`TestCodeOwners` keeps who, in a file). A shared code signs
+ * other after that; an email with a code takes no second one. An email that
+ * signs in with an emailed code is given a code of its own (`personalCode`), so
+ * a spare invite code cannot open somebody's account (`TestCodeOwners` keeps
+ * who, in a file). A shared code signs
  * in as any email typed, so one tester can sign in as another. Either way it is
  * fenced: never staff (they still prove their email), only an email that
  * AUTH_DOMAINS allows, and only until UNTIL. A code with no end date, a bad
@@ -176,8 +178,29 @@ export function matchTestCode(test: TestCode | null | undefined, given: string, 
   return found;
 }
 
-/** Which email each invite code belongs to: the first one to sign in with it.
- *  Kept in a small JSON file, keyed by the code's hash (the file holds no code),
+/** The code an email gets once it has signed in with a code sent to it, for signing in
+ *  without waiting for an email. Worked out from the session secret rather than kept, so
+ *  no file holds it, and a new AUTH_SECRET gives everyone a new one. It opens this email only. */
+export function personalCode(email: string, secret: string): string {
+  // No 0, 1, I or O: these are read off a screen and typed on another one.
+  const letters = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const bytes = createHmac("sha256", secret).update(`personal-code-v1:${normaliseEmail(email)}`).digest();
+  return `WP${Array.from(bytes.subarray(0, 8), (byte) => letters[byte % 32]).join("")}`;
+}
+
+/** As people are shown it: "WP7K3MQ9XA" is "WP-7K3M-Q9XA". A code of another shape stays as it is. */
+export function shownCode(code: string): string {
+  return code.replace(/^WP(.{4})(.{4})$/, "WP-$1-$2");
+}
+
+/** Is `given` this email's own code? In constant time, as the invite codes are compared. */
+export function isPersonalCode(email: string, given: string, secret: string): boolean {
+  const digest = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(digest(plainCode(given)), digest(personalCode(email, secret)));
+}
+
+/** Which email each invite code belongs to: the first one to sign in with it. And which
+ *  emails signed in with a code sent to them. Kept in a small JSON file, keyed by the code's hash (the file holds no code),
  *  so a restart frees nothing. Without a file it lasts until the restart. */
 export class TestCodeOwners {
   private readonly owners: Record<string, string> = {};
@@ -196,20 +219,58 @@ export class TestCodeOwners {
   /** May `email` use `code`? Yes when the code is theirs already, or when it is
    *  nobody's and they hold none of the other codes in `inUse` (a code the team
    *  has withdrawn no longer holds its email). */
-  claim(code: string, email: string, inUse: readonly string[]): "ok" | "code-taken" | "email-taken" {
-    const keyOf = (c: string) => createHash("sha256").update(c).digest("hex");
+  claim(code: string, email: string, inUse: readonly string[]): "ok" | "code-taken" | "email-taken" | "email-proven" {
+    const keyOf = TestCodeOwners.keyOf;
     const key = keyOf(code);
     const clean = normaliseEmail(email);
     const owner = this.owners[key];
     if (owner) return owner === clean ? "ok" : "code-taken";
     if (inUse.some((other) => this.owners[keyOf(other)] === clean)) return "email-taken";
+    if (this.owners[TestCodeOwners.provenKey(clean)]) return "email-proven";
     this.owners[key] = clean;
-    if (this.file) {
-      mkdirSync(dirname(this.file), { recursive: true });
-      writeFileSync(`${this.file}.tmp`, JSON.stringify(this.owners, null, 1));
-      renameSync(`${this.file}.tmp`, this.file);
-    }
+    this.save();
     return "ok";
+  }
+
+  /** This email signed in with a code sent to it: from now on no unused invite code opens
+   *  it, and its own code does. True the first time. */
+  prove(email: string): boolean {
+    if (this.proven(email)) return false;
+    const clean = normaliseEmail(email);
+    this.owners[TestCodeOwners.provenKey(clean)] = clean;
+    this.save();
+    return true;
+  }
+
+  proven(email: string): boolean {
+    return !!this.owners[TestCodeOwners.provenKey(normaliseEmail(email))];
+  }
+
+  /** Which of the codes in `inUse` this email signed in with, if any. */
+  inviteOf(email: string, inUse: readonly string[]): string | null {
+    const clean = normaliseEmail(email);
+    return inUse.find((code) => this.owners[TestCodeOwners.keyOf(code)] === clean) ?? null;
+  }
+
+  /** The address of the student with this id, if they have signed in with it. */
+  emailOf(subject: string): string | null {
+    return Object.values(this.owners).find((email) => subjectForEmail(email) === subject) ?? null;
+  }
+
+  private static keyOf(code: string): string {
+    return createHash("sha256").update(code).digest("hex");
+  }
+
+  /** Beside the codes in the same file. A code's key is only hex, so the two never meet. */
+  private static provenKey(clean: string): string {
+    return `emailed:${TestCodeOwners.keyOf(clean)}`;
+  }
+
+  private save(): void {
+    if (!this.file) return;
+    mkdirSync(dirname(this.file), { recursive: true });
+    writeFileSync(`${this.file}.tmp`, JSON.stringify(this.owners, null, 1));
+    renameSync(`${this.file}.tmp`, this.file);
   }
 }
 

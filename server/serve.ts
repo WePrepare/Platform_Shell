@@ -7,7 +7,8 @@
  * SHELL_DIST (dist), PORT (4173), SHELL_HOST (127.0.0.1), AUTH_SECRET,
  * AUTH_STAFF, AUTH_DOMAINS (required), AUDIT_SERVICE_TOKEN, and for a closed
  * test AUTH_TEST_CODES (or AUTH_TEST_CODE) + AUTH_TEST_CODE_UNTIL: auth.ts.
- * AUTH_GUEST=1 adds "Explore as guest".
+ * AUTH_GUEST=1 adds "Explore as guest". SHELL_PUBLIC_URL is the address put in emails
+ * (default https://app.weprepare.tech).
  */
 import { readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -16,8 +17,9 @@ import { fileURLToPath } from "node:url";
 
 import { MIN_SECRET_LENGTH, authSecret, domainList, identitySecret, testCodeFrom } from "./auth.ts";
 import { externalAddresses, openPorts } from "./exposure.ts";
-import { createCodeDelivery } from "./mail.ts";
+import { createCodeDelivery, createMailer } from "./mail.ts";
 import { createShell, type Routes } from "./prod.ts";
+import { keepReminding } from "./resumeReminders.ts";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const env = process.env;
@@ -90,6 +92,17 @@ const server = createShell({
   testOwnersFile: testOwners,
   guest,
 });
+/* A resume unused for 12 months is deleted, after reminders. Only this server knows both who is due and their email. */
+if (routes.api.m01) {
+  keepReminding({
+    port: routes.api.m01,
+    idSecret: identitySecret(env, secret),
+    ownersFile: testOwners,
+    send: createMailer({ env }),
+    site: env.SHELL_PUBLIC_URL?.trim() || "https://app.weprepare.tech",
+  });
+}
+
 server.listen(Number(env.PORT ?? 4173), env.SHELL_HOST || "127.0.0.1", () => {
   const { address, port } = server.address() as AddressInfo;
   console.log(`[shell] listening on http://${address}:${port}`);

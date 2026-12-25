@@ -92,8 +92,7 @@ import { GoalsTodayCard } from "@ai/m22";
 import { ReportsTodayCard } from "@ai/m24";
 
 import { firstName } from "../lib/account";
-import { useAiKey } from "../lib/aiKey";
-import { keyNotice } from "../lib/aiKeyState";
+import { useKeyNotice } from "../lib/aiKey";
 import { useTrackTitles } from "../lib/tracks";
 import { coversLine, practisable, practiseCourseLink } from "../lib/courses";
 import { countdownLabel, daysUntil, downloadIcs, driveIcs, milestones, nextDrive } from "../lib/goals";
@@ -1451,7 +1450,7 @@ export function Home() {
   const candidate = candidateIdOf(session);
   const profile = useProfile(candidate);
   const history = useHistory(120, Boolean(candidate));
-  const aiKey = useAiKey(candidate);
+  const aiKeyNotice = useKeyNotice(candidate);
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
   if (!candidate) {
@@ -1508,7 +1507,7 @@ export function Home() {
       <CounselNudge className="mt-5" />
 
       {/* One line at a time. An interview that will not run comes first; the others wait for it. */}
-      {keyNotice(aiKey.data) ? (
+      {aiKeyNotice ? (
         <AiKeyNotice candidate={candidate} className="mt-6" />
       ) : (
         <Nudges candidate={candidate} profile={profile.data} />

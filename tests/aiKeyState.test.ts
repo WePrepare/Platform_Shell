@@ -31,6 +31,8 @@ check("a working key, nothing said", keyNotice(state({})), null);
 check("no key, and it is needed", keyNotice(state({ saved: false }))?.tone, "stop");
 check("a keyless student knows where to go", keyNotice(state({ saved: false }))?.body.includes("Settings"), true);
 check("no key, and the platform has its own", keyNotice(state({ saved: false, required: false })), null);
+check("a tester without a key is asked for one, and not stopped", keyNotice(state({ saved: false, required: false }), true)?.tone, "wait");
+check("a tester with a working key is told nothing", keyNotice(state({ required: false }), true), null);
 check("a refused key stops, even where the platform has its own", keyNotice(state({ problem: "invalid", required: false }))?.tone, "stop");
 check("a used-up day only waits", keyNotice(state({ problem: "day_limit" }))?.tone, "wait");
 check("live room names the missing key and destination", roomKeyLabel(state({ saved: false })),

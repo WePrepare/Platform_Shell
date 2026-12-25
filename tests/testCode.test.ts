@@ -45,6 +45,7 @@ const dir = mkdtempSync(join(tmpdir(), "shell-testcode-"));
 const ownersFile = join(dir, ".run", "test_code_owners.json");
 let clock = before;
 const sent: string[] = [];
+let lastCode = "";
 
 async function door(testCode: TestCode | null, file?: string): Promise<{ url: string; server: Server }> {
   const routes = signInRoutes({
@@ -52,7 +53,10 @@ async function door(testCode: TestCode | null, file?: string): Promise<{ url: st
     secret: "s".repeat(40),
     staff: "ansh@gmail.com:admin",
     domains: "gmail.com",
-    deliver: (email) => void sent.push(email),
+    deliver: (email, code) => {
+      sent.push(email);
+      lastCode = code;
+    },
     secureCookie: false,
     testCode,
     testOwnersFile: file,
@@ -110,6 +114,63 @@ const second = await post(e.url, "/auth/verify", { email: " RIYA@gmail.com", cod
 check("another code cannot open an email that has one", [second.status, second.json.detail, second.cookie], [403, "This email already uses a different invite code. Enter that one, or ask the WePrepare team.", ""]);
 check("and the refused code is still free", (await post(e.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-4HT2-ZN8C" })).status, 200);
 e.server.close();
+
+// An email that signed in with a code sent to it is somebody's account: an unused invite code must not open it.
+const provenFile = join(dir, ".run", "proven.json");
+const g = await door(invite, provenFile);
+await post(g.url, "/auth/code", { email: "kabir@gmail.com" });
+check("an emailed code signs in while invite codes work", (await post(g.url, "/auth/verify", { email: "kabir@gmail.com", code: lastCode })).status, 200);
+g.server.close();
+const h = await door(invite, provenFile);
+const spare = await post(h.url, "/auth/verify", { email: "Kabir@gmail.com", code: "WP-7K3M-Q9XA" });
+check("an unused invite code cannot open that email, after a restart too", [spare.status, spare.json.detail, spare.cookie], [403, "This email has its own code, shown in Settings under Account. Enter that one, or leave this empty and we'll email you a code.", ""]);
+check("and the invite code is still free", (await post(h.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" })).status, 200);
+h.server.close();
+
+// Signing in with an emailed code gives that email a code of its own, for next time.
+const ownFile = join(dir, ".run", "own_code.json");
+const signedIn = async (url: string, cookie: string) =>
+  (await (await fetch(url + "/auth/me", { headers: { Cookie: cookie.split(";")[0]! } })).json()) as Record<string, any>;
+const o = await door(invite, ownFile);
+const byEmail = async (email: string) => {
+  await post(o.url, "/auth/code", { email });
+  return post(o.url, "/auth/verify", { email, code: lastCode });
+};
+const meera = await byEmail("Meera@gmail.com");
+const own = String(meera.json.code);
+check("an emailed sign-in is given a code", [meera.status, /^WP-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/.test(own)], [200, true]);
+check("Settings can show it", (await signedIn(o.url, meera.cookie)).code, own);
+const arun = await byEmail("arun@gmail.com");
+check("somebody else's is different", arun.json.code === own, false);
+o.server.close();
+const o2 = await door(invite, ownFile);
+const back = await post(o2.url, "/auth/verify", { email: "meera@gmail.com", code: own.toLowerCase() });
+check("it signs the same student in, after a restart too", [back.status, back.json.session], [200, meera.json.session]);
+check("it opens no other account", [
+  (await post(o2.url, "/auth/verify", { email: "arun@gmail.com", code: own })).status,
+  (await post(o2.url, "/auth/verify", { email: "newcomer@gmail.com", code: own })).status,
+], [401, 401]);
+await post(o2.url, "/auth/code", { email: "meera@gmail.com" });
+const later = await post(o2.url, "/auth/verify", { email: "meera@gmail.com", code: lastCode });
+check("shown once at sign-in, not every time", [later.status, "code" in later.json], [200, false]);
+
+// Somebody with an invite code keeps it, however they sign in.
+const priya = await post(o2.url, "/auth/verify", { email: "priya@gmail.com", code: "WP-7K3M-Q9XA" });
+await post(o2.url, "/auth/code", { email: "priya@gmail.com" });
+check("an invited student keeps the code they came with", [
+  (await signedIn(o2.url, priya.cookie)).code,
+  (await post(o2.url, "/auth/verify", { email: "priya@gmail.com", code: lastCode })).json.code,
+], ["WP-7K3M-Q9XA", "WP-7K3M-Q9XA"]);
+
+// Never staff, and nothing once the test is over.
+await post(o2.url, "/auth/code", { email: "ansh@gmail.com" });
+const boss = await post(o2.url, "/auth/verify", { email: "ansh@gmail.com", code: lastCode });
+check("staff get none", [boss.json.session.role, boss.json.code, (await signedIn(o2.url, boss.cookie)).code], ["admin", undefined, undefined]);
+clock = Date.parse(UNTIL);
+check("after the end date it signs nobody in", (await post(o2.url, "/auth/verify", { email: "meera@gmail.com", code: own })).status, 401);
+check("and Settings shows none", "code" in (await signedIn(o2.url, meera.cookie)), false);
+clock = before;
+o2.server.close();
 
 // The team withdraws a lost code and hands out another: the email is free to take it.
 const reissued = testCodeFrom({ AUTH_TEST_CODES: "WP-4HT2-ZN8C,WP-9QQW-RT5M", AUTH_TEST_CODE_UNTIL: UNTIL }).test!;

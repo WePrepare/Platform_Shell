@@ -5,7 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "@ai/core";
 
-import type { AiKeyState } from "./aiKeyState";
+import { keyNotice, type AiKeyNotice, type AiKeyState } from "./aiKeyState";
 
 const path = (candidate: string) => `/v1/candidates/${candidate}/ai-key`;
 const queryKey = (candidate: string) => ["shell", "ai-key", candidate];
@@ -26,6 +26,21 @@ export function useAiKey(candidate: string | null) {
     staleTime: 30_000,
     retry: 1,
   });
+}
+
+/** What to tell this student about their key on Today and before an interview, or null. */
+export function useKeyNotice(candidate: string | null): AiKeyNotice | null {
+  const key = useAiKey(candidate);
+  const testing = useQuery({
+    queryKey: ["shell", "testing"],
+    queryFn: async () => {
+      const answer = await fetch("/auth/me");
+      return answer.ok && ((await answer.json()) as { testing?: boolean }).testing === true;
+    },
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  return keyNotice(key.data, testing.data === true);
 }
 
 export function useSaveAiKey(candidate: string) {
