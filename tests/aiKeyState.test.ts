@@ -6,7 +6,7 @@
  *
  *   npm test
  */
-import { cleanKey, keyNotice, roomKeyLabel, type AiKeyState } from "../src/lib/aiKeyState.ts";
+import { cleanKey, keyNotice, keyStep, roomKeyLabel, type AiKeyState } from "../src/lib/aiKeyState.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -39,6 +39,13 @@ check("live room names the missing key and destination", roomKeyLabel(state({ sa
   "AI features need your free Groq key · Settings");
 check("no room reminder for a working key", roomKeyLabel(state({})), null);
 check("no room reminder when optional", roomKeyLabel(state({ saved: false, required: false })), null);
+
+check("Today's button asks for a missing key when it is needed", keyStep(state({ saved: false }))?.cta, "Add my key");
+check("and for a new one when Groq refused it", keyStep(state({ problem: "invalid" }))?.cta, "Replace my key");
+check("a used-up day leaves Today's next step alone", keyStep(state({ problem: "day_limit" })), null);
+check("so does a working key", keyStep(state({})), null);
+check("and a key nobody needs", keyStep(state({ saved: false, required: false })), null);
+check("and one not known yet", keyStep(undefined), null);
 
 check("spaces and line breaks go", cleanKey("  gsk_ab\ncd \t"), "gsk_abcd");
 check("quotes around it go", cleanKey('"gsk_abcd"'), "gsk_abcd");

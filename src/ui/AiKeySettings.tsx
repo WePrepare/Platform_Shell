@@ -8,6 +8,7 @@
  * A saved key is never shown again: M04 sends back its last four characters and nothing more.
  */
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { ErrorNote, Icon, SkeletonRows, instant } from "@ai/core";
 
 import { keyProblem, useAiKey, useRemoveAiKey, useSaveAiKey } from "../lib/aiKey";
@@ -108,6 +109,16 @@ export function AiKeySettings({ candidate }: { candidate: string }) {
             </div>
           )}
         </div>
+      )}
+
+      {/* Most come here from Today's button (26 Dec 2026): say it worked, and where to go. */}
+      {save.isSuccess && state.saved && !notice && !replacing && (
+        <p role="status" className="text-sm text-ink-soft">
+          Groq accepted it.{" "}
+          <Link to="/" className="font-medium text-brand hover:underline">
+            Back to Today
+          </Link>
+        </p>
       )}
 
       {notice && !replacing && (
