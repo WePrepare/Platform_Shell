@@ -60,6 +60,8 @@ export interface FrameNavItem {
   icon: IconName;
   /** Matched as a prefix so child routes keep the parent lit. A shelf (A56) lists every tool it holds. */
   match?: string | string[];
+  /** The pages it holds, named under it in the rail (26 Dec): behind a shelf alone, they looked as if they didn't exist. */
+  inside?: { to: string; label: string }[];
 }
 
 export interface FrameNavGroup {
@@ -302,13 +304,28 @@ function AvatarMenu({ label, children, inRail = false }: { label: string; childr
   );
 }
 
-function RailLink({ item, active, pill }: { item: FrameNavItem; active: boolean; pill: boolean }) {
+/** The pages a place holds, each a link of its own. In a short window theme.css flows them instead of stacking them. */
+function RailInside({ item, page }: { item: FrameNavItem; page: string | undefined }) {
+  if (!item.inside?.length) return null;
+  return (
+    <div role="group" aria-label={`Inside ${item.label}`} className="rail-inside">
+      {item.inside.map((sub) => (
+        <Link key={sub.to} to={sub.to} aria-current={sub.to === page ? "page" : undefined} className="rail-sub">
+          {sub.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function RailLink({ item, active, pill, page }: { item: FrameNavItem; active: boolean; pill: boolean; page: string | undefined }) {
   // A plain Link: NavLink sets aria-current from its own URL match and overrode ours, so a shelf (A56) whose tool
   // was open (Practise on /code) lost its highlight and the sliding marker found nothing.
   return (
     <Link
       to={item.to}
-      aria-current={active ? "page" : undefined}
+      // One "page" in the rail: with a page inside open, the link inside is it, and its place is only the current one.
+      aria-current={active ? (item.inside?.some((sub) => sub.to === page) ? "true" : "page") : undefined}
       title={item.label}
       className={[
         "rail-link group relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm",
@@ -400,7 +417,7 @@ export function Frame({
   // A published link the platform rail already has, or the root, is dropped:
   // M15's global sections ("Home", "Companies") lit Companies twice and added
   // a second "Home" that meant Today here (2026-10-13). Its own pages stay.
-  const platformPaths = new Set(["/", ...items.map((item) => item.to)]);
+  const platformPaths = new Set(["/", ...items.flatMap((item) => [item.to, ...(item.inside ?? []).map((sub) => sub.to)])]);
   const sections = (rail?.sections ?? []).filter((section) => !platformPaths.has(section.to));
   const current = activeItem(items, location.pathname) ?? activeItem(OFF_MENU, location.pathname);
   // The page itself, which may live on a shelf: it names the top bar and the tab, and is "last used" (A56).
@@ -478,16 +495,23 @@ export function Frame({
   // The sliding marker: one element that glides to the active item.
   const navRef = useRef<HTMLElement>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
+  const placeMarker = useCallback(() => {
     const nav = navRef.current;
     const marker = markerRef.current;
-    if (!nav || !marker) return;
-    const link = nav.querySelector<HTMLElement>('a[aria-current="page"]');
-    if (!link) { marker.style.opacity = "0"; return; }
+    if (!nav || !marker) return null;
+    const link = nav.querySelector<HTMLElement>("a.rail-link-on");
+    if (!link) { marker.style.opacity = "0"; return null; }
     marker.style.opacity = "1";
     marker.style.height = `${link.offsetHeight}px`;
     marker.style.transform = `translateY(${link.offsetTop}px)`;
     if (!marker.hasAttribute("data-ready")) requestAnimationFrame(() => marker.setAttribute("data-ready", ""));
+    return link;
+  }, []);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const place = placeMarker();
+    if (!nav || !place) return;
+    const link = nav.querySelector<HTMLElement>('.rail-sub[aria-current="page"]') ?? place;
     // The page you are on stays in sight. Once the rail outgrew the window it
     // scrolled, and "Resume" sat out of view above the account card (21 Dec
     // live run, #46). Only the rail scrolls; "nearest" leaves it alone when
@@ -496,7 +520,15 @@ export function Frame({
     const bottom = top + link.offsetHeight;
     if (top < nav.scrollTop) nav.scrollTop = top - 8;
     else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight + 8;
-  }, [current?.to, folded, opened, visited, rail]);
+  }, [current?.to, page?.to, folded, opened, visited, rail, focus, placeMarker]);
+  // The groups change height without a navigation too: a folded rail opened by the pointer, a window made shorter.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(() => placeMarker());
+    nav.querySelectorAll(".rail-group").forEach((group) => watch.observe(group));
+    return () => watch.disconnect();
+  }, [groups, focus, placeMarker]);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [location.pathname]);
 
@@ -652,7 +684,7 @@ export function Frame({
       <TopProgress />
       <div
         className={focus ? "min-h-dvh [--shell-room-top:calc(3.5rem+1px)]" : "min-h-dvh lg:grid"}
-        style={focus ? undefined : { gridTemplateColumns: `${folded ? "4.5rem" : "15rem"} minmax(0,1fr)`, transition: "grid-template-columns 250ms cubic-bezier(.2,.8,.2,1)" }}
+        style={focus ? undefined : { gridTemplateColumns: `${folded ? "4.5rem" : "16rem"} minmax(0,1fr)`, transition: "grid-template-columns 250ms cubic-bezier(.2,.8,.2,1)" }}
       >
         {/* ---------- rail ---------- */}
         {!focus && (
@@ -692,12 +724,16 @@ export function Frame({
                   )}
                   <div className="rail-items space-y-0.5">
                     {items.map((item) => (
-                      <RailLink
-                        key={item.to}
-                        item={item}
-                        active={item.to === current?.to}
-                        pill={item.to === current?.to}
-                      />
+                      <div key={item.to}>
+                        <RailLink
+                          item={item}
+                          active={item.to === current?.to}
+                          pill={item.to === current?.to}
+                          page={page?.to}
+                        />
+                        {/* An open company lists its own sections below: the other places' names make room for them. */}
+                        {(!rail?.context || item.to === current?.to) && <RailInside item={item} page={page?.to} />}
+                      </div>
                     ))}
                     {fold && fold.folded > 0 && (
                       <button
@@ -910,16 +946,31 @@ export function Frame({
                   <p className="px-2 pb-1 text-[0.6875rem] font-medium tracking-wide text-ink-faint uppercase">{group.label}</p>
                 )}
                 {group.items.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={`flex h-11 items-center gap-3 rounded-lg px-2 text-sm ${
-                      item.to === current?.to ? "bg-brand-soft text-brand" : "text-ink"
-                    }`}
-                  >
-                    <Icon name={item.icon} size={17} />
-                    {item.label}
-                  </Link>
+                  <div key={item.to}>
+                    <Link
+                      to={item.to}
+                      className={`flex h-11 items-center gap-3 rounded-lg px-2 text-sm ${
+                        item.to === current?.to ? "bg-brand-soft text-brand" : "text-ink"
+                      }`}
+                    >
+                      <Icon name={item.icon} size={17} />
+                      {item.label}
+                    </Link>
+                    {item.inside && (
+                      <div role="group" aria-label={`Inside ${item.label}`} className="mb-1 grid grid-cols-2 gap-x-2 pl-[2.3125rem]">
+                        {item.inside.map((sub) => (
+                          <Link
+                            key={sub.to}
+                            to={sub.to}
+                            aria-current={sub.to === page?.to ? "page" : undefined}
+                            className={`flex min-h-10 items-center text-sm ${sub.to === page?.to ? "font-medium text-brand" : "text-ink-soft"}`}
+                          >
+                            {sub.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             ))}
