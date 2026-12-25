@@ -146,6 +146,9 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
           if (claimed === "email-taken") {
             return sendJson(res, 403, { detail: "This email already uses a different invite code. Enter that one, or ask the WePrepare team." });
           }
+          if (claimed === "email-proven") {
+            return sendJson(res, 403, { detail: "This email signs in with a code we send to it. Leave the invite code empty and ask for one." });
+          }
         }
         const who = identityOf(email, staff);
         console.warn(`[shell] signed in with the testing code: ${who.email}`);
@@ -162,6 +165,12 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       }
       const checked = codes.check(email, given);
       if (!checked.ok) return sendJson(res, checked.status, { detail: checked.message });
+      try {
+        owners.prove(email);
+      } catch (error) {
+        // The student proved who they are: a full disk must not keep them out.
+        console.warn(`[shell] could not note an emailed sign-in: ${(error as Error).message}`);
+      }
       const who = identityOf(email, staff);
       return sendJson(
         res,

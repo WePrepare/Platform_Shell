@@ -45,6 +45,7 @@ const dir = mkdtempSync(join(tmpdir(), "shell-testcode-"));
 const ownersFile = join(dir, ".run", "test_code_owners.json");
 let clock = before;
 const sent: string[] = [];
+let lastCode = "";
 
 async function door(testCode: TestCode | null, file?: string): Promise<{ url: string; server: Server }> {
   const routes = signInRoutes({
@@ -52,7 +53,10 @@ async function door(testCode: TestCode | null, file?: string): Promise<{ url: st
     secret: "s".repeat(40),
     staff: "ansh@gmail.com:admin",
     domains: "gmail.com",
-    deliver: (email) => void sent.push(email),
+    deliver: (email, code) => {
+      sent.push(email);
+      lastCode = code;
+    },
     secureCookie: false,
     testCode,
     testOwnersFile: file,
@@ -110,6 +114,18 @@ const second = await post(e.url, "/auth/verify", { email: " RIYA@gmail.com", cod
 check("another code cannot open an email that has one", [second.status, second.json.detail, second.cookie], [403, "This email already uses a different invite code. Enter that one, or ask the WePrepare team.", ""]);
 check("and the refused code is still free", (await post(e.url, "/auth/verify", { email: "arjun@gmail.com", code: "WP-4HT2-ZN8C" })).status, 200);
 e.server.close();
+
+// An email that signed in with a code sent to it is somebody's account: an unused invite code must not open it.
+const provenFile = join(dir, ".run", "proven.json");
+const g = await door(invite, provenFile);
+await post(g.url, "/auth/code", { email: "kabir@gmail.com" });
+check("an emailed code signs in while invite codes work", (await post(g.url, "/auth/verify", { email: "kabir@gmail.com", code: lastCode })).status, 200);
+g.server.close();
+const h = await door(invite, provenFile);
+const spare = await post(h.url, "/auth/verify", { email: "Kabir@gmail.com", code: "WP-7K3M-Q9XA" });
+check("an unused invite code cannot open that email, after a restart too", [spare.status, spare.json.detail, spare.cookie], [403, "This email signs in with a code we send to it. Leave the invite code empty and ask for one.", ""]);
+check("and the invite code is still free", (await post(h.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" })).status, 200);
+h.server.close();
 
 // The team withdraws a lost code and hands out another: the email is free to take it.
 const reissued = testCodeFrom({ AUTH_TEST_CODES: "WP-4HT2-ZN8C,WP-9QQW-RT5M", AUTH_TEST_CODE_UNTIL: UNTIL }).test!;

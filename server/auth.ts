@@ -118,8 +118,9 @@ export function mayAskForCode(email: string, domains: Domains, staff: Map<string
  *   AUTH_TEST_CODE_UNTIL=<ISO date-time, e.g. 2027-01-01T00:00:00+05:30>
  *
  * An invite code belongs to the first email that signs in with it, and to no
- * other after that; an email with a code takes no second one, so a spare code
- * cannot open somebody's account (`TestCodeOwners` keeps who, in a file). A shared code signs
+ * other after that; an email with a code takes no second one, and an email that
+ * signs in with emailed codes takes none, so a spare code cannot open somebody's
+ * account (`TestCodeOwners` keeps who, in a file). A shared code signs
  * in as any email typed, so one tester can sign in as another. Either way it is
  * fenced: never staff (they still prove their email), only an email that
  * AUTH_DOMAINS allows, and only until UNTIL. A code with no end date, a bad
@@ -196,20 +197,42 @@ export class TestCodeOwners {
   /** May `email` use `code`? Yes when the code is theirs already, or when it is
    *  nobody's and they hold none of the other codes in `inUse` (a code the team
    *  has withdrawn no longer holds its email). */
-  claim(code: string, email: string, inUse: readonly string[]): "ok" | "code-taken" | "email-taken" {
-    const keyOf = (c: string) => createHash("sha256").update(c).digest("hex");
+  claim(code: string, email: string, inUse: readonly string[]): "ok" | "code-taken" | "email-taken" | "email-proven" {
+    const keyOf = TestCodeOwners.keyOf;
     const key = keyOf(code);
     const clean = normaliseEmail(email);
     const owner = this.owners[key];
     if (owner) return owner === clean ? "ok" : "code-taken";
     if (inUse.some((other) => this.owners[keyOf(other)] === clean)) return "email-taken";
+    if (this.owners[TestCodeOwners.provenKey(clean)]) return "email-proven";
     this.owners[key] = clean;
-    if (this.file) {
-      mkdirSync(dirname(this.file), { recursive: true });
-      writeFileSync(`${this.file}.tmp`, JSON.stringify(this.owners, null, 1));
-      renameSync(`${this.file}.tmp`, this.file);
-    }
+    this.save();
     return "ok";
+  }
+
+  /** This email signed in with a code sent to it: from now on no unused invite code opens it. */
+  prove(email: string): void {
+    const clean = normaliseEmail(email);
+    const key = TestCodeOwners.provenKey(clean);
+    if (this.owners[key]) return;
+    this.owners[key] = clean;
+    this.save();
+  }
+
+  private static keyOf(code: string): string {
+    return createHash("sha256").update(code).digest("hex");
+  }
+
+  /** Beside the codes in the same file. A code's key is only hex, so the two never meet. */
+  private static provenKey(clean: string): string {
+    return `emailed:${TestCodeOwners.keyOf(clean)}`;
+  }
+
+  private save(): void {
+    if (!this.file) return;
+    mkdirSync(dirname(this.file), { recursive: true });
+    writeFileSync(`${this.file}.tmp`, JSON.stringify(this.owners, null, 1));
+    renameSync(`${this.file}.tmp`, this.file);
   }
 }
 
