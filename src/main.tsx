@@ -159,7 +159,20 @@ const PREPARE_TOOLS: ShelfTool[] = [
   { to: "/integrity", label: "Integrity check", icon: "shield", line: "See what a proctored test would notice." },
 ];
 const shelfMatch = (tools: ShelfTool[]) => tools.map((tool) => tool.to);
-const INTERVIEW: FrameNavItem = { to: "/mock", label: "Interview", icon: "mic", match: ["/answers", "/turns", "/history"] };
+/** The names under a shelf in the rail (26 Dec, amending A56): seven places still, and what each one holds in sight. */
+const shelfInside = (tools: ShelfTool[]) => tools.map(({ to, label }) => ({ to, label }));
+/** The pages inside Interview: named under it in the rail, and places of their own. */
+const INTERVIEW_PAGES: FrameNavItem[] = [
+  // M06's library (2026-10-23): questions starred, and the ones an interview marked worth another go.
+  { to: "/mock/library", label: "Question library", icon: "star" },
+  // A student's "evaluation" is their own marked answers (2026-10-04).
+  { to: "/answers", label: "My answers", icon: "checkCircle", match: "/turns" },
+  { to: "/history", label: "History", icon: "clock" },
+];
+const INTERVIEW: FrameNavItem = {
+  to: "/mock", label: "Interview", icon: "mic", match: ["/answers", "/turns", "/history"],
+  inside: INTERVIEW_PAGES.map(({ to, label }) => ({ to, label })),
+};
 const STUDENT_NAV: FrameNavGroup[] = [
   {
     label: "",
@@ -174,7 +187,7 @@ const STUDENT_NAV: FrameNavGroup[] = [
     whole: true,
     items: [
       INTERVIEW,
-      { to: "/practise", label: "Practise", icon: "zap", match: shelfMatch(PRACTISE_TOOLS) },
+      { to: "/practise", label: "Practise", icon: "zap", match: shelfMatch(PRACTISE_TOOLS), inside: shelfInside(PRACTISE_TOOLS) },
     ],
   },
   {
@@ -183,8 +196,8 @@ const STUDENT_NAV: FrameNavGroup[] = [
     items: [
       // M16 (2026-10-29): the talk after the report card.
       { to: "/counsel", label: "Your mentor", icon: "sparkles" },
-      { to: "/progress", label: "Progress", icon: "chart", match: shelfMatch(PROGRESS_TOOLS) },
-      { to: "/prepare", label: "Prepare", icon: "layers", match: [...shelfMatch(PREPARE_TOOLS), "/jds", "/resumes", m09Paths.home] },
+      { to: "/progress", label: "Progress", icon: "chart", match: shelfMatch(PROGRESS_TOOLS), inside: shelfInside(PROGRESS_TOOLS) },
+      { to: "/prepare", label: "Prepare", icon: "layers", match: [...shelfMatch(PREPARE_TOOLS), "/jds", "/resumes", m09Paths.home], inside: shelfInside(PREPARE_TOOLS) },
     ],
   },
 ];
@@ -193,11 +206,7 @@ const STUDENT_PLACES: FrameNavItem[] = [
   TODAY,
   { to: "/goals", label: "Your goals", icon: "target" },
   { to: "/mock", label: "Mock interview", icon: "mic" },
-  // M06's library (2026-10-23): questions starred, and the ones an interview marked worth another go.
-  { to: "/mock/library", label: "Question library", icon: "star" },
-  // A student's "evaluation" is their own marked answers (2026-10-04).
-  { to: "/answers", label: "My answers", icon: "checkCircle", match: "/turns" },
-  { to: "/history", label: "History", icon: "clock" },
+  ...INTERVIEW_PAGES,
   { to: "/counsel", label: "Your mentor", icon: "sparkles" },
   { to: "/practise", label: "Practise", icon: "zap" },
   ...PRACTISE_TOOLS.map(({ to, label, icon }) => ({ to, label, icon, ...(to === "/coach" ? { match: "/coach" } : to === "/oa" ? { match: "/oa" } : {}) })),
