@@ -52,7 +52,7 @@ async function backend(mod: string): Promise<number> {
 }
 
 const api: Record<string, number> = {};
-for (const mod of ["m01", "m02", "m03", "m07", "m13", "audit"]) api[mod] = await backend(mod);
+for (const mod of ["m01", "m02", "m03", "m07", "m13", "m14", "audit"]) api[mod] = await backend(mod);
 // A port with nothing on it.
 const gone = createServer();
 api.m05 = await listen(gone);
@@ -60,7 +60,7 @@ await new Promise((done) => gone.close(done));
 
 const routes = {
   api,
-  owner: { resumes: "m01", jds: "m02", "coding-profiles": "m03", coding: "m07", deps: "m13", bank: "m05" },
+  owner: { resumes: "m01", jds: "m02", "coding-profiles": "m03", coding: "m07", deps: "m13", bank: "m05", gd: "m14" },
   screenOwner: { jd: "m02" },
   frames: ["https://gd.college.test"],
 };
@@ -270,6 +270,15 @@ for (const path of ["/v1/nothing", "/v1/codingx", "/v1/constructor", "/v1", "/sy
   check(`nobody's: ${path}`, [reply.status, typeof reply.json?.detail], [404, "string"]);
 }
 
+// Group Discussion is its own app with its own accounts: only what the shell's pages ask of it is forwarded.
+for (const path of ["/sys/m14/health", "/sys/m14/v1/deps", "/v1/gd/candidate/abc-1", "/sys/m14/api/v1/auth/platform"]) {
+  check(`${path} is forwarded`, (await call(path, { headers: signedIn })).json?.mod ?? null, "m14");
+}
+const before14 = reached;
+for (const path of ["/sys/m14", "/sys/m14/api/v1/auth/register", "/sys/m14/api/v1/topics/suggest", "/sys/m14/health/../api/v1/auth/register", "/sys/m14/%61pi/v1/auth/register", "/v1/gd/other"]) {
+  check(`${path} is not`, (await call(path, { headers: signedIn })).status, 404);
+}
+check("and none of those reached it", reached, before14);
 const health = await call("/sys/m01/health?deep=1", { headers: { ...forged, ...signedIn } });
 check("/sys/<mod> drops the prefix", [health.json.mod, health.json.url], ["m01", "/health?deep=1"]);
 check("and replaces identity too", identity(health), ["student", subject, null, "signed", null, null]);

@@ -165,6 +165,15 @@ interface Target {
   path: string;
 }
 
+/**
+ * Backends the shell asks only named things of. Group Discussion (M14) is its own app with its own accounts, on
+ * its own address: this server forwards what the shell's pages use there and nothing else.
+ */
+const ONLY: Record<string, RegExp> = {
+  m14: /^\/(health|v1\/deps|v1\/gd\/candidate\/[\w-]+|api\/v1\/auth\/platform)$/,
+};
+const allowed = (to: Target): boolean => own(ONLY, to.mod)?.test(to.path.split("?")[0]!) ?? true;
+
 /** Which backend a `/v1` or `/sys` URL goes to, and with what path. */
 function target(routes: Routes, url: string, referer: string | undefined): Target | undefined {
   const sys = /^\/sys\/([^/?]+)(.*)$/.exec(url);
@@ -333,7 +342,7 @@ export function createShell(options: ShellOptions): Server {
         if (!verify(cookieValue(req.headers.cookie), secret)) return sendJson(res, 401, { detail: "Sign in first." });
         const to = target(routes, url, req.headers.referer);
         if (to) (res as ServerResponse & { mod?: string }).mod = to.mod;
-        return to ? proxy(req, res, to) : sendJson(res, 404, { detail: "No service answers this path." });
+        return to && allowed(to) ? proxy(req, res, to) : sendJson(res, 404, { detail: "No service answers this path." });
       }
       serveFile(req, res, path);
     } catch (error) {
