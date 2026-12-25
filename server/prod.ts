@@ -15,7 +15,7 @@
  * It speaks plain HTTP and listens on 127.0.0.1: put TLS in front of it.
  */
 import { createHash } from "node:crypto";
-import { createReadStream, readFileSync, statSync } from "node:fs";
+import { createReadStream, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import {
   createServer,
@@ -24,7 +24,7 @@ import {
   type Server,
   type ServerResponse,
 } from "node:http";
-import { extname, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants as zlib, gzip } from "node:zlib";
 
@@ -203,6 +203,29 @@ function permissionsPolicy(frames: readonly string[]): string {
   return `microphone=(${self}), camera=(${self}), geolocation=(), payment=(), usb=()`;
 }
 
+/**
+ * A file of an earlier build, for a page that was open when an update went live. That page still asks for the
+ * old build's names, which carry a hash, so a name can only ever mean one content. On 25 Dec an interview opened
+ * before an update lost its interviewer's 3D face to this. The deployer keeps the last builds side by side, as
+ * `shell-<random>`; a build that is not in such a folder has no earlier ones to look in.
+ */
+function earlierAsset(dist: string, path: string): string | null {
+  const name = /^\/assets\/([\w.-]+)$/.exec(path)?.[1];
+  if (!name) return null;
+  try {
+    const live = realpathSync(dist);
+    if (!basename(live).startsWith("shell-")) return null;
+    for (const build of readdirSync(dirname(live))) {
+      if (!build.startsWith("shell-") || build === basename(live)) continue;
+      const file = join(dirname(live), build, "assets", name);
+      if (statSync(file, { throwIfNoEntry: false })?.isFile()) return file;
+    }
+  } catch {
+    /* a build being tidied away while we look: missing */
+  }
+  return null;
+}
+
 export function createShell(options: ShellOptions): Server {
   const dist = resolve(options.dist);
   const { routes, secret, auditToken } = options;
@@ -273,9 +296,10 @@ export function createShell(options: ShellOptions): Server {
 
     let stat = statSync(file, { throwIfNoEntry: false });
     if (!stat?.isFile()) {
+      const earlier = earlierAsset(dist, path);
       // A screen's URL is the app; a missing file is missing.
-      if (extname(path)) return sendJson(res, 404, { detail: "Not found." });
-      file = resolve(dist, "index.html");
+      if (!earlier && extname(path)) return sendJson(res, 404, { detail: "Not found." });
+      file = earlier ?? resolve(dist, "index.html");
       stat = statSync(file);
     }
     const ext = extname(file).toLowerCase();
@@ -285,7 +309,7 @@ export function createShell(options: ShellOptions): Server {
       "Content-Security-Policy": policy,
       "Referrer-Policy": "same-origin",
       // Vite names everything under assets/ by its content.
-      "Cache-Control": file.startsWith(resolve(dist, "assets") + sep) ? "public, max-age=31536000, immutable" : "no-cache",
+      "Cache-Control": basename(dirname(file)) === "assets" ? "public, max-age=31536000, immutable" : "no-cache",
     };
     const shrinks = SHRINKS.has(ext) && stat.size > 1024;
     if (shrinks) headers["Vary"] = "Accept-Encoding";
