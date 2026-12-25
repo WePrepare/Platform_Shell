@@ -146,6 +146,8 @@ const OWNER: Record<string, Mod> = {
   // M07, live coding (2026-11-04): /v1/coding/problems, /v1/coding/turns, /v1/coding/<turn>/run.
   coding: "m07",
   interviews: "m06",
+  // Group discussion, its own app: one route here, the one that deletes a student's data (2026-12-25).
+  gd: "m14",
   voice: "m11",
   calibration: "m13",
   disputes: "m13",
