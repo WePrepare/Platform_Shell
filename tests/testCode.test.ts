@@ -11,7 +11,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { matchTestCode, testCodeFrom, type TestCode } from "../server/auth.ts";
+import { TestCodeOwners, identityOf, matchTestCode, sign, subjectForEmail, testCodeFrom, type TestCode } from "../server/auth.ts";
 import { signInRoutes } from "../server/door.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -188,5 +188,62 @@ c.server.close();
 const d = await door(null);
 check("no testing code: nothing changes", [await me(d.url), (await post(d.url, "/auth/verify", { email: "riya@gmail.com", code: "WP-7K3M-Q9XA" })).status], [{ mode: "email", session: null }, 401]);
 d.server.close();
+
+// Wrong codes are counted: five for one email, and typed codes wait a quarter of an hour for it.
+const limitFile = join(dir, ".run", "limits.json");
+const l = await door(invite, limitFile);
+const guess = (email: string, code: string) => post(l.url, "/auth/verify", { email, code });
+for (let i = 0; i < 5; i++) await guess("riya@gmail.com", "WP-0000-000" + i);
+const locked = await guess(" Riya@Gmail.com", "WP-7K3M-Q9XA");
+check("after five wrong codes even the right one waits", [locked.status, locked.json.detail, locked.cookie], [429, "Too many wrong codes. Wait 15 minutes, or leave this empty and we'll email you a code.", ""]);
+check("another email is not held up", (await guess("arjun@gmail.com", "WP-4HT2-ZN8C")).status, 200);
+await post(l.url, "/auth/code", { email: "riya@gmail.com" });
+check("an emailed code still gets them in", (await guess("riya@gmail.com", lastCode)).status, 200);
+clock = before + 15 * 60_000;
+const longer = testCodeFrom({ AUTH_TEST_CODES: "WP-7K3M-Q9XA,WP-4HT2-ZN8C,WP-9QQW-RT5M", AUTH_TEST_CODE_UNTIL: "2027-02-01T00:00:00+05:30" }).test!;
+l.server.close();
+clock = before - 60 * 60_000;
+const m = await door(longer, join(dir, ".run", "limits2.json"));
+const tryCode = (email: string, code: string) => post(m.url, "/auth/verify", { email, code });
+for (let i = 0; i < 5; i++) await tryCode("riya@gmail.com", "WP-0000-000" + i);
+clock += 15 * 60_000;
+check("fifteen minutes later the right code works", (await tryCode("riya@gmail.com", "WP-7K3M-Q9XA")).status, 200);
+for (let i = 0; i < 100; i++) await tryCode(`guess${i}@gmail.com`, "WP-0000-0000");
+check("a hundred wrong codes across emails stop typed codes for everyone", (await tryCode("arjun@gmail.com", "WP-4HT2-ZN8C")).status, 429);
+m.server.close();
+clock = before;
+
+// A student whose code got out replaces it.
+const renewFile = join(dir, ".run", "renew.json");
+const n = await door(invite, renewFile);
+await post(n.url, "/auth/code", { email: "meera@gmail.com" });
+const first = await post(n.url, "/auth/verify", { email: "meera@gmail.com", code: lastCode });
+const renew = async (url: string, cookie: string) => {
+  const r = await fetch(url + "/auth/code/new", { method: "POST", headers: { Cookie: cookie.split(";")[0]! } });
+  return { status: r.status, json: (await r.json()) as Record<string, any> };
+};
+check("Settings is told the code can be replaced", (await signedIn(n.url, first.cookie)).codeReplaceable, true);
+const fresh = await renew(n.url, first.cookie);
+check("a new code is handed out", [fresh.status, fresh.json.code !== first.json.code, /^WP-/.test(fresh.json.code)], [200, true, true]);
+n.server.close();
+const n2 = await door(invite, renewFile);
+check("after a restart the old code is dead and the new one works", [
+  (await post(n2.url, "/auth/verify", { email: "meera@gmail.com", code: first.json.code })).status,
+  (await post(n2.url, "/auth/verify", { email: "meera@gmail.com", code: fresh.json.code })).status,
+], [401, 200]);
+check("nobody signed out can replace a code", (await renew(n2.url, "")).status, 401);
+const holder = await post(n2.url, "/auth/verify", { email: "priya@gmail.com", code: "WP-7K3M-Q9XA" });
+check("an invite code is not replaced this way", [(await renew(n2.url, holder.cookie)).status, "codeReplaceable" in (await signedIn(n2.url, holder.cookie))], [403, false]);
+n2.server.close();
+
+// Reminders need an address: whoever is signed in by email is on the list.
+const seenFile = join(dir, ".run", "seen.json");
+const q = await door(shared, seenFile);
+await post(q.url, "/auth/verify", { email: "tara@gmail.com", code: "weprepare_testing_dec21" });
+check("a shared-code sign-in is on the list", new TestCodeOwners(seenFile).emailOf(subjectForEmail("tara@gmail.com")), "tara@gmail.com");
+const older = `ai_session=${sign(identityOf("dev@gmail.com", new Map(), clock), "s".repeat(40))}`;
+await signedIn(q.url, older);
+check("so is a session from before the list", new TestCodeOwners(seenFile).emailOf(subjectForEmail("dev@gmail.com")), "dev@gmail.com");
+q.server.close();
 
 rmSync(dir, { recursive: true, force: true });

@@ -19,6 +19,7 @@ import {
   sign,
   staffList,
   TestCodeOwners,
+  WrongCodes,
   isPersonalCode,
   matchTestCode,
   personalCode,
@@ -88,11 +89,23 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
   const guest = mode === "email" && options.guest === true;
   const owners = new TestCodeOwners(options.testOwnersFile ?? null);
   const testing = () => mode === "email" && testCodeActive(options.testCode, now());
+  const wrongCodes = new WrongCodes();
+  const remember = (email: string) => {
+    try {
+      if (email) owners.seen(email);
+    } catch (error) {
+      // A full disk must not keep a student out.
+      console.warn(`[shell] could not note a sign-in: ${(error as Error).message}`);
+    }
+  };
+  /** Only a student's own code can be replaced: the team withdraws invite codes. */
+  const replaceable = (email: string) =>
+    !!codeOf(email) && options.testCode?.kind === "invite" && !owners.inviteOf(email, options.testCode.codes);
   /** The code this student can sign in with next time: the invite code they came with, or the
    *  one an emailed sign-in gave them. Only while invite codes work, and never for staff. */
   const codeOf = (email: string): string | null => {
     if (!testing() || options.testCode?.kind !== "invite" || !email || staff.has(normaliseEmail(email))) return null;
-    const held = owners.inviteOf(email, options.testCode.codes) ?? (owners.proven(email) ? personalCode(email, secret) : null);
+    const held = owners.inviteOf(email, options.testCode.codes) ?? (owners.proven(email) ? personalCode(email, secret, owners.renewals(email)) : null);
     return held && shownCode(held);
   };
   const outsideDomains = () => {
@@ -110,12 +123,15 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       const session = who && { role: who.role, subject: who.subject, email: who.email };
       // `testing` only while a testing code works. A code is only ever shown to the student whose it is.
       const code = who && codeOf(who.email);
+      // Sessions from before the sign-in list was kept join it here.
+      if (who && mode === "email") remember(who.email);
       return sendJson(res, 200, {
         mode,
         session,
         ...(testing() && { testing: true }),
         ...(guest && { guest: true }),
         ...(code && { code }),
+        ...(code && replaceable(who.email) && { codeReplaceable: true }),
       });
     }
     if (req.method === "POST" && path === "/auth/signout") return sendJson(res, 200, { signed_out: true }, cookie("", 0));
@@ -128,6 +144,13 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
         { session: { role: who.role, subject: who.subject, email: who.email } },
         cookie(sign(who, secret), SESSION_TTL_S),
       );
+    }
+    if (req.method === "POST" && path === "/auth/code/new") {
+      const who = verify(cookieValue(req.headers.cookie), secret);
+      if (!who) return sendJson(res, 401, { detail: "Sign in first." });
+      if (!replaceable(who.email)) return sendJson(res, 403, { detail: "There is no code of your own to replace." });
+      owners.renew(who.email);
+      return sendJson(res, 200, { code: codeOf(who.email) });
     }
     const body = await readJson(req);
     const email = String(body.email ?? "");
@@ -148,6 +171,11 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
     }
     if (req.method === "POST" && path === "/auth/verify") {
       const given = String(body.code ?? "");
+      // Anything but six digits, while testing codes work, is a try at one of them.
+      const typed = testing() && !/^\d{6}$/.test(given.trim());
+      if (typed && wrongCodes.blocked(email, now())) {
+        return sendJson(res, 429, { detail: "Too many wrong codes. Wait 15 minutes, or leave this empty and we'll email you a code." });
+      }
       const matched = matchTestCode(options.testCode, given, now());
       if (matched) {
         if (!looksLikeEmail(email)) return sendJson(res, 422, { detail: "That doesn't look like an email address." });
@@ -169,6 +197,7 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
         }
         const who = identityOf(email, staff);
         console.warn(`[shell] signed in with the testing code: ${who.email}`);
+        remember(who.email);
         return sendJson(
           res,
           200,
@@ -181,7 +210,7 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
         options.testCode?.kind === "invite" &&
         testing() &&
         looksLikeEmail(email) &&
-        isPersonalCode(email, given, secret) &&
+        isPersonalCode(email, given, secret, owners.renewals(email)) &&
         owners.proven(email) &&
         !staff.has(normaliseEmail(email)) &&
         mayAskForCode(email, domains, staff);
@@ -195,7 +224,8 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
         );
       }
       // While testing codes work, a typed code that is not six digits was meant as a testing code.
-      if (testing() && !/^\d{6}$/.test(given.trim())) {
+      if (typed) {
+        wrongCodes.note(email, now());
         return sendJson(res, 401, { detail: "That invite code isn't right. Check it with the WePrepare team and try again." });
       }
       const checked = codes.check(email, given);
