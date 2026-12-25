@@ -89,17 +89,18 @@ export const JOURNEY: Stage[] = [
     module: "M15",
     title: "Company prep",
     blurb: "What this company actually asks — and who said so.",
-    mechanism: "Allowlisted sources only; two independent publishers before a fact is confirmed.",
+    mechanism: "Every fact names who said it; it is confirmed when two separate sources agree, or one trusted for that kind of fact says it.",
     kind: "ui",
     to: "/companies",
   },
   {
     step: 8,
     module: "M16",
-    title: "Study plan",
-    blurb: "A plan for the days you have left, aimed at the concept that is actually blocking you.",
-    mechanism: "Specified in plan_in_depth/M16_Counselor.md. Not built — Q4.",
-    kind: "planned",
+    title: "Your mentor",
+    blurb: "Talk through how the last interview went, and what to work on next.",
+    mechanism: "The talk starts from your own interview's notes, never from a guess about you.",
+    kind: "ui",
+    to: "/counsel",
   },
 ];
 
