@@ -30,11 +30,30 @@ export function OwnCode({ code }: { code: string }) {
 /** Settings, under Account. Nothing when this student has no code. */
 export function OwnCodeSettings() {
   const [code, setCode] = useState<string | null>(null);
+  const [replaceable, setReplaceable] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const replace = () => {
+    setBusy(true);
+    setProblem("");
+    fetch("/auth/code/new", { method: "POST" })
+      .then(async (r) => {
+        const body = (await r.json()) as { code?: string; detail?: string };
+        if (!r.ok || !body.code) throw new Error(body.detail);
+        setCode(body.code);
+      })
+      .catch(() => setProblem("We couldn't replace your code. Try again."))
+      .finally(() => setBusy(false));
+  };
   useEffect(() => {
     let alive = true;
     fetch("/auth/me")
       .then((r) => (r.ok ? r.json() : null))
-      .then((body: { code?: string } | null) => alive && setCode(body?.code ?? null))
+      .then((body: { code?: string; codeReplaceable?: boolean } | null) => {
+        if (!alive) return;
+        setCode(body?.code ?? null);
+        setReplaceable(!!body?.codeReplaceable);
+      })
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -47,7 +66,14 @@ export function OwnCodeSettings() {
       <p className="mb-2 mt-0.5 text-xs leading-relaxed text-ink-faint">
         Enter it with your email as the invite code, and you won't wait for an email. It works for your email only, so keep it to yourself.
       </p>
-      <OwnCode code={code} />
+      {/* keyed by the code, so "Copied" does not stay on a new one */}
+      <OwnCode key={code} code={code} />
+      {replaceable && (
+        <button type="button" disabled={busy} onClick={replace} className="mt-2 text-xs text-ink-faint underline underline-offset-2 hover:text-ink">
+          Get a new code (the old one stops working)
+        </button>
+      )}
+      {problem && <p role="alert" className="mt-1 text-xs text-ink">{problem}</p>}
     </div>
   );
 }

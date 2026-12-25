@@ -117,6 +117,10 @@ export function mayAskForCode(email: string, domains: Domains, staff: Map<string
  *   AUTH_TEST_CODE=<one code>         or one code shared by every tester
  *   AUTH_TEST_CODE_UNTIL=<ISO date-time, e.g. 2027-01-01T00:00:00+05:30>
  *
+ * Wrong codes are counted (`WrongCodes`): five for one email, or a hundred in all,
+ * stop typed codes for a quarter of an hour; emailed codes still work. A student can
+ * replace their own code; the team withdraws invite codes by removing them here.
+ *
  * An invite code belongs to the first email that signs in with it, and to no
  * other after that; an email with a code takes no second one. An email that
  * signs in with an emailed code is given a code of its own (`personalCode`), so
@@ -181,10 +185,10 @@ export function matchTestCode(test: TestCode | null | undefined, given: string, 
 /** The code an email gets once it has signed in with a code sent to it, for signing in
  *  without waiting for an email. Worked out from the session secret rather than kept, so
  *  no file holds it, and a new AUTH_SECRET gives everyone a new one. It opens this email only. */
-export function personalCode(email: string, secret: string): string {
+export function personalCode(email: string, secret: string, renewed = 0): string {
   // No 0, 1, I or O: these are read off a screen and typed on another one.
   const letters = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-  const bytes = createHmac("sha256", secret).update(`personal-code-v1:${normaliseEmail(email)}`).digest();
+  const bytes = createHmac("sha256", secret).update(`personal-code-v1:${normaliseEmail(email)}${renewed ? `:${renewed}` : ""}`).digest();
   return `WP${Array.from(bytes.subarray(0, 8), (byte) => letters[byte % 32]).join("")}`;
 }
 
@@ -194,9 +198,9 @@ export function shownCode(code: string): string {
 }
 
 /** Is `given` this email's own code? In constant time, as the invite codes are compared. */
-export function isPersonalCode(email: string, given: string, secret: string): boolean {
+export function isPersonalCode(email: string, given: string, secret: string, renewed = 0): boolean {
   const digest = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(digest(plainCode(given)), digest(personalCode(email, secret)));
+  return timingSafeEqual(digest(plainCode(given)), digest(personalCode(email, secret, renewed)));
 }
 
 /** Which email each invite code belongs to: the first one to sign in with it. And which
@@ -244,6 +248,31 @@ export class TestCodeOwners {
 
   proven(email: string): boolean {
     return !!this.owners[TestCodeOwners.provenKey(normaliseEmail(email))];
+  }
+
+  /** Somebody is signed in with this email: keep the address, for the reminders before an
+   *  unused resume is deleted. It claims no code and proves nothing. */
+  seen(email: string): void {
+    const clean = normaliseEmail(email);
+    const key = `seen:${TestCodeOwners.keyOf(clean)}`;
+    if (this.owners[key]) return;
+    this.owners[key] = clean;
+    this.save();
+  }
+
+  /** How many times this email has replaced its own code. */
+  renewals(email: string): number {
+    return Number(this.owners[TestCodeOwners.renewedKey(email)] ?? 0);
+  }
+
+  /** Replace this email's own code: the one before it stops working. */
+  renew(email: string): void {
+    this.owners[TestCodeOwners.renewedKey(email)] = String(this.renewals(email) + 1);
+    this.save();
+  }
+
+  private static renewedKey(email: string): string {
+    return `renewed:${TestCodeOwners.keyOf(normaliseEmail(email))}`;
   }
 
   /** Which of the codes in `inUse` this email signed in with, if any. */
@@ -323,6 +352,29 @@ export function cookieValue(header: string | undefined, name = COOKIE): string |
     if (key === name) return rest.join("=");
   }
   return undefined;
+}
+
+/* ── wrong testing codes ───────────────────────────────────────────────── */
+
+const WRONG_WINDOW_MS = 15 * 60_000;
+const WRONG_PER_EMAIL = 5;
+/** Across all emails, since a guesser can type a new one each time. */
+const WRONG_IN_ALL = 100;
+
+/** Wrong invite, shared and personal codes in the last quarter of an hour. Emailed codes
+ *  count their own tries (`CodeBook`). Kept in memory: a restart forgets them. */
+export class WrongCodes {
+  private recent: { email: string; at: number }[] = [];
+
+  blocked(email: string, now: number): boolean {
+    this.recent = this.recent.filter((wrong) => now - wrong.at < WRONG_WINDOW_MS);
+    const clean = normaliseEmail(email);
+    return this.recent.length >= WRONG_IN_ALL || this.recent.filter((wrong) => wrong.email === clean).length >= WRONG_PER_EMAIL;
+  }
+
+  note(email: string, now: number): void {
+    this.recent.push({ email: normaliseEmail(email), at: now });
+  }
 }
 
 /* ── the codes ─────────────────────────────────────────────────────────── */
