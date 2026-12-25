@@ -41,7 +41,7 @@ import {
   useLocation,
   useRouteError,
 } from "react-router-dom";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 
 import { MODULES, api, candidateIdOf, canReview, isStaff, useSession } from "@ai/core";
 import { m01Routes } from "@ai/m01";
@@ -93,6 +93,7 @@ import { System } from "./pages/System";
 import { SystemDesign } from "./pages/SystemDesign";
 import { GD_WEB } from "./lib/gd";
 import { SDC_WEB } from "./lib/sdc";
+import { noticeRefusal, watchSignIn } from "./lib/watchSignIn";
 // The typeface, bundled rather than fetched: a demo laptop with no network
 // must render the same page (see theme.css).
 import "@fontsource-variable/inter";
@@ -480,7 +481,12 @@ initAccent();
 initButtons();
 initLogoTint();
 
+watchSignIn();
+
 const queryClient = new QueryClient({
+  // A refused request may mean the 12-hour sign-in is over: then the student is asked to sign in again.
+  queryCache: new QueryCache({ onError: noticeRefusal }),
+  mutationCache: new MutationCache({ onError: noticeRefusal }),
   defaultOptions: {
     queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
   },
