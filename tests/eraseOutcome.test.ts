@@ -51,3 +51,8 @@ check(
   ]),
   ["Could not be reached: marks, kept recordings.", "Not ready to delete this yet: resumes.", "Refused the request: reports."],
 );
+check("a name keeps its capitals", confirmedDeletion([
+  { label: "Rovix", state: "done" },
+  { label: "AI research: saved points", state: "done" },
+  { label: "GitHub: repositories we read", state: "done" },
+]), "Deletion confirmed for Rovix, AI research: saved points, GitHub: repositories we read.");

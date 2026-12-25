@@ -36,15 +36,21 @@ export const FAILURE_HEADINGS: ReadonlyArray<readonly [Exclude<EraseState, "done
 /** One line per kind of failure: "Could not be reached: marks, resumes." Nothing for what worked. */
 export function failureLines(items: ReadonlyArray<{ label: string; state: EraseState }>): string[] {
   return FAILURE_HEADINGS.flatMap(([state, heading]) => {
-    const labels = items.filter((i) => i.state === state).map((i) => i.label.toLowerCase());
+    const labels = items.filter((i) => i.state === state).map((i) => inSentence(i.label));
     return labels.length ? [`${heading}: ${labels.join(", ")}.`] : [];
   });
 }
 
 export function confirmedDeletion(items: ReadonlyArray<{ label: string; state: EraseState }>): string {
-  const labels = items.filter((item) => item.state === "done").map((item) => item.label.toLowerCase());
+  const labels = items.filter((item) => item.state === "done").map((item) => inSentence(item.label));
   return labels.length ? `Deletion confirmed for ${labels.join(", ")}.` : "No deletion was confirmed.";
 }
 
 /** Only an `unreachable` module is worth asking again straight away. */
 export const worthRetrying = (state: EraseState): boolean => state === "unreachable";
+
+/** A label inside a sentence: "Marks" is "marks", but "AI research", "GitHub" and "Rovix" are names. */
+function inSentence(label: string): string {
+  const first = label.split(/[\s:]/)[0]!;
+  return first === "Rovix" || /[A-Z]/.test(first.slice(1)) ? label : label[0]!.toLowerCase() + label.slice(1);
+}
