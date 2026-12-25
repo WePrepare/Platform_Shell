@@ -16,6 +16,7 @@
 import { api } from "@ai/core";
 
 import { stateOfError, type EraseState } from "./eraseOutcome";
+import { GD_WEB } from "./gd";
 
 export interface ErasePart {
   module: string;
@@ -48,6 +49,11 @@ export const ERASE_PARTS: ErasePart[] = [
   // 2026-12-25: the page said a linked GitHub profile was not included; M03 has an erase route now.
   { module: "M03", label: "GitHub: repositories we read and coding profiles you linked", path: (id) => `/v1/repos/candidate/${id}` },
 ];
+
+/** Group discussion is asked only where it is open: a site without it holds nothing there to delete. */
+if (GD_WEB) {
+  ERASE_PARTS.push({ module: "M14", label: "Group discussions", path: (id) => `/v1/gd/candidate/${id}` });
+}
 
 /** Last, on its own: see the note above. */
 export const SKILL_GRAPH: ErasePart = {

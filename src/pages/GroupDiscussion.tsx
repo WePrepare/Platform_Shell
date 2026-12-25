@@ -3,10 +3,12 @@
  *
  * GD Arena is a Next.js app with its own backend, so unlike the Vite modules
  * it cannot be mounted from source. It is framed instead, on its reserved port
- * (PORTS.txt: 5214 web, 8114 API), and told who the student is: its
- * `/platform` page trades the shell's development identity for GD's own
- * tokens, the same `X-Candidate-Id` every backend here already honours under
- * `AI_AUTH_MODE=dev`. Inside the frame GD drops its own brand and sign-out.
+ * (PORTS.txt: 5214 web, 8114 API), and told who the student is: this page asks
+ * GD to sign them in, through the shell's own server, which says who is asking
+ * (signed, where the site is deployed). GD's tokens go to the frame after the
+ * `#` of its address, which a browser never sends to a server. The frame cannot
+ * name the student itself: GD has a public address, and would then have to
+ * believe anybody. Inside the frame GD drops its own brand and sign-out.
  *
  * Its results reach the skill graph from GD's backend (M04 observations,
  * `gd_contribution`), so a practised discussion shows on /skills as evidence.
@@ -14,7 +16,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
-import { EmptyState, PageHeader, SkeletonRows, candidateIdOf, useSession } from "@ai/core";
+import { EmptyState, PageHeader, SkeletonRows, candidateIdOf, sessionHeaders, useSession } from "@ai/core";
 import { useProfile } from "@ai/m04";
 
 import { GD_WEB } from "../lib/gd";
@@ -50,17 +52,43 @@ export function useGroupDiscussionStatus(enabled = true) {
   return { health, web, offline: !GD_WEB || health.isError || web.isError };
 }
 
+/** GD's own tokens for the signed-in student. The name is URI-encoded: a header is Latin-1. */
+function useGroupDiscussionSignIn(candidate: string | null, name: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["shell", "m14", "sign-in", candidate],
+    queryFn: async () => {
+      const response = await fetch("/sys/m14/api/v1/auth/platform", {
+        method: "POST",
+        headers: { ...sessionHeaders(), "X-Display-Name": encodeURIComponent(name) },
+      });
+      if (!response.ok) throw new Error(`${response.status}`);
+      return response.json() as Promise<{ access_token: string; refresh_token: string }>;
+    },
+    retry: false,
+    // Once per visit: new tokens would reload the frame in the middle of a discussion.
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    enabled: enabled && Boolean(candidate),
+  });
+}
+
 export function GroupDiscussion() {
   const session = useSession();
   const candidate = candidateIdOf(session);
   const profile = useProfile(candidate);
   const { health, web, offline } = useGroupDiscussionStatus();
 
+  const waiting = health.isLoading || web.isLoading || profile.isLoading;
+  const name = profile.data?.display_name || session?.name || "";
+  const signIn = useGroupDiscussionSignIn(candidate, name, !waiting && !offline);
+
   if (!candidate) return null; // staff are routed to the student-only notice
-  if (health.isLoading || web.isLoading || profile.isLoading) {
+  if (waiting || signIn.isLoading) {
     return <SkeletonRows label="Opening group discussion" rows={2} className="mx-auto mt-10 max-w-xl" />;
   }
-  if (offline) {
+  if (offline || !signIn.data) {
     return (
       <div className="mx-auto w-full max-w-3xl">
         <PageHeader
@@ -85,15 +113,15 @@ export function GroupDiscussion() {
     );
   }
 
-  const params = new URLSearchParams({
-    candidate,
-    name: profile.data?.display_name || session?.name || "",
+  const tokens = new URLSearchParams({
+    access_token: signIn.data.access_token,
+    refresh_token: signIn.data.refresh_token,
   });
   return (
     <iframe
       key={candidate}
       title="Group discussion"
-      src={`${GD_WEB}/platform?${params}`}
+      src={`${GD_WEB}/platform#${tokens}`}
       // The panel listens and speaks: the frame needs the microphone and
       // autoplay, which a cross-origin frame only gets when asked for.
       allow="microphone; autoplay; clipboard-write"
