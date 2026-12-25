@@ -384,8 +384,8 @@ function AppCrashed() {
         <p className="rule-label">Something went wrong</p>
         <h1 className="mt-2 text-title font-semibold text-ink">The platform hit an error.</h1>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          Nothing you saved is lost. Reload to carry on; if it happens again, the message below
-          is what to send to the placement cell.
+          Nothing you saved is lost. Reload to carry on; if it happens again, send the message
+          below to the WePrepare team, at weprepare.tech/contact.
         </p>
         {message && (
           <pre className="mt-5 overflow-x-auto rounded-lg bg-surface-sunken p-3 font-mono text-xs text-ink-soft">
@@ -417,7 +417,7 @@ function AppCrashed() {
  * Derived by subtraction from core's registry, because the registry's own
  * `live` flags are stale — it still marks M01, M02 and M13 as unbuilt.
  */
-const BUILT = new Set(["M01", "M02", "M03", "M04", "M05", "M06", "M09", "M10", "M11", "M13", "M14", "M15", "M16", "M17", "M18", "M20"]);
+const BUILT = new Set(["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M13", "M14", "M15", "M16", "M17", "M18", "M20"]);
 const PLACEHOLDERS = MODULES.filter((m) => !BUILT.has(m.id));
 
 /*
@@ -645,6 +645,9 @@ function App() {
         {m20Routes}
         {m22Routes}
         <Route path="/m09" element={<Navigate to={m09Paths.today()} replace />} />
+        {/* Both are open under their own names; the registry's paths said "on its way". */}
+        <Route path="/m07" element={<Navigate to="/code" replace />} />
+        <Route path="/m08" element={<Navigate to="/system-design" replace />} />
         {m24Routes}
 
         {PLACEHOLDERS.map((m) => (

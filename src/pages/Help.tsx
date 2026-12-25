@@ -145,10 +145,10 @@ export function Help() {
           <Q q="How do I delete my data?">
             <p>
               <Link to="/settings#privacy" className="font-medium text-brand">Settings → Your data</Link>.
-              You can download your skill graph first. Deleting removes your skill graph and your
-              profile, and can't be undone. Your interviews and their marks are kept by the
-              interview and marking services; deleting those from the app isn't built yet, so
-              send us a note below and we'll remove them.
+              It lists everything that goes: your interviews and answers, their marks, your resumes,
+              your skill graph and profile, and the rest. You type DELETE to confirm, and it can't be
+              undone, so download your skill graph first if you want to keep it. Afterwards the page
+              says which parts were deleted, and lets you try again for any that didn't answer.
             </p>
           </Q>
           <Q q="I paused and now there's no pause button.">
