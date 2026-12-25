@@ -548,7 +548,7 @@ export function Settings() {
                 and material you shared with everyone stays for other students, without your name.
               </p>
               <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                Not included yet: group discussions, a linked GitHub profile and company reports you wrote.
+                Not included yet: group discussions and company reports you wrote.
                 To have those removed, write to us from Help.
               </p>
               <label className="mt-3 block text-xs font-medium text-ink-soft">

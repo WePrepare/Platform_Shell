@@ -45,6 +45,8 @@ export const ERASE_PARTS: ErasePart[] = [
   { module: "M10", label: "Aptitude tests", path: (id) => `/v1/oa/candidate/${id}` },
   { module: "M17", label: "Speaking coach: your answers and drills", path: (id) => `/v1/coach/candidate/${id}` },
   { module: "M18", label: "Integrity checks and flags", path: (id) => `/v1/integrity/candidate/${id}` },
+  // 2026-12-25: the page said a linked GitHub profile was not included; M03 has an erase route now.
+  { module: "M03", label: "GitHub: repositories we read and coding profiles you linked", path: (id) => `/v1/repos/candidate/${id}` },
 ];
 
 /** Last, on its own: see the note above. */
