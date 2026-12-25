@@ -547,10 +547,6 @@ export function Settings() {
                 Your consent record stays, marked withdrawn, as the record of when you left,
                 and material you shared with everyone stays for other students, without your name.
               </p>
-              <p className="mt-2 text-xs leading-relaxed text-ink-soft">
-                Not included yet: company reports you wrote.
-                To have those removed, write to us from Help.
-              </p>
               <label className="mt-3 block text-xs font-medium text-ink-soft">
                 Type DELETE to confirm
                 <input className={`${field} max-w-[12rem]`} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
