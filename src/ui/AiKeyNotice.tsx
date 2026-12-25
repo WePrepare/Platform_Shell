@@ -6,8 +6,8 @@
 import { Link } from "react-router-dom";
 import { Icon } from "@ai/core";
 
-import { useAiKey } from "../lib/aiKey";
-import { keyNotice, roomKeyLabel } from "../lib/aiKeyState";
+import { useAiKey, useKeyNotice } from "../lib/aiKey";
+import { roomKeyLabel } from "../lib/aiKeyState";
 
 /** Keep the interview open and the answer controls in place. */
 export function RoomKeyLink({ candidate }: { candidate: string | null }) {
@@ -27,8 +27,7 @@ export function RoomKeyLink({ candidate }: { candidate: string | null }) {
 }
 
 export function AiKeyNotice({ candidate, className = "" }: { candidate: string | null; className?: string }) {
-  const key = useAiKey(candidate);
-  const notice = keyNotice(key.data);
+  const notice = useKeyNotice(candidate);
   if (!notice) return null;
   return (
     <Link

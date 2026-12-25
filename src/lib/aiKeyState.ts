@@ -26,9 +26,10 @@ export interface AiKeyNotice {
 /**
  * The line on Today and on the pages that start an interview: only when something will not work.
  * With the platform's own key in use, a student who has not added one is missing nothing, so there
- * is nothing to say.
+ * is nothing to say. Except during the closed test (`testing`): testers bring their own key (the
+ * owner's decision, 25 Dec 2026), so they are asked for it, and nothing is stopped.
  */
-export function keyNotice(state: AiKeyState | null | undefined): AiKeyNotice | null {
+export function keyNotice(state: AiKeyState | null | undefined, testing = false): AiKeyNotice | null {
   if (!state) return null;
   if (!state.saved) {
     return state.required
@@ -37,7 +38,13 @@ export function keyNotice(state: AiKeyState | null | undefined): AiKeyNotice | n
           title: "AI features need your free Groq key",
           body: "Open Settings to add it for interviews, reviews, vivas and mentor feedback.",
         }
-      : null;
+      : testing
+        ? {
+            tone: "wait",
+            title: "Add your own free Groq key",
+            body: "While we're testing, your interviews should run on your own key. Settings shows how to get one.",
+          }
+        : null;
   }
   if (state.problem === "invalid") {
     return {
