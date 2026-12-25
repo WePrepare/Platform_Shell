@@ -19,7 +19,10 @@ import {
   sign,
   staffList,
   TestCodeOwners,
+  isPersonalCode,
   matchTestCode,
+  personalCode,
+  shownCode,
   testCodeActive,
   verify,
   type AuthMode,
@@ -85,6 +88,13 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
   const guest = mode === "email" && options.guest === true;
   const owners = new TestCodeOwners(options.testOwnersFile ?? null);
   const testing = () => mode === "email" && testCodeActive(options.testCode, now());
+  /** The code this student can sign in with next time: the invite code they came with, or the
+   *  one an emailed sign-in gave them. Only while invite codes work, and never for staff. */
+  const codeOf = (email: string): string | null => {
+    if (!testing() || options.testCode?.kind !== "invite" || !email || staff.has(normaliseEmail(email))) return null;
+    const held = owners.inviteOf(email, options.testCode.codes) ?? (owners.proven(email) ? personalCode(email, secret) : null);
+    return held && shownCode(held);
+  };
   const outsideDomains = () => {
     const endings = Array.from(domains ?? [], (domain) => `@${domain}`);
     const allowed = new Intl.ListFormat("en", { type: "disjunction" }).format(endings);
@@ -98,8 +108,15 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
     if (req.method === "GET" && path === "/auth/me") {
       const who = verify(cookieValue(req.headers.cookie), secret);
       const session = who && { role: who.role, subject: who.subject, email: who.email };
-      // `testing` only while a testing code works: never the code itself.
-      return sendJson(res, 200, { mode, session, ...(testing() && { testing: true }), ...(guest && { guest: true }) });
+      // `testing` only while a testing code works. A code is only ever shown to the student whose it is.
+      const code = who && codeOf(who.email);
+      return sendJson(res, 200, {
+        mode,
+        session,
+        ...(testing() && { testing: true }),
+        ...(guest && { guest: true }),
+        ...(code && { code }),
+      });
     }
     if (req.method === "POST" && path === "/auth/signout") return sendJson(res, 200, { signed_out: true }, cookie("", 0));
     if (mode !== "email") return sendJson(res, 404, { detail: "Sign-in codes are off (AUTH_MODE=demo)." });
@@ -147,11 +164,29 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
             return sendJson(res, 403, { detail: "This email already uses a different invite code. Enter that one, or ask the WePrepare team." });
           }
           if (claimed === "email-proven") {
-            return sendJson(res, 403, { detail: "This email signs in with a code we send to it. Leave the invite code empty and ask for one." });
+            return sendJson(res, 403, { detail: "This email has its own code, shown in Settings under Account. Enter that one, or leave this empty and we'll email you a code." });
           }
         }
         const who = identityOf(email, staff);
         console.warn(`[shell] signed in with the testing code: ${who.email}`);
+        return sendJson(
+          res,
+          200,
+          { session: { role: who.role, subject: who.subject, email: who.email } },
+          cookie(sign(who, secret), SESSION_TTL_S),
+        );
+      }
+      // The code an emailed sign-in gave this email: theirs alone, so it opens nobody else's account.
+      const own =
+        options.testCode?.kind === "invite" &&
+        testing() &&
+        looksLikeEmail(email) &&
+        isPersonalCode(email, given, secret) &&
+        owners.proven(email) &&
+        !staff.has(normaliseEmail(email)) &&
+        mayAskForCode(email, domains, staff);
+      if (own) {
+        const who = identityOf(email, staff);
         return sendJson(
           res,
           200,
@@ -165,17 +200,20 @@ export function signInRoutes(options: DoorOptions): (req: IncomingMessage, res: 
       }
       const checked = codes.check(email, given);
       if (!checked.ok) return sendJson(res, checked.status, { detail: checked.message });
+      let first = false;
       try {
-        owners.prove(email);
+        first = owners.prove(email);
       } catch (error) {
         // The student proved who they are: a full disk must not keep them out.
         console.warn(`[shell] could not note an emailed sign-in: ${(error as Error).message}`);
       }
       const who = identityOf(email, staff);
+      // Shown once, the first time; after that it is in Settings.
+      const code = first ? codeOf(email) : null;
       return sendJson(
         res,
         200,
-        { session: { role: who.role, subject: who.subject, email: who.email } },
+        { session: { role: who.role, subject: who.subject, email: who.email }, ...(code && { code }) },
         cookie(sign(who, secret), SESSION_TTL_S),
       );
     }

@@ -41,6 +41,7 @@ import { PhotoSettings } from "../ui/PhotoSettings";
 import { AiKeySettings } from "../ui/AiKeySettings";
 import { useAiKey } from "../lib/aiKey";
 import { DrivePicker } from "../ui/DrivePicker";
+import { OwnCodeSettings } from "../ui/OwnCode";
 import { RovixSettings } from "@ai/m21";
 
 import { AccentPanel, ButtonStylePanel, PalettePanel } from "../ui/AccentPicker";
@@ -618,6 +619,7 @@ export function Settings() {
           </Section>
 
           <Section id="account" title="Account">
+            <OwnCodeSettings />
             <button
               type="button"
               disabled={logout.busy}

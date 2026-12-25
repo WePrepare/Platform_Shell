@@ -31,6 +31,7 @@ import {
 } from "@ai/core";
 
 import { Landing } from "./Landing";
+import { OwnCode } from "../ui/OwnCode";
 import { PreviewNote } from "../ui/PreviewNote";
 import { markGuestVisit } from "../lib/guest";
 import { firstName, looksLikeEmail, normaliseEmail, readEmail, subjectForEmail, writeEmail } from "../lib/account";
@@ -98,6 +99,14 @@ export function SignIn() {
   // 2026-12-21: a closed test may hand out invite codes (server/auth.ts). The door only says a test
   // is on; the code field then takes the code the team gave, with no emailed code needed first.
   const [testing, setTesting] = useState(false);
+  // The first emailed sign-in gives this email a code of its own (server/auth.ts). Shown here once; then it is in Settings.
+  // The app starts on Continue: a session set earlier would replace this page, and the code with it.
+  const [given, setGiven] = useState<{ code: string; session: Session } | null>(null);
+  const givenPanel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Shorter than the form it replaces: without this its heading sat under the top bar.
+    if (given) givenPanel.current?.scrollIntoView({ block: "center" });
+  }, [given]);
   // The door says when anyone may look around without an email (server/auth.ts, AUTH_GUEST).
   const [guestOffered, setGuestOffered] = useState(false);
   // A10 (24 Dec audit): say where the code went, put the cursor in the code box, and offer a resend after the
@@ -185,10 +194,15 @@ export function SignIn() {
         return;
       }
       const checked = await post("/auth/verify", { email, code: code.trim() });
-      const body = (await checked.json()) as { detail?: string; session?: { role: Session["role"]; subject: string } };
+      const body = (await checked.json()) as { detail?: string; code?: string; session?: { role: Session["role"]; subject: string } };
       if (!checked.ok || !body.session) throw new Error(body.detail ?? "That code isn't right.");
       const display = name.trim() || firstName(normaliseEmail(email).split("@")[0]!.replace(/[._-]+/g, " ")) || undefined;
-      go({ role: body.session.role, subject: body.session.subject, name: display }, email);
+      const session: Session = { role: body.session.role, subject: body.session.subject, name: display };
+      if (body.code) {
+        setGiven({ code: body.code, session });
+        return;
+      }
+      go(session, email);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Sign-in failed.");
       setBusy(false);
@@ -244,7 +258,28 @@ export function SignIn() {
     </>
   );
 
-  const signInBlock = (
+  const signInBlock = given ? (
+    <section ref={givenPanel} className="panel space-y-4 p-6" aria-labelledby="own-code-heading">
+      <div role="status">
+        <h2 id="own-code-heading" className="text-lg font-semibold text-ink">You're in. Here is your own code</h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+          Next time, enter it with your email as the invite code and you won't wait for an email. It works for{" "}
+          <span className="font-medium text-ink">{maskEmail(email)}</span> only, so keep it to yourself.
+        </p>
+      </div>
+      <OwnCode code={given.code} />
+      <button
+        type="button"
+        autoFocus
+        onClick={() => go(given.session, email)}
+        className="bg-brand-gradient flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white shadow-glow"
+      >
+        Continue
+        <Icon name="arrowRight" size={16} />
+      </button>
+      <p className="text-xs text-ink-faint">You can find it again in Settings, under Account.</p>
+    </section>
+  ) : (
     <>
       <PreviewNote className="mb-4" />
       <form
@@ -298,7 +333,7 @@ export function SignIn() {
         {proving && testing && !codeSent && (
           <label className="block text-sm font-medium text-ink">
             Invite code <span className="font-normal text-ink-faint">(if you have one)</span>
-            <span className="mt-0.5 block text-xs font-normal text-ink-faint">The WePrepare team sends these. Without one, leave this empty.</span>
+            <span className="mt-0.5 block text-xs font-normal text-ink-faint">From the WePrepare team, or your own from Settings. Without one, leave this empty and we'll email you a code.</span>
             <input
               autoComplete="off"
               autoCapitalize="characters"
