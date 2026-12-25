@@ -165,7 +165,7 @@ export function DrivePicker({
                     setQ("");
                   }
                 }}
-                placeholder="Search companies — TCS, Infosys, Zoho…"
+                placeholder="Search companies — TCS, Infosys, Amazon…"
                 autoComplete="off"
               />
             </label>
