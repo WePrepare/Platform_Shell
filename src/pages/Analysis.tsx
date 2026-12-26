@@ -1,5 +1,5 @@
 /**
- * Platform analysis, for staff: the problems students reported (the team only, 26 Dec), and what jobs ask for that
+ * Platform analysis, for staff: who is using the app and the problems students reported (the team only, 26 Dec), and what jobs ask for that
  * our questions barely cover.
  *
  * A student added a business development posting on 26 December and most of what it asked for matched nothing we
@@ -13,7 +13,9 @@ import { EmptyState, ErrorNote, PageHeader, SkeletonRows, api, plural, useSessio
 import { useAskedFor } from "@ai/m02";
 
 import { ONE_ROUND, bankGaps, type Gap } from "../lib/bankGaps";
+import type { Place } from "../lib/activity";
 import { ProblemReports } from "../ui/ProblemReports";
+import { WhosActive } from "../ui/WhosActive";
 
 interface Coverage {
   questions: number;
@@ -47,7 +49,7 @@ function Rows({ gaps }: { gaps: Gap[] }) {
   );
 }
 
-export function Analysis() {
+export function Analysis({ places }: { places: Place[] }) {
   // A college's placement officer opens this page too, and a student's complaint is written to us.
   const team = useSession()?.role === "admin";
   const asked = useAskedFor();
@@ -65,7 +67,7 @@ export function Analysis() {
         title="Platform analysis"
         subtitle={
           team
-            ? "What students told us is wrong, and what jobs ask for that our question bank barely covers."
+            ? "Who is using the app, what students told us is wrong, and what jobs ask for that our question bank barely covers."
             : "What jobs ask for that our question bank barely covers, the most asked for first."
         }
         how={
@@ -78,6 +80,7 @@ export function Analysis() {
         }
       />
 
+      {team && <WhosActive places={places} />}
       {team && <ProblemReports />}
 
       <section aria-labelledby="barely" className="mt-10">

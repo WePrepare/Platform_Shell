@@ -637,7 +637,7 @@ function App() {
         <Route path="/prepare" element={<Shelf title="Prepare" intro="What to read and set up before a drive: companies, the job, your resume and projects." tools={PREPARE_TOOLS} />} />
         <Route path="/answers" element={<Answers />} />
         <Route path="/help" element={<Help />} />
-        <Route path="/analysis" element={<StaffOnly><Analysis /></StaffOnly>} />
+        <Route path="/analysis" element={<StaffOnly><Analysis places={STUDENT_PLACES} /></StaffOnly>} />
         <Route path="/system" element={<StaffOnly><System /></StaffOnly>} />
         <Route path="/audit" element={<StaffOnly><Audit /></StaffOnly>} />
         <Route path="/questions/review" element={<ReviewerOnly><QuestionReview /></ReviewerOnly>} />

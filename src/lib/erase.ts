@@ -52,6 +52,7 @@ export const ERASE_PARTS: ErasePart[] = [
   { module: "M15", label: "Company reports you wrote", path: (id) => `/v1/submissions/candidate/${id}` },
   // 2026-12-26: kept by this app's own server (server/problemReports.ts).
   { module: "APP", label: "Problems you reported", path: (id) => `/v1/problem-reports/candidate/${id}` },
+  { module: "APP", label: "When you used the app, and which pages", path: (id) => `/v1/activity/candidate/${id}` },
 ];
 
 /** Group discussion is asked only where it is open: a site without it holds nothing there to delete. */

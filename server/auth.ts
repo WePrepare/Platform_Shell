@@ -281,6 +281,11 @@ export class TestCodeOwners {
     return inUse.find((code) => this.owners[TestCodeOwners.keyOf(code)] === clean) ?? null;
   }
 
+  /** Everyone who has signed in, once each. */
+  emails(): string[] {
+    return [...new Set(Object.values(this.owners).filter((value) => value.includes("@")))].sort();
+  }
+
   /** The address of the student with this id, if they have signed in with it. */
   emailOf(subject: string): string | null {
     return Object.values(this.owners).find((email) => subjectForEmail(email) === subject) ?? null;
