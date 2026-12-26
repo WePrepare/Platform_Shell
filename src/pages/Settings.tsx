@@ -513,6 +513,10 @@ export function Settings() {
               )}
             </div>
 
+            <p className="mt-3 text-sm text-ink-soft">
+              The WePrepare team can also see when you used the app and which pages you opened, not what you wrote there.
+            </p>
+
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="button"

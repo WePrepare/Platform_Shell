@@ -91,6 +91,7 @@ const server = createShell({
   testCode: testing.test,
   testOwnersFile: testOwners,
   problemReportsFile: resolve(here, "..", ".run", "problem_reports.json"),
+  activityFile: resolve(here, "..", ".run", "activity.json"),
   teamNewsFile: resolve(here, "..", ".run", "team_news.json"),
   guest,
 });

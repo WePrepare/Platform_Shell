@@ -40,6 +40,8 @@ check("every part was read", parts.length, (erase.match(/module: "M\d\d"/g) ?? [
 // 2026-12-26: the reports a student sent from Help are this app's own, so no module is asked for them.
 check("the problems they reported are erased too", erase.includes("path: (id) => `/v1/problem-reports/candidate/${id}`"), true);
 check("and no module owns that word", nouns.includes("problem-reports"), false);
+check("so is when they used the app", erase.includes("path: (id) => `/v1/activity/candidate/${id}`"), true);
+check("and no module owns that one either", nouns.includes("activity"), false);
 
 /*
  * Every module checked out beside the shell that defines an erase route (FastAPI `tags=["rights"]`)

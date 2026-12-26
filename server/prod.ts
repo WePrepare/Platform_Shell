@@ -28,9 +28,20 @@ import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants as zlib, gzip } from "node:zlib";
 
-import { IDENTITY_HEADERS, cookieValue, identityFor, identitySecret, signIdentity, verify, type TestCode } from "./auth.ts";
+import {
+  IDENTITY_HEADERS,
+  TestCodeOwners,
+  cookieValue,
+  identityFor,
+  identitySecret,
+  signIdentity,
+  staffList,
+  verify,
+  type TestCode,
+} from "./auth.ts";
 import { sendJson, signInRoutes } from "./door.ts";
 import { ProblemReports, isProblemReports, problemReportRoutes } from "./problemReports.ts";
+import { Activity, activityAnswer, isActivity } from "./activity.ts";
 import { isTeamNews, teamNews, type Ask } from "./teamNews.ts";
 
 /** What shrinks. Pictures, fonts and video are already compressed. */
@@ -105,6 +116,8 @@ export interface ShellOptions {
   problemReportsFile?: string;
   /** Where it is kept which of the team's news each admin has read. Default: memory only. */
   teamNewsFile?: string;
+  /** Where it is kept who used the app and when. Default: memory only. */
+  activityFile?: string;
   /** Signs the X-Identity a module can verify. Default: derived from `secret`. */
   identitySecret?: string;
   /** One structured line per request to /auth, /v1 or /sys. Default: nothing. */
@@ -251,6 +264,9 @@ export function createShell(options: ShellOptions): Server {
   });
 
   const reports = new ProblemReports(options.problemReportsFile ?? null);
+  const activity = new Activity(options.activityFile ?? null);
+  const staff = staffList(options.staff);
+  const registered = () => new TestCodeOwners(options.testOwnersFile ?? null).emails().filter((email) => staff.get(email) !== "admin");
   const problemReports = problemReportRoutes({ secret, reports });
 
   /** One module asked as this person, as `proxy` would. A module that is down is a 503, as there. */
@@ -392,6 +408,11 @@ export function createShell(options: ShellOptions): Server {
         // Before routing, so a stranger learns nothing about what is there.
         const who = verify(cookieValue(req.headers.cookie), secret);
         if (!who) return sendJson(res, 401, { detail: "Sign in first." });
+        if (isActivity(path)) {
+          const answer = activityAnswer(activity, who, req.method ?? "GET", path, registered);
+          return sendJson(res, answer.status, answer.body);
+        }
+        activity.note(who, path, req.headers.referer);
         if (isProblemReports(path)) return void problemReports(req, res).catch(fail);
         const to = target(routes, url, req.headers.referer);
         if (to) (res as ServerResponse & { mod?: string }).mod = to.mod;
