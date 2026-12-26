@@ -10,7 +10,7 @@ export interface AiKeyState {
   saved: boolean;
   last4: string;
   saved_at: string | null;
-  /** "day_limit" when today's free allowance ran out, "invalid" when Groq stopped accepting it. */
+  /** "day_limit" when a model on the key ran out of its daily allowance, "invalid" when Groq stopped accepting it. */
   problem: "" | "day_limit" | "invalid";
   problem_at: string | null;
   /** True when nothing that needs AI runs without the student's own key. */
@@ -54,10 +54,12 @@ export function keyNotice(state: AiKeyState | null | undefined, testing = false)
     };
   }
   if (state.problem === "day_limit") {
+    // A key has a daily allowance for each of two models, and interviews move to the other when one runs
+    // out: "used up" stopped a student who could still practise (26 Dec 2026, a live run).
     return {
       tone: "wait",
-      title: "Today's free Groq allowance is used up",
-      body: "It comes back within 24 hours. What you have already done is saved.",
+      title: "Your Groq key is close to today's limit",
+      body: "You can still practise, but replies may be plainer and some notes may come later. It clears within 24 hours, and everything you've done is saved.",
     };
   }
   return null;

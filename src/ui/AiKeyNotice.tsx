@@ -1,6 +1,6 @@
 /**
  * One line that says an interview will not run, and why, before the student starts one: no key yet
- * when the platform needs theirs, a key Groq stopped accepting, or today's free allowance used up.
+ * when the platform needs theirs, a key Groq stopped accepting, or a key close to its daily limit.
  * Nothing at all otherwise (2026-12-17).
  */
 import { Link } from "react-router-dom";
