@@ -152,10 +152,13 @@ export function whereLine(w: {
   repo: string;
   /** "Just getting started": no coding profile yet (2026-12-22). */
   justStarting?: boolean;
+  /** "My work isn't code": an aim with no coding in it (2026-12-26). */
+  notCoding?: boolean;
 }): string {
   const sites = [...CODING_SITES.filter((s) => w.handles[s]?.trim()).map((s) => SITE_NAME[s]), ...(w.repo.trim() ? ["GitHub"] : [])];
   if (sites.length) return `Your interviews will ask about your work on ${sites.length > 1 ? `${sites.slice(0, -1).join(", ")} and ${sites.at(-1)}` : sites[0]}`;
-  return w.justStarting ? "We start from the basics and build up with you" : "";
+  if (w.justStarting) return "We start from the basics and build up with you";
+  return w.notCoding ? "Your interviews will ask about your own work and the job you want" : "";
 }
 
 export function prepLine(p: { goal: number; paceChosen?: boolean; drive: string | null; touched: boolean }): string {
@@ -195,6 +198,8 @@ export interface StepAnswers {
   repo: string;
   /** "Just getting started": the answer for a student with no coding profile yet. */
   justStarting: boolean;
+  /** "My work isn't code": the answer for an aim with no coding in it. */
+  notCoding?: boolean;
   courses: readonly string[];
   /** The course list loaded, so an empty one is the student's answer and not a page still loading. */
   coursesLoaded: boolean;
@@ -228,8 +233,8 @@ export function stillNeeded(step: string, a: StepAnswers): string[] {
     // The role is the one step the founders left skippable: it can be set on Your goals later.
     case "profiles": {
       // "Just getting started" is an answer, for a student with no profile yet (2026-12-22).
-      const any = CODING_SITES.some((s) => a.handles[s]?.trim()) || a.repo.trim() || a.justStarting;
-      return any ? [] : ["a coding profile, a GitHub repo, or \"Just getting started\""];
+      const any = CODING_SITES.some((s) => a.handles[s]?.trim()) || a.repo.trim() || a.justStarting || a.notCoding;
+      return any ? [] : ["a coding profile, a GitHub repo, or one of the two answers above"];
     }
     case "courses":
       return a.coursesLoaded && a.courses.length === 0 ? ["at least one course"] : [];
