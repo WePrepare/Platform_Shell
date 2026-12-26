@@ -17,6 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
 import { EmptyState, PageHeader, SkeletonRows, candidateIdOf, sessionHeaders, useSession } from "@ai/core";
+import { useSavedJobs } from "@ai/m02";
 import { useProfile } from "@ai/m04";
 
 import { GD_WEB } from "../lib/gd";
@@ -79,6 +80,7 @@ export function GroupDiscussion() {
   const candidate = candidateIdOf(session);
   const profile = useProfile(candidate);
   const { health, web, offline } = useGroupDiscussionStatus();
+  const jobs = useSavedJobs(offline ? (candidate ?? undefined) : undefined);
 
   const waiting = health.isLoading || web.isLoading || profile.isLoading;
   const name = profile.data?.display_name || session?.name || "";
@@ -89,6 +91,8 @@ export function GroupDiscussion() {
     return <SkeletonRows label="Opening group discussion" rows={2} className="mx-auto mt-10 max-w-xl" />;
   }
   if (offline || !signIn.data) {
+    // Each saved job has a group discussion round of its own (M06, 26 Dec), so this page is not a dead end.
+    const job = jobs.data?.[0];
     return (
       <div className="mx-auto w-full max-w-3xl">
         <PageHeader
@@ -97,17 +101,20 @@ export function GroupDiscussion() {
         />
         <EmptyState
           icon="users"
-          title={GD_WEB ? "Group discussion is offline right now" : "Group discussion is not open here yet"}
+          title={GD_WEB ? "The live discussion room is offline right now" : "The live discussion room is not open here yet"}
           action={
             <Link
-              to="/mock"
+              to={job ? `/mock/for/${job.jd_id}` : "/jd"}
               className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-4 text-sm text-ink hover:border-line-strong"
             >
-              Practise an interview meanwhile
+              {job ? `Practise one for ${job.company_name}` : "Add a job description"}
             </Link>
           }
         >
-          <p>{GD_WEB ? "The discussion service isn't answering. Try again later." : "We are working on bringing it to this site."}</p>
+          <p>
+            You can still practise. Every job description you save has a group discussion round: one topic, three
+            people with different views, and you speak in turns.
+          </p>
         </EmptyState>
       </div>
     );
