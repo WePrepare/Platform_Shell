@@ -1,5 +1,6 @@
 /**
- * Platform analysis, for staff: what jobs ask for that our questions barely cover.
+ * Platform analysis, for staff: the problems students reported (the team only, 26 Dec), and what jobs ask for that
+ * our questions barely cover.
  *
  * A student added a business development posting on 26 December and most of what it asked for matched nothing we
  * hold questions on; only that student could see it. The rounds a student practises are still made for the job
@@ -8,10 +9,11 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { EmptyState, ErrorNote, PageHeader, SkeletonRows, api, plural } from "@ai/core";
+import { EmptyState, ErrorNote, PageHeader, SkeletonRows, api, plural, useSession } from "@ai/core";
 import { useAskedFor } from "@ai/m02";
 
 import { ONE_ROUND, bankGaps, type Gap } from "../lib/bankGaps";
+import { ProblemReports } from "../ui/ProblemReports";
 
 interface Coverage {
   questions: number;
@@ -46,6 +48,8 @@ function Rows({ gaps }: { gaps: Gap[] }) {
 }
 
 export function Analysis() {
+  // A college's placement officer opens this page too, and a student's complaint is written to us.
+  const team = useSession()?.role === "admin";
   const asked = useAskedFor();
   const bank = useQuery({
     queryKey: ["m05", "bank-coverage"],
@@ -59,7 +63,11 @@ export function Analysis() {
     <>
       <PageHeader
         title="Platform analysis"
-        subtitle="What jobs ask for that our question bank barely covers, the most asked for first."
+        subtitle={
+          team
+            ? "What students told us is wrong, and what jobs ask for that our question bank barely covers."
+            : "What jobs ask for that our question bank barely covers, the most asked for first."
+        }
         how={
           <p>
             Every job description added to the platform is read for what it asks. Each of those is matched to the topics
@@ -68,9 +76,16 @@ export function Analysis() {
             it starts, and have notes but no score until a person has written and reviewed some.
           </p>
         }
-      >
+      />
+
+      {team && <ProblemReports />}
+
+      <section aria-labelledby="barely" className="mt-10">
+        <h2 id="barely" className="mb-4 text-lg font-semibold text-ink">
+          Barely covered by our questions
+        </h2>
         {gaps && (
-          <dl className="flex flex-wrap gap-x-10 gap-y-3">
+          <dl className="mb-5 flex flex-wrap gap-x-10 gap-y-3">
             {[
               [asked.data!.postings, `${plural(asked.data!.postings, "job description")} read`],
               [none, `${plural(none, "requirement")} with no questions`],
@@ -84,9 +99,6 @@ export function Analysis() {
             ))}
           </dl>
         )}
-      </PageHeader>
-
-      <section aria-label="Barely covered" className="mt-8">
         {failed ? (
           <ErrorNote
             message="This couldn't be counted just now."
