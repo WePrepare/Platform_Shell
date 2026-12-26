@@ -4,7 +4,7 @@
  *
  *   npm test        (Node 22+ runs TypeScript directly)
  */
-import { bankGaps, ONE_ROUND } from "../src/lib/bankGaps.ts";
+import { bankGaps, ENOUGH, usedUpLine } from "../src/lib/bankGaps.ts";
 import { aptitudeDone, drillsDone, interviewTally, jobForDrive, vivasDone } from "../src/lib/practiceTally.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -34,13 +34,18 @@ check("not a word it is only part of", jobForDrive({ label: "Learnlyst" }, jobs)
 check("no company, no match", jobForDrive({ label: "Zomato" }, jobs), null);
 
 const need = (text: string, postings: number, ids: string[] = [], measured_by = ["technical"]) => ({ text, postings, concept_ids: ids, measured_by, roles: [] });
-const held = { a: { total: 4 }, b: { total: 3 }, sql: { total: 11 } };
+const held = { a: { total: 44 }, b: { total: 13 }, sql: { total: 50 } };
 check(
-  "fewer questions than one round, the most asked for first",
+  "fewer than fifty questions, the most asked for first",
   bankGaps([need("SQL", 9, ["sql"]), need("Pitching", 1, ["b"]), need("Cold calling", 6), need("CRM", 6), need("Closing", 6, ["a"])], held).map((g) => [g.text, g.postings, g.questions]),
-  [["Cold calling", 6, 0], ["CRM", 6, 0], ["Closing", 6, 4], ["Pitching", 1, 3]],
+  [["Cold calling", 6, 0], ["CRM", 6, 0], ["Closing", 6, 44], ["Pitching", 1, 13]],
 );
 check("a whole subject counts all its topics", bankGaps([need("DBMS", 2, ["a", "b"])], held), []);
-check("a topic named twice is counted once", bankGaps([need("Pitching", 1, ["b", "b"])], held)[0]?.questions, 3);
+check("a topic named twice is counted once", bankGaps([need("Pitching", 1, ["b", "b"])], held)[0]?.questions, 13);
 check("what no question could test is not a gap", bankGaps([need("Go-getter attitude", 5, [], [])], held), []);
-check("one round", ONE_ROUND, 5);
+check("enough on a topic", ENOUGH, 50);
+const topic = { concept_id: "docker", name: "Docker", questions: 53, finished: 0, nearly: 0, most: 0 };
+check("one student has finished a topic", usedUpLine({ ...topic, finished: 1, most: 53 }), "1 student has been asked all 53");
+check("several have", usedUpLine({ ...topic, finished: 3, nearly: 2, most: 53 }), "3 students have been asked all 53");
+check("one is close", usedUpLine({ ...topic, nearly: 1, most: 45 }), "1 student has been asked 45 of 53");
+check("several are close", usedUpLine({ ...topic, nearly: 2, most: 47 }), "2 students have been asked nearly all, the most 47 of 53");
