@@ -62,7 +62,8 @@ function RunOut() {
         More questions needed here
       </h2>
       <p className="mb-4 mt-1 text-sm text-ink-soft">
-        Topics where a student has been asked every question we hold, or nearly every one. After that they get repeats.
+        Topics where a student has been asked every question we hold, or nearly every one. After that, new ones are
+        written for them during the interview, and nobody has checked those.
       </p>
       {used.error ? (
         <ErrorNote
@@ -134,8 +135,8 @@ export function Analysis({ places }: { places: Place[] }) {
           <p>
             Every job description added to the platform is read for what it asks. Each of those is matched to the topics
             in our question bank. A requirement is listed when we hold fewer than {ENOUGH} questions on it, so a student
-            who practises it often would soon see the same ones again. Students can still practise it: those questions are made for the round when
-            it starts, and have notes but no score until a person has written and reviewed some.
+            who practises it often would soon have had them all. They can still practise it: those questions are made
+            for the round when it starts, and have notes but no score until a person has written and reviewed some.
           </p>
         }
       />
