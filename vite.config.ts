@@ -8,6 +8,7 @@ import { defineConfig, type Plugin } from "vite";
 
 import { IDENTITY_HEADERS, authMode, authSecret, deliverToOutbox, identityFor } from "./server/auth";
 import { signInRoutes } from "./server/door";
+import { isProblemReports, problemReportRoutes } from "./server/problemReports";
 import { proxyRoute } from "./src/lib/proxyRoute";
 
 /**
@@ -363,10 +364,13 @@ const signIn = signInRoutes({
   guest: process.env.AUTH_GUEST === "1",
 });
 
+const problemReports = problemReportRoutes({ secret: AUTH_SECRET, file: resolve(here, ".run", "problem_reports.json") });
+
 const signInDoor: Plugin = {
   name: "sign-in-door",
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
+      if (isProblemReports((req.url ?? "").split("?")[0]!)) return void problemReports(req, res).catch(next);
       if (!(req.url ?? "").startsWith("/auth/")) return next();
       signIn(req, res).catch(next);
     });

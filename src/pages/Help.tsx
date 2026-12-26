@@ -4,25 +4,21 @@
  * The only way to report anything was the ⚑ on one question. A student who hit
  * a broken screen, a wrong mark or a confusing word had nowhere to say so.
  * Answers to the questions students actually ask first, the shortcuts, and a
- * "report a problem" that opens a pre-filled issue on the platform's public
- * tracker — with the page and browser filled in, and nothing about the student
- * unless they type it.
+ * "report a problem" that goes to the team's own list on Platform analysis, with
+ * the page, the browser and the email they signed in with (2026-12-26: until then
+ * it opened their email app, and a report that was never sent reached nobody).
  */
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import { Icon, MOD_KEY, PageHeader } from "@ai/core";
+import { ApiError, Icon, MOD_KEY, PageHeader, api } from "@ai/core";
 import { startTour } from "@ai/m21";
 
+import { MAX_REPORT_CHARS, PROBLEM_REPORTS } from "../lib/problemReports";
 import { SHORTCUTS } from "../ui/Shortcuts";
 
-// 2026-12-10: the GitHub tracker this opened has been private since 2 December,
-// so a student's report went nowhere. With VITE_FEEDBACK_EMAIL set (the team's
-// address, set where the app is deployed), it opens an email to it; without it,
-// the report is copied and the website's contact page opens.
-const FEEDBACK_TO = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim() || "weprepare.ai@gmail.com";
-// The website lives only at weprepare.tech: Render's onrender.com address is switched off (website review W21).
-const CONTACT_PAGE = "https://weprepare.tech/contact/";
+/** Only for when the report could not be saved here. */
+const TEAM_EMAIL = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim() || "weprepare.ai@gmail.com";
 
 function Q({ q, children }: { q: string; children: ReactNode }) {
   return (
@@ -41,24 +37,24 @@ export function Help() {
   const from = (location.state as { from?: string } | null)?.from ?? "";
   const [kind, setKind] = useState("Something is broken");
   const [what, setWhat] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"" | "sending" | "sent" | "failed">("");
+  const [refused, setRefused] = useState("");
 
-  const report = () => {
-    const body = [
-      `What happened:\n${what || "(describe it here)"}`,
-      "",
-      `Where: ${from || "(the page you were on)"}`,
-      `Browser: ${navigator.userAgent}`,
-      `When: ${new Date().toISOString()}`,
-    ].join("\n");
-    const subject = `WePrepare · ${kind}${what ? `: ${what.slice(0, 60)}` : ""}`;
-    if (FEEDBACK_TO) {
-      window.location.href = `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      return;
+  const report = async () => {
+    setState("sending");
+    try {
+      await api.post(PROBLEM_REPORTS, { kind, what, page: from, browser: navigator.userAgent });
+      setWhat("");
+      setState("sent");
+    } catch (error) {
+      // "Too many today" is an answer; anything else is a fault, and the email is the way round it.
+      setRefused(error instanceof ApiError && error.status === 429 ? error.detail : "");
+      setState("failed");
     }
-    void navigator.clipboard?.writeText(`${subject}\n\n${body}`).then(() => setCopied(true), () => setCopied(false));
-    window.open(CONTACT_PAGE, "_blank", "noopener");
   };
+  const byEmail = `mailto:${TEAM_EMAIL}?subject=${encodeURIComponent(`WePrepare: ${kind}`)}&body=${encodeURIComponent(
+    `${what}\n\nWhere: ${from || "(the page you were on)"}\nBrowser: ${navigator.userAgent}`,
+  )}`;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -163,9 +159,8 @@ export function Help() {
           <section className="panel p-5">
             <h2 className="text-sm font-semibold text-ink">Report a problem</h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-faint">
-              {FEEDBACK_TO
-                ? "Opens an email to the WePrepare team, filled in with what you write here and the page you were on. You can change it before sending."
-                : "Copies what you write here, with the page you were on, and opens the WePrepare contact page to send it."}
+              Goes straight to the WePrepare team, with the page you came from, your browser and your email so we can
+              write back.
             </p>
             <label className="mt-4 block text-xs font-medium text-ink-soft">
               What kind
@@ -184,21 +179,39 @@ export function Help() {
               What happened
               <textarea
                 value={what}
-                onChange={(e) => setWhat(e.target.value)}
+                onChange={(e) => {
+                  setWhat(e.target.value);
+                  setState("");
+                }}
                 rows={4}
+                maxLength={MAX_REPORT_CHARS}
                 className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand"
               />
             </label>
             <button
               type="button"
-              onClick={report}
-              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white hover:bg-brand-hover"
+              onClick={() => void report()}
+              disabled={!what.trim() || state === "sending"}
+              className="mt-3 inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
             >
-              <Icon name="externalLink" size={14} /> {FEEDBACK_TO ? "Write the email" : "Copy it and open the contact page"}
+              {state === "sending" ? "Sending…" : "Send to the team"}
             </button>
-            {copied && (
-              <p role="status" className="mt-2 text-xs text-ink-soft">
-                Copied. Paste it into the contact page's message.
+            {state === "sent" && (
+              <p role="status" className="mt-2 text-sm text-ink-soft">
+                Sent to the team. Thank you.
+              </p>
+            )}
+            {state === "failed" && (
+              <p role="alert" className="mt-2 text-sm text-ink-soft">
+                {refused || (
+                  <>
+                    That didn't send. Try again, or{" "}
+                    <a href={byEmail} className="font-medium text-brand underline-offset-4 hover:underline">
+                      email it to us
+                    </a>
+                    .
+                  </>
+                )}
               </p>
             )}
             <p className="mt-3 text-xs text-ink-faint">

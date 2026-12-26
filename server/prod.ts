@@ -30,6 +30,7 @@ import { brotliCompress, constants as zlib, gzip } from "node:zlib";
 
 import { IDENTITY_HEADERS, cookieValue, identityFor, identitySecret, signIdentity, verify, type TestCode } from "./auth.ts";
 import { sendJson, signInRoutes } from "./door.ts";
+import { isProblemReports, problemReportRoutes } from "./problemReports.ts";
 
 /** What shrinks. Pictures, fonts and video are already compressed. */
 const SHRINKS = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".map", ".wasm", ".webmanifest"]);
@@ -99,6 +100,8 @@ export interface ShellOptions {
   guest?: boolean;
   /** Where the door keeps which email each invite code belongs to. */
   testOwnersFile?: string;
+  /** Where the problems students report are kept. Default: memory only. */
+  problemReportsFile?: string;
   /** Signs the X-Identity a module can verify. Default: derived from `secret`. */
   identitySecret?: string;
   /** One structured line per request to /auth, /v1 or /sys. Default: nothing. */
@@ -244,6 +247,8 @@ export function createShell(options: ShellOptions): Server {
     guest: options.guest,
   });
 
+  const problemReports = problemReportRoutes({ secret, file: options.problemReportsFile ?? null });
+
   function proxy(req: IncomingMessage, res: ServerResponse, to: Target): void {
     const headers = { ...req.headers };
     for (const name of [...HOP_BY_HOP, ...IDENTITY_HEADERS, "x-service-token"]) delete headers[name];
@@ -364,6 +369,7 @@ export function createShell(options: ShellOptions): Server {
       if (/^\/(v1|sys)(\/|$)/.test(path)) {
         // Before routing, so a stranger learns nothing about what is there.
         if (!verify(cookieValue(req.headers.cookie), secret)) return sendJson(res, 401, { detail: "Sign in first." });
+        if (isProblemReports(path)) return void problemReports(req, res).catch(fail);
         const to = target(routes, url, req.headers.referer);
         if (to) (res as ServerResponse & { mod?: string }).mod = to.mod;
         return to && allowed(to) ? proxy(req, res, to) : sendJson(res, 404, { detail: "No service answers this path." });

@@ -50,6 +50,8 @@ export const ERASE_PARTS: ErasePart[] = [
   { module: "M03", label: "GitHub: repositories we read and coding profiles you linked", path: (id) => `/v1/repos/candidate/${id}` },
   // 2026-12-25: the last thing the page said it could not delete.
   { module: "M15", label: "Company reports you wrote", path: (id) => `/v1/submissions/candidate/${id}` },
+  // 2026-12-26: kept by this app's own server (server/problemReports.ts).
+  { module: "APP", label: "Problems you reported", path: (id) => `/v1/problem-reports/candidate/${id}` },
 ];
 
 /** Group discussion is asked only where it is open: a site without it holds nothing there to delete. */

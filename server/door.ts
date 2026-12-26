@@ -59,14 +59,15 @@ export function sendJson(res: ServerResponse, status: number, body: unknown, coo
   res.end(JSON.stringify(body));
 }
 
-function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+/** The body as an object; `{}` when it is not one, or is over `most` characters. */
+export function readJson(req: IncomingMessage, most = 4096): Promise<Record<string, unknown>> {
   return new Promise((done) => {
     let raw = "";
     let tooBig = false;
     req.on("data", (chunk) => {
       if (tooBig) return;
       raw += chunk;
-      tooBig = raw.length > 4096;
+      tooBig = raw.length > most;
     });
     req.on("end", () => {
       if (tooBig) return done({});

@@ -90,6 +90,7 @@ const server = createShell({
   auditToken: env.AUDIT_SERVICE_TOKEN?.trim() || undefined,
   testCode: testing.test,
   testOwnersFile: testOwners,
+  problemReportsFile: resolve(here, "..", ".run", "problem_reports.json"),
   guest,
 });
 /* A resume unused for 12 months is deleted, after reminders. Only this server knows both who is due and their email. */
