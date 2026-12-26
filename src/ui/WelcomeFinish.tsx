@@ -12,7 +12,8 @@
  * "Welcome to WePrepare" written below it. The screen turns to the promise the website makes, as a sheet of paper that folds into a
  * plane and flies to "Industry ready" (`TakeoffPlane.tsx`, 2026-12-24, in place of the ticket). Then it asks: start the first interview now, or not now (home). Styles: `.wf-*` in theme.css.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { MILESTONES } from "../lib/welcomeSteps";
 import { PunchHoles } from "./CandidatePass";
@@ -120,6 +121,19 @@ export function WelcomeFinish({
     }
   }, [stage]);
 
+  // The ending is the whole screen: the sheet behind it doesn't scroll, and a keyboard starts at the plane.
+  const ending = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (stage !== "promise") return;
+    const page = document.documentElement;
+    const before = page.style.overflow;
+    page.style.overflow = "hidden";
+    ending.current?.querySelector("button")?.focus({ preventScroll: true });
+    return () => {
+      page.style.overflow = before;
+    };
+  }, [stage]);
+
   const go = () => {
     if (pressed || !checked) return;
     onGo();
@@ -223,8 +237,10 @@ export function WelcomeFinish({
         </button>
       </div>
 
-      {stage === "promise" && (
-        <div className="wf-bridge" role="status" aria-live="polite">
+      {/* On the body, not in the page: an animated ancestor (`.page-in`) made this cover the sheet, not the screen, so a
+          student who had scrolled down to Go saw the sheet's empty foot (26 Dec 2026, live). */}
+      {stage === "promise" && createPortal(
+        <div ref={ending} className="wf-bridge" role="status" aria-live="polite">
           <TakeoffPlane onLanded={land} />
           {/* Always laid out, so the promise above doesn't move when the choice appears. */}
           <div className={`wf-choice ${choice ? "wf-on" : ""}`} aria-hidden={!choice}>
@@ -240,7 +256,8 @@ export function WelcomeFinish({
             </div>
             {notes}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
