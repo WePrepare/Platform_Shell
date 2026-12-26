@@ -12,9 +12,11 @@ import { Link } from "react-router-dom";
 
 import { Icon, PageHeader, ServiceDown, SkeletonRows, candidateIdOf, instant, plural, relativeDays, useSession } from "@ai/core";
 import { useMastery, useTrajectory } from "@ai/m04";
-import { needsWork, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
+import { needsWork, times, topicName, useHistory, useReport, type SessionSummary } from "@ai/m06";
 
+import { useOtherPractice } from "../lib/otherPractice";
 import { practised } from "../lib/practice";
+import { interviewTally, type TallyRow } from "../lib/practiceTally";
 import { checkpointIds } from "../roadmap";
 
 const MODE_LABEL: Record<string, string> = {
@@ -87,7 +89,7 @@ function Row({ s, detail, names }: { s: SessionSummary; detail: boolean; names: 
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-ink">
-            {s.kind === "drill" ? "Defend drill" : `${MODE_LABEL[s.mode] ?? s.mode} interview`}
+            {s.kind === "drill" ? "Defend drill" : (s.round_title ?? `${MODE_LABEL[s.mode] ?? s.mode} interview`)}
           </span>
           <span className="block text-xs text-ink-faint">
             {instant(s.created_at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
@@ -112,9 +114,36 @@ function Row({ s, detail, names }: { s: SessionSummary; detail: boolean; names: 
   );
 }
 
+/** Every kind of practice and how many times it was done (26 Dec). A count that did not come is left out, never 0. */
+function Practised({ rows }: { rows: TallyRow[] }) {
+  const done = rows.filter((row) => row.count);
+  return (
+    <section className="panel p-5">
+      <h2 className="text-sm font-semibold text-ink">What you've practised</h2>
+      {done.length === 0 ? (
+        <p className="mt-3 text-sm text-ink-soft">Each kind of practice is counted here once you've done it.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line">
+          {done.map((row) => (
+            <li key={row.key} className="flex items-baseline justify-between gap-4 py-2 text-sm">
+              <Link to={row.to} className="min-w-0 truncate text-ink hover:text-brand">
+                {row.label}
+              </Link>
+              <span className="shrink-0 text-ink-soft" data-numeric>
+                {times(row.count!)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function History() {
   const session = useSession();
   const candidate = candidateIdOf(session);
+  const others = useOtherPractice(candidate);
   const history = useHistory(200);
   // A roadmap checkpoint is learning, not a mock interview: Mock's history is the interviews.
   const hidden = checkpointIds();
@@ -217,6 +246,14 @@ export function History() {
         </section>
 
         <aside className="space-y-4">
+          {history.data && (
+            <Practised
+              rows={[
+                ...interviewTally(sessions),
+                ...others.map(({ key, label, done, to }) => ({ key, label, count: done, to })),
+              ]}
+            />
+          )}
           <section className="panel p-5">
             <h2 className="text-sm font-semibold text-ink">How you've changed</h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-faint">
