@@ -8,7 +8,7 @@ import { defineConfig, type Plugin } from "vite";
 
 import { IDENTITY_HEADERS, authMode, authSecret, deliverToOutbox, identityFor } from "./server/auth";
 import { signInRoutes } from "./server/door";
-import { isProblemReports, problemReportRoutes } from "./server/problemReports";
+import { ProblemReports, isProblemReports, problemReportRoutes } from "./server/problemReports";
 import { proxyRoute } from "./src/lib/proxyRoute";
 
 /**
@@ -364,7 +364,7 @@ const signIn = signInRoutes({
   guest: process.env.AUTH_GUEST === "1",
 });
 
-const problemReports = problemReportRoutes({ secret: AUTH_SECRET, file: resolve(here, ".run", "problem_reports.json") });
+const problemReports = problemReportRoutes({ secret: AUTH_SECRET, reports: new ProblemReports(resolve(here, ".run", "problem_reports.json")) });
 
 const signInDoor: Plugin = {
   name: "sign-in-door",
