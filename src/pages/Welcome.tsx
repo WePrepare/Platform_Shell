@@ -51,6 +51,7 @@ import {
   type ProfileDrive,
 } from "@ai/m04";
 import { useCreateSession } from "@ai/m06";
+import { useCatalogue } from "@ai/m22";
 
 import { firstName } from "../lib/account";
 import {
@@ -82,7 +83,7 @@ import {
   type CodingSite,
 } from "../lib/milestones";
 import { GOAL_OPTIONS, writeGoal } from "../lib/practice";
-import { aimValue, whereValue } from "../lib/candidatePass";
+import { NOT_CODING, aimValue, whereValue } from "../lib/candidatePass";
 import { MILESTONES, MILESTONE_OF, welcomeSteps } from "../lib/welcomeSteps";
 import { goTo, stepBack, viewOf } from "../lib/welcomeHistory";
 import { CoursePicker } from "../ui/CoursePicker";
@@ -204,6 +205,14 @@ export function Welcome() {
   const [repo, setRepo] = useState("");
   // "Just getting started": no coding profile yet. An answer, kept on the profile (2026-12-22).
   const [justStarting, setJustStarting] = useState(false);
+  // "My work isn't code": the answer for an aim with no coding in it (a sales student was held here, 2026-12-26).
+  const [notCoding, setNotCoding] = useState(false);
+  const clearNoProfile = () => {
+    setJustStarting(false);
+    setNotCoding(false);
+  };
+  // The roles a goal can be set for, as M22 lists them. The box takes any other role as well.
+  const roles = useCatalogue();
   // Which of the fields above were read off the resume, to say so beside them.
   const [fromResume, setFromResume] = useState<Set<string>>(new Set());
   const [companies, setCompanies] = useState<ProfileCompany[]>([]);
@@ -489,7 +498,7 @@ export function Welcome() {
   const lines = [
     academicsLine({ cgpa: CGPA.test(cgpa.trim()) ? cgpa.trim() : "", programme: programmeName, semester, graduated }),
     aimValue(role),
-    whereValue({ handles, repo, justStarting }),
+    whereValue({ handles, repo, justStarting, notCoding }),
     // The pace only once it has been chosen (A13: the pass said "3 sessions a week" before anyone picked a pace).
     prepLine({
       goal,
@@ -519,6 +528,7 @@ export function Welcome() {
     handles,
     repo,
     justStarting,
+    notCoding,
     courses,
     coursesLoaded: Boolean(curriculum.data) && !curriculum.isError,
     gradable: curriculum.data ? [...satCodes, ...extra] : [],
@@ -564,7 +574,7 @@ export function Welcome() {
         milestone: 2,
         title: MILESTONES[2],
         rows: [
-          ["Coding profiles", sites.length ? sites.join(" · ") : justStarting ? "Just getting started" : ""],
+          ["Coding profiles", sites.length ? sites.join(" · ") : whereValue({ handles: {}, repo: "", justStarting, notCoding })],
           ["GitHub repository", repo.trim()],
           ["This semester", courseNames.join(" · ")],
           ["Grades you gave", graded.map((g) => `${g.title} ${g.grade}`).join(" · ")],
@@ -745,14 +755,13 @@ export function Welcome() {
             className={field}
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            placeholder="e.g. Software engineer, Data analyst"
+            placeholder="e.g. Software engineer, Data analyst, Business development"
             list="roles"
           />
           <datalist id="roles">
-            <option value="Software engineer" />
-            <option value="Data analyst" />
-            <option value="Data scientist" />
-            <option value="Systems engineer" />
+            {(roles.data?.roles ?? []).map((r) => (
+              <option key={r.id} value={r.name} />
+            ))}
           </datalist>
         </label>
         <p className="mt-2 text-xs text-ink-faint">It becomes your first goal, and we plan the way to it.</p>
@@ -781,7 +790,7 @@ export function Welcome() {
                 value={handles[site] ?? ""}
                 onChange={(e) => {
                   setHandles((h) => ({ ...h, [site]: e.target.value }));
-                  if (e.target.value.trim()) setJustStarting(false);
+                  if (e.target.value.trim()) clearNoProfile();
                 }}
                 autoComplete="off"
                 spellCheck={false}
@@ -796,7 +805,7 @@ export function Welcome() {
             value={repo}
             onChange={(e) => {
               setRepo(e.target.value);
-              if (e.target.value.trim()) setJustStarting(false);
+              if (e.target.value.trim()) clearNoProfile();
             }}
             placeholder="https://github.com/you/project"
             autoComplete="off"
@@ -805,19 +814,32 @@ export function Welcome() {
         </label>
         <p className="mt-2 text-xs text-ink-faint">Public profiles only. You can change these, or add more, on GitHub projects later.</p>
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-          <button
-            type="button"
-            aria-pressed={justStarting}
-            disabled={CODING_SITES.some((site) => handles[site]?.trim()) || Boolean(repo.trim())}
-            onClick={() => setJustStarting((on) => !on)}
-            className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium disabled:opacity-40 ${
-              justStarting ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface text-ink-soft hover:border-line-strong"
-            }`}
-          >
-            {justStarting && <Icon name="check" size={15} className="text-brand" />}
-            Just getting started
-          </button>
-          <span className="text-sm text-ink-faint">No profile yet? That's a fine place to start. Tell us, and we'll know.</span>
+          {(
+            [
+              ["Just getting started", justStarting, setJustStarting, setNotCoding],
+              [NOT_CODING, notCoding, setNotCoding, setJustStarting],
+            ] as const
+          ).map(([label, on, set, clearOther]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={on}
+              disabled={CODING_SITES.some((site) => handles[site]?.trim()) || Boolean(repo.trim())}
+              onClick={() => {
+                set(!on);
+                clearOther(false);
+              }}
+              className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium disabled:opacity-40 ${
+                on ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface text-ink-soft hover:border-line-strong"
+              }`}
+            >
+              {on && <Icon name="check" size={15} className="text-brand" />}
+              {label}
+            </button>
+          ))}
+          <span className="basis-full text-sm text-ink-faint">
+            No profile yet, or an aim without code in it, like sales or HR? Either is a fine place to start.
+          </span>
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-2">
           <Next onClick={leaveProfiles} disabled={needed.length > 0}>
@@ -1129,7 +1151,7 @@ export function Welcome() {
         {/* The encouraging line for this milestone (the owner, 2026-12-22); the card holds only the answers. */}
         <Step
           milestone={MILESTONE_OF[key]}
-          cheer={MILESTONE_OF[key] === 1 ? aimLine(role) : MILESTONE_OF[key] === 2 ? whereLine({ handles, repo, justStarting }) : ""}
+          cheer={MILESTONE_OF[key] === 1 ? aimLine(role) : MILESTONE_OF[key] === 2 ? whereLine({ handles, repo, justStarting, notCoding }) : ""}
           onBack={at > 0 ? back : undefined}
         >
           <div key={key}>

@@ -144,8 +144,14 @@ check("another branch needs its name", stillNeeded("resume", { ...filled, progra
 check("the role may be skipped", stillNeeded("aim", { ...blank, role: "  " }), []);
 check("one profile is enough", stillNeeded("profiles", { ...blank, handles: { codechef: "v" } }), []);
 check("a repo alone is enough", stillNeeded("profiles", { ...blank, repo: "https://github.com/v/r" }), []);
-check("nothing linked", stillNeeded("profiles", blank), ['a coding profile, a GitHub repo, or "Just getting started"']);
+check("nothing linked", stillNeeded("profiles", blank), ["a coding profile, a GitHub repo, or one of the two answers above"]);
 check("just getting started is an answer", stillNeeded("profiles", { ...blank, justStarting: true }), []);
+check("work that isn't code is an answer", stillNeeded("profiles", { ...blank, notCoding: true }), []);
+check(
+  "where you are, work that isn't code",
+  whereLine({ handles: {}, repo: "", notCoding: true }),
+  "Your interviews will ask about your own work and the job you want",
+);
 check("where you are, just getting started", whereLine({ handles: {}, repo: "", justStarting: true }), "We start from the basics and build up with you");
 check(
   "a profile linked says the profile, not 'just getting started'",

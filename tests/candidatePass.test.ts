@@ -38,4 +38,5 @@ check(
   "LeetCode · Codeforces · GitHub",
 );
 check("where you are: no profile yet is an answer", whereValue({ handles: {}, repo: "", justStarting: true }), "Just getting started");
+check("where you are: work that isn't code is an answer", whereValue({ handles: {}, repo: "", justStarting: false, notCoding: true }), "My work isn't code");
 check("where you are: blank until answered", whereValue({ handles: {}, repo: "", justStarting: false }), "");
