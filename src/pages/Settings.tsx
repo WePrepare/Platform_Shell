@@ -357,7 +357,7 @@ export function Settings() {
             <Section
               id="ai-key"
               title="Your AI key"
-              sub="Your interviews, marks and vivas can run on your own free Groq key."
+              sub="Your interviews, marks and vivas run on your own Groq key."
             >
               <AiKeySettings candidate={candidate} />
             </Section>
@@ -370,8 +370,8 @@ export function Settings() {
           >
             {!p?.curriculum_id || p.semester === null ? (
               <p className="rounded-xl border border-line p-4 text-sm text-ink-soft">
-                Pick your programme and current semester under Profile, and save — this semester's courses
-                appear here.
+                This semester's courses appear here once your programme and semester are picked under Profile. If your
+                programme isn't in that list, there's nothing to do here, and everything else works without it.
               </p>
             ) : savedCurriculum.data ? (
               <CoursePicker

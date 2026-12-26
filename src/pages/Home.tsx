@@ -63,6 +63,7 @@ import {
 } from "@ai/core";
 import { m09Paths, useEdition } from "@ai/m09";
 import { useCandidateResumes } from "@ai/m01";
+import { useSavedJobs } from "@ai/m02";
 import {
   useBottlenecks,
   useCurriculum,
@@ -98,6 +99,7 @@ import { useTrackTitles } from "../lib/tracks";
 import { coversLine, practisable, practiseCourseLink } from "../lib/courses";
 import { countdownLabel, daysUntil, downloadIcs, driveIcs, milestones, nextDrive } from "../lib/goals";
 import { JOURNEY, type Stage } from "../lib/journey";
+import { jobForDrive } from "../lib/practiceTally";
 import { checkpointIds } from "../roadmap";
 import {
   GOAL_OPTIONS,
@@ -248,8 +250,13 @@ function FocusCard({
   const drive = nextDrive(profile?.drives ?? []);
   const driveDays = drive ? daysUntil(drive.date) : null;
   const driveSoon = drive !== null && driveDays !== null && driveDays <= DRIVE_FIRST_WITHIN_DAYS;
-  const driveLink =
-    drive?.company_id && drive.drive_id
+  // The job description they saved for this drive has every kind of round (26 Dec); without one, the
+  // company's known format, and without that the setup page.
+  const jobs = useSavedJobs(driveSoon ? candidate : undefined);
+  const job = drive ? jobForDrive(drive, jobs.data ?? []) : null;
+  const driveLink = job
+    ? `/mock/for/${job.jd_id}`
+    : drive?.company_id && drive.drive_id
       ? `/mock?${new URLSearchParams({ company: drive.company_id, drive: drive.drive_id, label: drive.label })}`
       : "/mock";
 
@@ -461,9 +468,10 @@ function WhatYouGetCard() {
           <p className="mt-0.5 text-xs text-ink-faint">Topic by topic, each with your own answer behind it.</p>
           <div className="mt-2.5 space-y-1.5" aria-hidden>
             {[
-              ["Hashing", 78, "bg-mastery-strong"],
-              ["Recursion", 46, "bg-mastery-ok"],
-              ["Dynamic programming", 22, "bg-mastery-weak"],
+              // Topics every kind of job is asked about: a sales student was shown "Dynamic programming" (26 Dec).
+              ["Introducing yourself", 78, "bg-mastery-strong"],
+              ["Explaining a project", 46, "bg-mastery-ok"],
+              ["Working in a team", 22, "bg-mastery-weak"],
             ].map(([label, width, fill]) => (
               <div key={label as string} className="flex items-center gap-2 text-xs text-ink-soft">
                 <span className="w-32 truncate">{label}</span>

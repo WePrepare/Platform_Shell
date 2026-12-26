@@ -45,10 +45,10 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider, useQuery }
 
 import { MODULES, api, candidateIdOf, canReview, isStaff, useSession } from "@ai/core";
 import { m01Routes } from "@ai/m01";
-import { m02Routes } from "@ai/m02";
+import { m02Routes, useSavedJobs } from "@ai/m02";
 import { m03Routes } from "@ai/m03";
 import { m04Routes, usePracticeConsent, useProfile } from "@ai/m04";
-import { MockTargetsContext, createM06Routes, type MockTarget } from "@ai/m06";
+import { MockTargetsContext, OtherPracticeContext, createM06Routes, type MockTarget } from "@ai/m06";
 import { isM09Room, m09Paths, m09Routes } from "@ai/m09";
 import { m10Routes } from "@ai/m10";
 import { m11Routes } from "@ai/m11";
@@ -62,12 +62,14 @@ import { Rovix } from "@ai/m21";
 import { m22Routes } from "@ai/m22";
 import { m24Routes } from "@ai/m24";
 
+import { useOtherPractice } from "./lib/otherPractice";
 import { AiKeyNotice } from "./ui/AiKeyNotice";
 import { Frame, type FrameNavGroup, type FrameNavItem } from "./ui/Frame";
 import { Answers } from "./pages/Answers";
 import { QuestionReview } from "./pages/QuestionReview";
 import { GroupDiscussion, useGroupDiscussionStatus } from "./pages/GroupDiscussion";
 import { Help } from "./pages/Help";
+import { Analysis } from "./pages/Analysis";
 import { History } from "./pages/History";
 import { Shelf, type ShelfTool } from "./pages/Shelf";
 import { Home } from "./pages/Home";
@@ -259,6 +261,7 @@ const ADMIN_NAV: FrameNavItem[] = [
 /* Staff only (2026-10-04): module health is the operator's view, and in a
    student's menu it read as the platform showing its wiring. */
 const PLATFORM_NAV: FrameNavItem[] = [
+  { to: "/analysis", label: "Platform analysis", icon: "chart" },
   { to: "/system", label: "System", icon: "monitor" },
   { to: "/audit", label: "Audit", icon: "shield" },
 ];
@@ -520,10 +523,14 @@ function App() {
   const inRoom = useInRoom();
 
   // What the interview setup can plan FOR: the drives this student told us
-  // about that M15 knows the format of. M06 reads these through its context.
+  // about that M15 knows the format of, and the jobs they saved (26 Dec).
+  // M06 reads these through its context.
+  const interviewing = location.pathname.startsWith("/mock") && !inRoom;
+  const jobs = useSavedJobs(interviewing && candidate ? candidate : undefined);
+  const others = useOtherPractice(candidate, location.pathname.startsWith("/mock/for/"));
   const targets = useMemo<MockTarget[]>(
-    () =>
-      (profile.data?.drives ?? [])
+    () => [
+      ...(profile.data?.drives ?? [])
         .filter((d) => d.company_id && d.drive_id && daysUntil(d.date) >= 0)
         .map((d) => ({
           key: `drive:${d.drive_id}`,
@@ -531,7 +538,14 @@ function App() {
           sub: `Drive ${countdownLabel(daysUntil(d.date))}`,
           params: { company: d.company_id!, drive: d.drive_id!, label: d.label },
         })),
-    [profile.data],
+      ...(jobs.data ?? []).map((job) => ({
+        key: `jd:${job.jd_id}`,
+        label: job.title,
+        sub: "Job description you saved",
+        params: { jd: job.jd_id, label: job.title },
+      })),
+    ],
+    [profile.data, jobs.data],
   );
 
   useEffect(() => {
@@ -602,6 +616,7 @@ function App() {
     <>
     <Frame groups={nav} tabs={staffRole ? STAFF_TABS : STUDENT_TABS} places={staffRole ? undefined : STUDENT_PLACES} focus={inRoom}>
       <MockTargetsContext.Provider value={targets}>
+      <OtherPracticeContext.Provider value={others}>
       {/* Students can start model work from nested pages and deep links.
           Today places its own notice under the greeting. Keep rooms clear. */}
       {candidate && !inRoom && location.pathname !== "/" && !BEFORE_WELCOME.has(location.pathname) && (
@@ -622,6 +637,7 @@ function App() {
         <Route path="/prepare" element={<Shelf title="Prepare" intro="What to read and set up before a drive: companies, the job, your resume and projects." tools={PREPARE_TOOLS} />} />
         <Route path="/answers" element={<Answers />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/analysis" element={<StaffOnly><Analysis /></StaffOnly>} />
         <Route path="/system" element={<StaffOnly><System /></StaffOnly>} />
         <Route path="/audit" element={<StaffOnly><Audit /></StaffOnly>} />
         <Route path="/questions/review" element={<ReviewerOnly><QuestionReview /></ReviewerOnly>} />
@@ -674,6 +690,7 @@ function App() {
       )}
       </ScreenBoundary>
       {!staffRole && <AfterInterviewNudge />}
+      </OtherPracticeContext.Provider>
       </MockTargetsContext.Provider>
     </Frame>
     {/* M21, beside the frame and not in it: the frame keys its <main> on the
