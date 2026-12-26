@@ -91,6 +91,7 @@ const server = createShell({
   testCode: testing.test,
   testOwnersFile: testOwners,
   problemReportsFile: resolve(here, "..", ".run", "problem_reports.json"),
+  teamNewsFile: resolve(here, "..", ".run", "team_news.json"),
   guest,
 });
 /* A resume unused for 12 months is deleted, after reminders. Only this server knows both who is due and their email. */

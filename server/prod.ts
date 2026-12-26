@@ -30,7 +30,8 @@ import { brotliCompress, constants as zlib, gzip } from "node:zlib";
 
 import { IDENTITY_HEADERS, cookieValue, identityFor, identitySecret, signIdentity, verify, type TestCode } from "./auth.ts";
 import { sendJson, signInRoutes } from "./door.ts";
-import { isProblemReports, problemReportRoutes } from "./problemReports.ts";
+import { ProblemReports, isProblemReports, problemReportRoutes } from "./problemReports.ts";
+import { isTeamNews, teamNews, type Ask } from "./teamNews.ts";
 
 /** What shrinks. Pictures, fonts and video are already compressed. */
 const SHRINKS = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".map", ".wasm", ".webmanifest"]);
@@ -102,6 +103,8 @@ export interface ShellOptions {
   testOwnersFile?: string;
   /** Where the problems students report are kept. Default: memory only. */
   problemReportsFile?: string;
+  /** Where it is kept which of the team's news each admin has read. Default: memory only. */
+  teamNewsFile?: string;
   /** Signs the X-Identity a module can verify. Default: derived from `secret`. */
   identitySecret?: string;
   /** One structured line per request to /auth, /v1 or /sys. Default: nothing. */
@@ -247,7 +250,26 @@ export function createShell(options: ShellOptions): Server {
     guest: options.guest,
   });
 
-  const problemReports = problemReportRoutes({ secret, file: options.problemReportsFile ?? null });
+  const reports = new ProblemReports(options.problemReportsFile ?? null);
+  const problemReports = problemReportRoutes({ secret, reports });
+
+  /** One module asked as this person, as `proxy` would. A module that is down is a 503, as there. */
+  const ask: Ask = async (who, mod, method, path) => {
+    const port = own(routes.api, mod);
+    const down = { status: 503, body: { detail: `The ${mod} service is not answering.` } };
+    if (!port) return down;
+    try {
+      const answer = await fetch(`http://127.0.0.1:${port}${path}`, {
+        method,
+        headers: { "X-Role": who.role, "X-Candidate-Id": who.subject, "X-Identity": signIdentity(who, idSecret) },
+        signal: AbortSignal.timeout(10_000),
+      });
+      return { status: answer.status, body: await answer.json() };
+    } catch {
+      return down;
+    }
+  };
+  const news = teamNews({ reports: () => reports.all(), ask, file: options.teamNewsFile ?? null });
 
   function proxy(req: IncomingMessage, res: ServerResponse, to: Target): void {
     const headers = { ...req.headers };
@@ -368,11 +390,16 @@ export function createShell(options: ShellOptions): Server {
       if (path.startsWith("/auth/")) return void auth(req, res).catch(fail);
       if (/^\/(v1|sys)(\/|$)/.test(path)) {
         // Before routing, so a stranger learns nothing about what is there.
-        if (!verify(cookieValue(req.headers.cookie), secret)) return sendJson(res, 401, { detail: "Sign in first." });
+        const who = verify(cookieValue(req.headers.cookie), secret);
+        if (!who) return sendJson(res, 401, { detail: "Sign in first." });
         if (isProblemReports(path)) return void problemReports(req, res).catch(fail);
         const to = target(routes, url, req.headers.referer);
         if (to) (res as ServerResponse & { mod?: string }).mod = to.mod;
-        return to && allowed(to) ? proxy(req, res, to) : sendJson(res, 404, { detail: "No service answers this path." });
+        const onward = () => (to && allowed(to) ? proxy(req, res, to) : sendJson(res, 404, { detail: "No service answers this path." }));
+        if (!isTeamNews(who, path)) return onward();
+        return void news(who, req.method ?? "GET", url)
+          .then((answer) => (answer ? sendJson(res, answer.status, answer.body) : onward()))
+          .catch(fail);
       }
       serveFile(req, res, path);
     } catch (error) {

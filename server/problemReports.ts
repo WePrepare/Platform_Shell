@@ -110,10 +110,11 @@ export const isProblemReports = (path: string): boolean => path === PROBLEM_REPO
 
 export function problemReportRoutes(options: {
   secret: string;
-  file: string | null;
+  /** Shared with whoever else reads them (teamNews.ts): two of these on one file would write over each other. */
+  reports: ProblemReports;
   now?: () => number;
 }): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
-  const reports = new ProblemReports(options.file);
+  const { reports } = options;
   const now = options.now ?? Date.now;
 
   return async (req, res) => {

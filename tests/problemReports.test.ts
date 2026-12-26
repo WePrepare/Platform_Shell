@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { COOKIE, identityOf, sign, subjectForEmail } from "../server/auth.ts";
-import { MAX_A_DAY, isProblemReports, problemReportRoutes } from "../server/problemReports.ts";
+import { MAX_A_DAY, ProblemReports, isProblemReports, problemReportRoutes } from "../server/problemReports.ts";
 import { MAX_REPORT_CHARS, browserName, byState, type ProblemReport } from "../src/lib/problemReports.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
@@ -33,8 +33,8 @@ const dir = mkdtempSync(join(tmpdir(), "reports-"));
 const file = join(dir, "run", "problem_reports.json");
 let clock = Date.parse("2026-12-26T10:00:00Z");
 
-async function serve(path: string | null) {
-  const routes = problemReportRoutes({ secret: SECRET, file: path, now: () => clock });
+async function serve(path: string) {
+  const routes = problemReportRoutes({ secret: SECRET, reports: new ProblemReports(path), now: () => clock });
   const server = createServer((req, res) => void routes(req, res).catch(() => res.writeHead(500).end("{}")));
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/problem-reports`;
