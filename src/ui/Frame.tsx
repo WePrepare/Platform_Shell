@@ -683,14 +683,14 @@ export function Frame({
       </a>
       <TopProgress />
       <div
-        className={focus ? "min-h-dvh [--shell-room-top:calc(3.5rem+1px)]" : "min-h-dvh lg:grid"}
+        className={focus ? "min-h-(--under-bug-bar) [--shell-room-top:calc(3.5rem+1px+var(--bug-bar))]" : "min-h-(--under-bug-bar) lg:grid"}
         style={focus ? undefined : { gridTemplateColumns: `${folded ? "4.5rem" : "16rem"} minmax(0,1fr)`, transition: "grid-template-columns 250ms cubic-bezier(.2,.8,.2,1)" }}
       >
         {/* ---------- rail ---------- */}
         {!focus && (
         <aside
           data-folded={folded ? "" : undefined}
-          className="rail-shell sticky top-0 hidden h-dvh flex-col border-r border-rail-line bg-rail lg:flex"
+          className="rail-shell sticky top-(--bug-bar) hidden h-(--under-bug-bar) flex-col border-r border-rail-line bg-rail lg:flex"
         >
           <div className="rail-top flex items-center justify-between gap-2 px-4 pt-5 pb-4">
             <Logo />
@@ -813,7 +813,7 @@ export function Frame({
 
         {/* ---------- content ---------- */}
         <div className="flex min-w-0 flex-col">
-          <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas">
+          <header className="sticky top-(--bug-bar) z-30 border-b border-line/70 bg-canvas">
             <div className="flex h-14 items-center gap-3 px-4 md:px-8">
               <Link to="/" className={`flex items-center gap-2 ${focus ? "" : "lg:hidden"}`} aria-label="Home">
                 <span className="bg-brand-gradient grid h-8 w-8 place-items-center rounded-lg text-white">

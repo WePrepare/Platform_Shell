@@ -132,7 +132,7 @@ export function GroupDiscussion() {
       // The panel listens and speaks: the frame needs the microphone and
       // autoplay, which a cross-origin frame only gets when asked for.
       allow="microphone; autoplay; clipboard-write"
-      className="-mt-2 block h-[calc(100dvh-8.5rem)] min-h-[36rem] w-full rounded-xl border border-line bg-surface md:-mt-4"
+      className="-mt-2 block h-[calc(100dvh-8.5rem-var(--bug-bar))] min-h-[36rem] w-full rounded-xl border border-line bg-surface md:-mt-4"
     />
   );
 }

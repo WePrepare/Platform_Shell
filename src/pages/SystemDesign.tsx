@@ -810,7 +810,7 @@ function Practice() {
       src={`${SDC_WEB}${SDC_WEB.includes("?") ? "&" : "?"}theme=${firstTheme}`}
       onLoad={sendTheme}
       allow="clipboard-write"
-      className="mt-4 block h-[calc(100dvh-13rem)] min-h-[36rem] w-full rounded-xl border border-line bg-surface"
+      className="mt-4 block h-[calc(100dvh-13rem-var(--bug-bar))] min-h-[36rem] w-full rounded-xl border border-line bg-surface"
     />
   );
 }

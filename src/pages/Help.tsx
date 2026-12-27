@@ -8,17 +8,14 @@
  * the page, the browser and the email they signed in with (2026-12-26: until then
  * it opened their email app, and a report that was never sent reached nobody).
  */
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import { ApiError, Icon, MOD_KEY, PageHeader, api } from "@ai/core";
+import { Icon, MOD_KEY, PageHeader } from "@ai/core";
 import { startTour } from "@ai/m21";
 
-import { MAX_REPORT_CHARS, PROBLEM_REPORTS } from "../lib/problemReports";
+import { ReportForm } from "../ui/ReportForm";
 import { SHORTCUTS } from "../ui/Shortcuts";
-
-/** Only for when the report could not be saved here. */
-const TEAM_EMAIL = (import.meta.env.VITE_FEEDBACK_EMAIL as string | undefined)?.trim() || "weprepare.ai@gmail.com";
 
 function Q({ q, children }: { q: string; children: ReactNode }) {
   return (
@@ -35,26 +32,6 @@ function Q({ q, children }: { q: string; children: ReactNode }) {
 export function Help() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? "";
-  const [kind, setKind] = useState("Something is broken");
-  const [what, setWhat] = useState("");
-  const [state, setState] = useState<"" | "sending" | "sent" | "failed">("");
-  const [refused, setRefused] = useState("");
-
-  const report = async () => {
-    setState("sending");
-    try {
-      await api.post(PROBLEM_REPORTS, { kind, what, page: from, browser: navigator.userAgent });
-      setWhat("");
-      setState("sent");
-    } catch (error) {
-      // "Too many today" is an answer; anything else is a fault, and the email is the way round it.
-      setRefused(error instanceof ApiError && error.status === 429 ? error.detail : "");
-      setState("failed");
-    }
-  };
-  const byEmail = `mailto:${TEAM_EMAIL}?subject=${encodeURIComponent(`WePrepare: ${kind}`)}&body=${encodeURIComponent(
-    `${what}\n\nWhere: ${from || "(the page you were on)"}\nBrowser: ${navigator.userAgent}`,
-  )}`;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -162,58 +139,7 @@ export function Help() {
               Goes straight to the WePrepare team, with the page you came from, your browser and your email so we can
               write back.
             </p>
-            <label className="mt-4 block text-xs font-medium text-ink-soft">
-              What kind
-              <select
-                value={kind}
-                onChange={(e) => setKind(e.target.value)}
-                className="mt-1.5 h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand"
-              >
-                <option>Something is broken</option>
-                <option>A mark looks wrong</option>
-                <option>Something is confusing</option>
-                <option>An idea</option>
-              </select>
-            </label>
-            <label className="mt-3 block text-xs font-medium text-ink-soft">
-              What happened
-              <textarea
-                value={what}
-                onChange={(e) => {
-                  setWhat(e.target.value);
-                  setState("");
-                }}
-                rows={4}
-                maxLength={MAX_REPORT_CHARS}
-                className="mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-brand"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => void report()}
-              disabled={!what.trim() || state === "sending"}
-              className="mt-3 inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
-            >
-              {state === "sending" ? "Sending…" : "Send to the team"}
-            </button>
-            {state === "sent" && (
-              <p role="status" className="mt-2 text-sm text-ink-soft">
-                Sent to the team. Thank you.
-              </p>
-            )}
-            {state === "failed" && (
-              <p role="alert" className="mt-2 text-sm text-ink-soft">
-                {refused || (
-                  <>
-                    That didn't send. Try again, or{" "}
-                    <a href={byEmail} className="font-medium text-brand underline-offset-4 hover:underline">
-                      email it to us
-                    </a>
-                    .
-                  </>
-                )}
-              </p>
-            )}
+            <ReportForm page={from} />
             <p className="mt-3 text-xs text-ink-faint">
               A wrong mark? Open it from your notes — "How this answer was marked" has a dispute
               button that goes straight to the people who review marks.
