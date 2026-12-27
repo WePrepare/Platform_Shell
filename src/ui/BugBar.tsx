@@ -5,19 +5,28 @@
  * It opens on the page itself, so a report can be sent in the middle of an interview without leaving it, and it
  * says which page it was. It is there signed out and when the app has crashed, which is when it is needed most.
  * Everything else that sticks to the top sits below it by `--bug-bar` (theme.css).
+ *
+ * It is always there: a student cannot close it. To take it off every page, set SHOW_BUG_BAR to false: the page takes
+ * the space back, and Help keeps its form.
  */
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { Icon } from "@ai/core";
 
 import { ReportForm } from "./ReportForm";
 
+const SHOW_BUG_BAR: boolean = true;
+
 export function BugBar() {
   const { pathname } = useLocation();
   const box = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute("data-no-bug-bar", !SHOW_BUG_BAR);
+  }, []);
 
+  if (!SHOW_BUG_BAR) return null;
   return (
     <>
       <button

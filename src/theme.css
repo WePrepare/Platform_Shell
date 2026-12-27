@@ -1941,6 +1941,8 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
    It stays at the top as a page scrolls, so everything else that sticks to the top stops below it: the frame's
    own bar and rail by name, and the bars inside modules by the classes they use under the frame's 3.5rem. */
 :root { --bug-bar: 2.25rem; --under-bug-bar: calc(100dvh - var(--bug-bar)); }
+/* Switched off (SHOW_BUG_BAR): the page takes the space back. */
+:root[data-no-bug-bar] { --bug-bar: 0px; }
 html { scroll-padding-top: var(--bug-bar); }
 .bug-bar { height: var(--bug-bar); background: #c62828; }
 .bug-bar:hover { background: #ad1f1f; }
