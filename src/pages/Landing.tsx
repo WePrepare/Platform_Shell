@@ -595,8 +595,8 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh bg-canvas text-ink">
-      <header className="sticky top-0 z-20 border-b border-line bg-canvas">
+    <div className="min-h-(--under-bug-bar) bg-canvas text-ink">
+      <header className="sticky top-(--bug-bar) z-20 border-b border-line bg-canvas">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-6 px-5 md:px-10 lg:h-[72px]">
           <a href="#top" className="flex items-center gap-2.5" aria-label="WePrepare">
             <img src="/logo.png" alt="" className="h-9 w-auto" />

@@ -46,7 +46,7 @@
 
 /* map + side panel */
 .rm .rm-body { display: grid; gap: 16px; margin-top: 10px; align-items: start; }
-@container (min-width: 880px) { .rm .rm-body { grid-template-columns: minmax(0, 1fr) 320px; } .rm .rm-side { position: sticky; top: calc(3.5rem + 12px); } }
+@container (min-width: 880px) { .rm .rm-body { grid-template-columns: minmax(0, 1fr) 320px; } .rm .rm-side { position: sticky; top: calc(3.5rem + 12px + var(--bug-bar)); } }
 
 .rm .rm-map { min-width: 0; padding: 6px 0 4px; }
 .rm .rm-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: start; margin-bottom: 6px; }

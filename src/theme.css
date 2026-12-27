@@ -646,7 +646,7 @@
   /* ── The loading bar (ui/TopProgress.tsx) ───────────────────────────────── */
   .top-progress {
     position: fixed;
-    inset: 0 0 auto 0;
+    inset: var(--bug-bar) 0 auto 0;
     z-index: 70;
     height: 2px;
     overflow: hidden;
@@ -1936,3 +1936,18 @@ main.vt-page h1 + p:is(.text-sm, .text-base, .text-\[0\.9375rem\], :not([class*=
 .stagger > *:nth-child(4) { animation-delay: 210ms; }
 .stagger > *:nth-child(5) { animation-delay: 280ms; }
 .stagger > *:nth-child(6) { animation-delay: 350ms; }
+
+/* ── The red bar on every page (ui/BugBar.tsx, 2026-12-27) ────────────────────
+   It stays at the top as a page scrolls, so everything else that sticks to the top stops below it: the frame's
+   own bar and rail by name, and the bars inside modules by the classes they use under the frame's 3.5rem. */
+:root { --bug-bar: 2.25rem; --under-bug-bar: calc(100dvh - var(--bug-bar)); }
+html { scroll-padding-top: var(--bug-bar); }
+.bug-bar { height: var(--bug-bar); background: #c62828; }
+.bug-bar:hover { background: #ad1f1f; }
+.bug-bar:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.sticky.top-14 { top: calc(3.5rem + var(--bug-bar)); }
+.sticky.top-16 { top: calc(4rem + var(--bug-bar)); }
+.sticky.top-20 { top: calc(5rem + var(--bug-bar)); }
+.sticky[role="status"].top-0 { top: var(--bug-bar); }
+@media (min-width: 64rem) { .cp-wrap { top: var(--bug-bar); } }
+@media print { :root { --bug-bar: 0px; } }

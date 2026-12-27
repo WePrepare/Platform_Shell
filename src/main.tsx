@@ -64,6 +64,7 @@ import { m24Routes } from "@ai/m24";
 
 import { useOtherPractice } from "./lib/otherPractice";
 import { AiKeyNotice } from "./ui/AiKeyNotice";
+import { BugBar } from "./ui/BugBar";
 import { Frame, type FrameNavGroup, type FrameNavItem } from "./ui/Frame";
 import { Answers } from "./pages/Answers";
 import { QuestionReview } from "./pages/QuestionReview";
@@ -392,7 +393,7 @@ function AppCrashed() {
   useEffect(() => console.error("The app failed:", error), [error]);
   const message = error instanceof Error ? error.message : String(error ?? "");
   return (
-    <div className="grid min-h-dvh place-items-center px-4">
+    <div className="grid min-h-(--under-bug-bar) place-items-center px-4">
       <div className="panel w-full max-w-lg p-8">
         <p className="rule-label">Something went wrong</p>
         <h1 className="mt-2 text-title font-semibold text-ink">The platform hit an error.</h1>
@@ -583,7 +584,7 @@ function App() {
   if (location.pathname === "/welcome") {
     return (
       <Titled title="Welcome">
-        <div className="min-h-dvh px-4 py-10">
+        <div className="min-h-(--under-bug-bar) px-4 py-10">
           <Welcome />
         </div>
       </Titled>
@@ -726,11 +727,17 @@ const router = createBrowserRouter([
     path: "*",
     element: (
       <>
+        <BugBar />
         <App />
         <ScrollRestoration />
       </>
     ),
-    errorElement: <AppCrashed />,
+    errorElement: (
+      <>
+        <BugBar />
+        <AppCrashed />
+      </>
+    ),
   },
 ]);
 /*
