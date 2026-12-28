@@ -46,7 +46,7 @@ import { openRovix, startTour } from "@ai/m21";
 
 import { readEmail } from "../lib/account";
 import { useSignOut } from "./useSignOut";
-import { readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
+import { placeOpen, readOpened, readVisited, rememberOpened, rememberVisit, shownWhileFolded } from "../lib/railFold";
 import { rememberUse } from "../lib/lastUsed";
 import { toggleTheme, useTheme } from "../lib/theme";
 import { RoomKeyLink } from "./AiKeyNotice";
@@ -60,7 +60,7 @@ export interface FrameNavItem {
   icon: IconName;
   /** Matched as a prefix so child routes keep the parent lit. A shelf (A56) lists every tool it holds. */
   match?: string | string[];
-  /** The pages it holds, named under it in the rail (26 Dec): behind a shelf alone, they looked as if they didn't exist. */
+  /** The pages it holds, named under it in the rail while you are in it or its arrow is open (26 and 29 Dec). */
   inside?: { to: string; label: string }[];
 }
 
@@ -304,7 +304,7 @@ function AvatarMenu({ label, children, inRail = false }: { label: string; childr
   );
 }
 
-/** The pages a place holds, each a link of its own. In a short window theme.css flows them instead of stacking them. */
+/** The pages a place holds, each a link of its own, one to a line. */
 function RailInside({ item, page }: { item: FrameNavItem; page: string | undefined }) {
   if (!item.inside?.length) return null;
   return (
@@ -433,6 +433,9 @@ export function Frame({
   useEffect(() => {
     if (current?.to) setVisited(rememberVisit(current.to));
   }, [current?.to]);
+  // Which places list their pages. An arrow's choice lasts until you move to another place.
+  const [choices, setChoices] = useState<Record<string, boolean>>({});
+  useEffect(() => setChoices({}), [current?.to]);
   const toggleGroup = useCallback((label: string) => {
     setOpened((was) => {
       const next = new Set(was);
@@ -520,7 +523,7 @@ export function Frame({
     const bottom = top + link.offsetHeight;
     if (top < nav.scrollTop) nav.scrollTop = top - 8;
     else if (bottom > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom - nav.clientHeight + 8;
-  }, [current?.to, page?.to, folded, opened, visited, rail, focus, placeMarker]);
+  }, [current?.to, page?.to, folded, opened, visited, choices, rail, focus, placeMarker]);
   // The groups change height without a navigation too: a folded rail opened by the pointer, a window made shorter.
   useEffect(() => {
     const nav = navRef.current;
@@ -723,18 +726,35 @@ export function Frame({
                     </p>
                   )}
                   <div className="rail-items space-y-0.5">
-                    {items.map((item) => (
-                      <div key={item.to}>
-                        <RailLink
-                          item={item}
-                          active={item.to === current?.to}
-                          pill={item.to === current?.to}
-                          page={page?.to}
-                        />
-                        {/* An open company lists its own sections below: the other places' names make room for them. */}
-                        {(!rail?.context || item.to === current?.to) && <RailInside item={item} page={page?.to} />}
-                      </div>
-                    ))}
+                    {items.map((item) => {
+                      const listed = placeOpen(item.to, current?.to, choices);
+                      return (
+                        <div key={item.to}>
+                          <div className="flex items-center gap-1">
+                            <div className="min-w-0 flex-1">
+                              <RailLink
+                                item={item}
+                                active={item.to === current?.to}
+                                pill={item.to === current?.to}
+                                page={page?.to}
+                              />
+                            </div>
+                            {!!item.inside?.length && (
+                              <button
+                                type="button"
+                                aria-expanded={listed}
+                                aria-label={`${listed ? "Hide" : "Show"} pages in ${item.label}`}
+                                onClick={() => setChoices((was) => ({ ...was, [item.to]: !listed }))}
+                                className="rail-chevron relative grid h-8 w-8 shrink-0 place-items-center rounded-lg text-rail-ink-soft hover:bg-rail-hover hover:text-rail-ink"
+                              >
+                                <Icon name="chevronRight" size={13} className={listed ? "rotate-90" : ""} />
+                              </button>
+                            )}
+                          </div>
+                          {listed && <RailInside item={item} page={page?.to} />}
+                        </div>
+                      );
+                    })}
                     {fold && fold.folded > 0 && (
                       <button
                         type="button"
