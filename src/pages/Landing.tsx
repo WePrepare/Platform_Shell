@@ -22,10 +22,16 @@ function prefersReducedMotion() {
   return true;
 }
 
+/* The panel and discussion cards are the exception (29 Dec, the user): they play, unless the device asks
+   for reduced motion. The rest of the page holds still. */
+function deviceWantsStill() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 /** True once the element has scrolled into view (and stays true). Reduced motion: true at once. */
-function useInView<T extends Element>() {
+function useInView<T extends Element>(still: () => boolean = prefersReducedMotion) {
   const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(prefersReducedMotion);
+  const [seen, setSeen] = useState(still);
   useEffect(() => {
     if (seen) return;
     const el = ref.current;
@@ -97,33 +103,34 @@ const PANEL = [
 
 /** The panel arrives one member at a time, then the turn passes down the list. */
 function PanelList() {
-  const reduced = prefersReducedMotion();
-  const [ref, seen] = useInView<HTMLUListElement>();
+  const reduced = deviceWantsStill();
+  const [ref, seen] = useInView<HTMLUListElement>(deviceWantsStill);
   const [active, setActive] = useState(-1);
+  // One timer per turn, so a click gives the member chosen a full turn.
   useEffect(() => {
     if (!seen || reduced) return;
-    let k = 0;
-    const start = window.setTimeout(() => setActive(0), 900);
-    const id = window.setInterval(() => {
-      k = (k + 1) % PANEL.length;
-      setActive(k);
-    }, 2400);
-    return () => {
-      window.clearTimeout(start);
-      window.clearInterval(id);
-    };
-  }, [seen, reduced]);
+    const id = window.setTimeout(() => setActive((k) => (k + 1) % PANEL.length), active < 0 ? 900 : 2400);
+    return () => window.clearTimeout(id);
+  }, [seen, reduced, active]);
 
   return (
-    <ul ref={ref} className="mt-6 flex flex-col gap-3 rounded-xl bg-surface p-4 text-xs">
+    <ul ref={ref} className="mt-6 flex flex-col gap-1 rounded-xl bg-surface p-2.5 text-xs">
       {PANEL.map((m, k) => (
         <li
           key={m.n}
-          className={`flex items-center gap-3 transition duration-500 ${
+          className={`transition duration-500 ${
             seen ? "opacity-100" : "translate-y-3 opacity-0"
           }`}
           style={{ transitionDelay: seen ? `${k * 180}ms` : "0ms" }}
         >
+          <button
+            type="button"
+            aria-pressed={active === k}
+            onClick={() => setActive(k)}
+            className={`flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition-colors duration-300 ${
+              active === k ? "bg-brand-soft" : "hover:bg-surface-sunken"
+            }`}
+          >
           <span
             className={`relative grid size-8 place-items-center rounded-full text-[0.6875rem] transition-shadow duration-300 ${
               active === k ? "shadow-[0_0_0_2px_white,0_0_0_4px_var(--color-pine)]" : ""
@@ -142,6 +149,7 @@ function PanelList() {
             </span>
             <span className="text-ink-faint">{m.r}</span>
           </span>
+          </button>
         </li>
       ))}
     </ul>
@@ -159,8 +167,8 @@ const TURNS = [
 
 /** The group discussion plays: each participant lights up and types their line. */
 function GroupDiscussionCard() {
-  const reduced = prefersReducedMotion();
-  const [ref, seen] = useInView<HTMLDivElement>();
+  const reduced = deviceWantsStill();
+  const [ref, seen] = useInView<HTMLDivElement>(deviceWantsStill);
   const [turn, setTurn] = useState(reduced ? TURNS.length - 1 : 0);
   const t = TURNS[turn]!;
   const typed = useTyped(t.line, seen && !reduced);
@@ -177,8 +185,11 @@ function GroupDiscussionCard() {
       <p className="text-[0.8125rem] font-semibold leading-snug">Should AI tools be allowed in campus assessments?</p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {PEOPLE.map((p, k) => (
-          <span
+          <button
             key={p}
+            type="button"
+            aria-pressed={t.p === k}
+            onClick={() => setTurn(TURNS.findIndex((turn) => turn.p === k))}
             className={`rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors duration-300 ${
               t.p === k && seen
                 ? "border-pine bg-pine text-white"
@@ -186,7 +197,7 @@ function GroupDiscussionCard() {
             }`}
           >
             {p}
-          </span>
+          </button>
         ))}
       </div>
       <p className="mt-3 min-h-[3.25rem] text-xs leading-relaxed text-ink-faint" aria-live="off">
