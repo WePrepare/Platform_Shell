@@ -1,5 +1,6 @@
 /**
- * The red bar across the top of every page: "Found a bug? Report it here" (the owner, 27 Dec 2026: not everyone
+ * The red bar across the top of every page but the landing page, where it is a corner
+ * pill: "Found a bug? Report it here" (the owner, 27 Dec 2026: not everyone
  * looks in the account menu, where Help is). Help keeps its own form; this is the second way in.
  *
  * It opens on the page itself, so a report can be sent in the middle of an interview without leaving it, and it
@@ -39,10 +40,11 @@ export function BugBar() {
         className="bug-bar sticky top-0 z-40 flex w-full items-center justify-center gap-2 px-4 text-sm text-white print:hidden"
       >
         <Icon name="alert" size={16} className="shrink-0" />
-        <span>
+        <span className="bug-bar-words">
           Found a bug? <span className="font-semibold underline underline-offset-4">Report it here</span>
           <span className="hidden sm:inline">. It goes straight to the developers.</span>
         </span>
+        <span className="bug-pill-words">Report a bug</span>
       </button>
       <dialog
         ref={box}

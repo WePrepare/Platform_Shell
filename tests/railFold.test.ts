@@ -4,7 +4,7 @@
  *
  *   npm test
  */
-import { ALWAYS_SHOWN, shownWhileFolded } from "../src/lib/railFold.ts";
+import { ALWAYS_SHOWN, placeOpen, shownWhileFolded } from "../src/lib/railFold.ts";
 
 const check = (name: string, got: unknown, want: unknown) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -30,3 +30,9 @@ check("used everything: nothing folds", all.folded, 0);
 
 const short = shownWhileFolded(group.slice(0, 3), new Set(), undefined);
 check("a short group is never folded", short.folded, 0);
+
+// A place lists its pages only when it is the one you are in, unless its arrow says otherwise (29 Dec).
+check("the place you are in is open", placeOpen("/practise", "/practise", {}), true);
+check("every other place is closed", placeOpen("/prepare", "/practise", {}), false);
+check("its arrow opens another", placeOpen("/prepare", "/practise", { "/prepare": true }), true);
+check("its arrow closes the one you are in", placeOpen("/practise", "/practise", { "/practise": false }), false);

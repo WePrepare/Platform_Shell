@@ -7,7 +7,7 @@
  * The form is SignIn's own (`signInBlock`), unchanged: this file only gives it
  * a place to live.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@ai/core";
 
@@ -593,6 +593,12 @@ export function Landing({ signInBlock }: { signInBlock: ReactNode }) {
     document.getElementById("start")?.scrollIntoView({ behavior: "smooth", block: "center" });
     window.setTimeout(() => document.getElementById("signin-email")?.focus({ preventScroll: true }), 350);
   };
+
+  // Here the red bar is a small pill in the corner (theme.css): across the top it read as an outage.
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-bug-pill", "");
+    return () => document.documentElement.removeAttribute("data-bug-pill");
+  }, []);
 
   return (
     <div className="min-h-(--under-bug-bar) bg-canvas text-ink">

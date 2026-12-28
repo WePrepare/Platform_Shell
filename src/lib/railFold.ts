@@ -54,6 +54,11 @@ export function rememberOpened(opened: Set<string>): void {
   writeSet(OPENED, opened);
 }
 
+/** Whether a place lists its pages: the one you are in does, unless its arrow has been pressed (29 Dec). */
+export function placeOpen(to: string, current: string | undefined, choices: Readonly<Record<string, boolean>>): boolean {
+  return choices[to] ?? to === current;
+}
+
 /**
  * Which of a group's links show while it is folded, in their own order. Pure,
  * so the rule is tested without a browser (tests/railFold.test.ts).
