@@ -163,7 +163,8 @@ function contentPolicy(indexHtml: string, frames: readonly string[]): string {
     "font-src": ["'self'", "data:", CDN],
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "media-src": ["'self'", "data:", "blob:"],
-    "connect-src": ["'self'", "data:", "blob:", CDN],
+    // GroupDiscussion probes the configured room before requesting signed tokens.
+    "connect-src": ["'self'", "data:", "blob:", CDN, ...frames.filter((origin) => origin === "https://gd.weprepare.tech")],
     "worker-src": ["'self'", "blob:"],
     "frame-src": ["'self'", ...frames],
     "frame-ancestors": ["'self'"],

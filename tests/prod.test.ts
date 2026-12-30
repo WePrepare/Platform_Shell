@@ -154,6 +154,24 @@ check("the page's own inline script may run", csp["script-src"]?.includes(hash),
 check("no other inline script, and no eval", csp["script-src"]?.filter((v: string) => v === "'unsafe-inline'" || v === "'unsafe-eval'"), []);
 check("only this site frames it", csp["frame-ancestors"], ["'self'"]);
 check("it frames what the build says", csp["frame-src"], ["'self'", "https://gd.college.test"]);
+check("a different frame gets no connection permission", csp["connect-src"]?.includes("https://gd.college.test"), false);
+const gdOrigin = "https://gd.weprepare.tech";
+const probeShell = createShell({
+  dist,
+  routes: { ...routes, frames: [gdOrigin, gdOrigin + ".example.test"] },
+  secret: "test-secret",
+  domains: "x.edu",
+  identitySecret: "identity-secret",
+  deliver: () => {},
+});
+try {
+  const probePort = await listen(probeShell);
+  const response = await fetch(`http://127.0.0.1:${probePort}/`, { method: "HEAD" });
+  const connect = response.headers.get("content-security-policy")?.split(";").map((s) => s.trim()).find((s) => s.startsWith("connect-src "));
+  check("only the exact GD origin can be probed", connect?.split(" ").slice(1), [...csp["connect-src"], gdOrigin]);
+} finally {
+  probeShell.close();
+}
 check("no plugins", csp["object-src"], ["'none'"]);
 check("a screen's URL is the app too", (await call("/jd/123?x=1")).text.includes("<title>shell</title>"), true);
 
